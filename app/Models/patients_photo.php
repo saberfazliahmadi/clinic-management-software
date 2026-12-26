@@ -40,6 +40,21 @@ class patients_photo extends Model
         ->get() ;
     }
 
+    static function findPhotoOfThisClinic($photo_id)
+    {
+        return self::
+        equalThisToAdminIdFromUserTable('patients_photos_dr_related_id')
+        ->where( 'patients_photos_id' , (int) $photo_id )
+        ->whereIn( 'patients_photos_patient_related_id' , patients_general_info::equalThisToAdminIdFromUserTable('patient_dr_related_id')->select('patient_id') )
+        ->first() ;
+    }
+
+    /** The place of the file on the ehr_photos disk **/
+    public function pathOfFile()
+    {
+        return $this->patients_photos_dr_related_id.'/'.$this->patients_photos_patient_related_id.'/para/'.$this->patients_photos_file_name ;
+    }
+
     static function store_patient_photo_from_ehr_page($fileName, $request_keyboard_paraclinic_file_title, $request_patient_id )
     {
         return self::create(

@@ -361,7 +361,7 @@ echo '
                                             <hr>
                                             Medication history: '.e($key->patient_medication_history).'
                                             <hr>
-                                            More Description: '.e($key->patient_more_description).'
+                                            More Description: '.nl2br(e($key->patient_more_description)).'
                                         </h3>
                                      
                                     </div>

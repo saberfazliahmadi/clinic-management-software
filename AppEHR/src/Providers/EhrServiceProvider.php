@@ -26,7 +26,7 @@ class EhrServiceProvider extends ServiceProvider
     public function boot()
     {
         $this->loadRoutesFrom(base_path('AppEHR/src/Routes/web.php'));
-        $this->loadMigrationsFrom(base_path('AppEHR/src/Database/Migrations/2022_01_31_134829_create_patients_e_h_r_documents_table.php'));
+        $this->loadMigrationsFrom(base_path('AppEHR/src/Database/Migrations'));
         $this->loadViewsFrom(base_path('AppEHR/src/Views'),'EHR');
         // Define a new middleware specifically for EHR Module (you should remove it from Kernel.php if it exists there)
         app('router')->aliasMiddleware('CheckValidityOfEHRID',CheckValidityOfEHRID::class);

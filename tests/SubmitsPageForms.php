@@ -54,6 +54,26 @@ trait SubmitsPageForms
         );
     }
 
+    /**
+     * What a browser sends for a form that nobody changed: the hidden fields and the text fields with their values.
+     */
+    protected function unchangedFields(DOMXPath $dom , string $form_action): array
+    {
+        $form   = $this->findOne($dom , '//form[@action="'.$form_action.'"]');
+        $fields = [];
+        foreach ( $dom->query('.//input[@name and (not(@type) or @type="text" or @type="hidden")]' , $form) as $input )
+        {
+            // A one-line field can not hold a line break
+            $fields[$input->getAttribute('name')] = str_replace([ "\r" , "\n" ] , '' , $input->getAttribute('value'));
+        }
+        foreach ( $dom->query('.//textarea[@name]' , $form) as $textarea )
+        {
+            $fields[$textarea->getAttribute('name')] = preg_replace('/\r\n|\r|\n/' , "\r\n" , $textarea->textContent);
+        }
+
+        return $fields;
+    }
+
     protected function parsePage(TestResponse $page): DOMXPath
     {
         $document = new DOMDocument();

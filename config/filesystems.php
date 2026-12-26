@@ -35,6 +35,12 @@ return [
             'root' => storage_path('app'),
         ],
 
+        // Photos of patients. They must stay outside the public folder
+        'ehr_photos' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/ehr_photos'),
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

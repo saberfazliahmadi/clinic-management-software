@@ -54,10 +54,9 @@ class OutputEscapingTest extends TestCase
         ];
         $this->clinic_owner = $this->createClinicOwner([ 'name' => $this->attackIn('Owner_name') ] + $settings);
         $this->createClinicOwner([
-            'name'           => $this->attackIn('Staff_name') ,
-            'parent_id'      => $this->clinic_owner->id ,
-            'user_level'     => config('global.admin_level') ,
-            'remember_token' => $this->attackIn('token') ,
+            'name'       => $this->attackIn('Staff_name') ,
+            'parent_id'  => $this->clinic_owner->id ,
+            'user_level' => config('global.admin_level') ,
         ] + $settings);
 
         $this->patient = $this->createPatientOf($this->clinic_owner , [
@@ -113,6 +112,10 @@ class OutputEscapingTest extends TestCase
             'EHR_document_prescribed_common_diet'      => $this->attackIn('prescribed_diet') ,
             'EHR_document_prescribed_next_appointment' => $this->attackIn('prescribed') ,
             'EHR_document_related_clinic_doctor_name'  => $this->attackIn('Doctor') ,
+            'EHR_document_chart_1'                     => $this->attackIn('value_of_chart_1') ,
+            'EHR_document_chart_2'                     => $this->attackIn('value_of_chart_2') ,
+            'EHR_document_chart_3'                     => $this->attackIn('value_of_chart_3') ,
+            'EHR_document_chart_4'                     => $this->attackIn('value_of_chart_4') ,
         ]);
     }
 
@@ -153,10 +156,10 @@ class OutputEscapingTest extends TestCase
             'financial report'          => [ $report , [ 'received_date' , 'received_time' , 'received_title' , 'received_doctor' , 'paid_date' , 'paid_time' , 'paid_title' , 'paid_doctor' ] ] ,
             'new financial transaction' => [ '/financial/create' , [ 'clinic_doctor' , 'service' , 'received_title' , 'received_doctor' , 'paid_date' , 'paid_time' , 'paid_title' , 'paid_doctor' ] ] ,
             'settings'                  => [ '/users/edit' , $settings ] ,
-            'settings of the staff'     => [ '/users/edit_group' , array_merge([ 'Staff_name' , 'token' ] , $settings) ] ,
+            'settings of the staff'     => [ '/users/edit_group' , array_merge([ 'Staff_name' ] , $settings) ] ,
             'password'                  => [ '/users/edit_password' , [] ] ,
-            'EHR form'                  => [ '/ehr/create/{patient}' , [ 'first_name' , 'last_name' , 'birth_day' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' , 'hypersensitivity_1' , 'common_drug' , 'common_diet' , 'common_return_date' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'Doctor' , 'photo_description' , 'menu_0' , 'menu_1' , 'menu_2' , 'menu_3' , 'menu_4' , 'menu_5' , 'menu_9' , 'menu_10' , 'menu_13' ] ] ,
-            'saved EHR'                 => [ '/ehr/{ehr}/{name}' , [ 'name_in_the_address' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'menu_2' , 'menu_3' , 'menu_4' ] ] ,
+            'EHR form'                  => [ '/ehr/create/{patient}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_11' , 'menu_12' , 'first_name' , 'last_name' , 'birth_day' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' , 'hypersensitivity_1' , 'common_drug' , 'common_diet' , 'common_return_date' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'Doctor' , 'photo_description' , 'menu_0' , 'menu_1' , 'menu_2' , 'menu_3' , 'menu_4' , 'menu_5' , 'menu_9' , 'menu_10' , 'menu_13' ] ] ,
+            'saved EHR'                 => [ '/ehr/{ehr}/{name}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_10' , 'menu_11' , 'menu_12' , 'menu_13' , 'name_in_the_address' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'menu_2' , 'menu_3' , 'menu_4' ] ] ,
         ];
     }
 

@@ -6,6 +6,28 @@ use phpDocumentor\Reflection\Types\Null_;
 
 class PrepareData
 {
+    public function prepareHistoryOfPatient($request_validated)
+    {
+        /** A clinic can hide the history tab, then the form does not send its fields.
+        Only the sent fields are returned, so the saved history of the patient is not replaced by empty values **/
+        $history = array_intersect_key($request_validated , array_flip([ 'patient_surgery_history' , 'patient_disease_background' , 'patient_medication_history' , 'patient_allergies_history' ])) ;
+        if( array_key_exists('patient_more_description' , $request_validated) )
+        {
+            $history['patient_more_description'] = $this->preparePatientMoreDescriptionVariable($request_validated) ;
+        }
+        return $history ;
+    }
+
+    public function prepareChartsVariable($request_all)
+    {
+        return [
+            'EHR_document_chart_1' => $request_all['keyboard_chart_1'] ?? NULL ,
+            'EHR_document_chart_2' => $request_all['keyboard_chart_2'] ?? NULL ,
+            'EHR_document_chart_3' => $request_all['keyboard_chart_3'] ?? NULL ,
+            'EHR_document_chart_4' => $request_all['keyboard_chart_4'] ?? NULL ,
+        ] ;
+    }
+
     public function preparePatientMoreDescriptionVariable($request_validated)
     {
         $patient_more_description  = '' ;
@@ -23,7 +45,7 @@ class PrepareData
             }
         }
 
-        if( $request_validated['typed_keyboard_savabegh'] !== NULL )
+        if( isset($request_validated['typed_keyboard_savabegh']) )
         {
             $patient_more_description .= ', '.$request_validated['typed_keyboard_savabegh'] ;
         }
@@ -55,7 +77,7 @@ class PrepareData
             }
 
             // Get keyboard_medications_picker if exist and concatenate it with $common_drug
-            if( $request_all['keyboard_medications_picker'] !== NULL )
+            if( isset($request_all['keyboard_medications_picker']) )
             {
                 $common_drug .= $request_all['keyboard_medications_picker'].',' ;
             }
@@ -77,7 +99,7 @@ class PrepareData
             }
 
             // Get keyboard_common_diet if exist and concatenate it with $common_diet
-            if( $request_all['keyboard_common_diet'] !== NULL )
+            if( isset($request_all['keyboard_common_diet']) )
             {
                 $common_diet .= $request_all['keyboard_common_diet'].',' ;
             }
@@ -99,7 +121,7 @@ class PrepareData
             }
 
             // Get keyboard_common_return_date if exist and concatenate it with $common_return_date
-            if( $request_all['keyboard_common_return_date'] !== NULL )
+            if( isset($request_all['keyboard_common_return_date']) )
             {
                 $common_return_date .= $request_all['keyboard_common_return_date'].',' ;
             }

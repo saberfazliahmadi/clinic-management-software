@@ -1,6 +1,11 @@
 <?php
+use App\Http\Controllers\PatientsPhotoController;
 use AppEHR\Http\Controller\PatientsEHRDocumentController;
 use Illuminate\Support\Facades\Route;
+
+// The photos of patients. There is no 'auth' here, because it sends guests to the login page and the level check answers them with 403
+Route::middleware([ 'web' , 'CheckPageAccessibilityBasedOnLevelOfUser:Admin' , 'PreventBannedUsers' , 'throttle:100,1,ehr_photo' ])
+->get('/ehr/photo/{encrypted_photo_id}' , [ PatientsPhotoController::class , 'show' ])->name('ehr.photo')->whereAlphaNumeric('encrypted_photo_id') ;
 
 // Protected routes which are accessible for Authenticated Admin/SuperAdmin
 // All Routes related to patients_e_h_r_documents model

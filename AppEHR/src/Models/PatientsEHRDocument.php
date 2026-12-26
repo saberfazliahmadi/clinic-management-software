@@ -84,7 +84,7 @@ class PatientsEHRDocument extends Model
         ->get() ;
     }
 
-    static function storeNewEhrDoc($common_drug_2, $common_diet_2, $common_return_date_2, $request_post_patient_id , $EHR_document_related_appointment_id_trick, $EHR_document_related_clinic_doctor_name_trick )
+    static function storeNewEhrDoc($common_drug_2, $common_diet_2, $common_return_date_2, $request_post_patient_id , $EHR_document_related_appointment_id_trick, $EHR_document_related_clinic_doctor_name_trick, $charts )
     {
         return self::create(
             [
@@ -95,8 +95,24 @@ class PatientsEHRDocument extends Model
                 'EHR_document_dr_related_id'               => findAdminIdFromUsersTable() ,
                 'EHR_document_related_appointment_id'      => $EHR_document_related_appointment_id_trick ,
                 'EHR_document_related_clinic_doctor_name'  => $EHR_document_related_clinic_doctor_name_trick
-            ]
+            ] + $charts
         ) ;
+    }
+
+    /** The charts that have a value, with the titles which the clinic has chosen for them **/
+    public function chartsWithTitles(array $cms_menu_title)
+    {
+        $charts = [] ;
+        foreach ( [ 1 , 2 , 3 , 4 ] as $number )
+        {
+            $value = $this->getAttribute('EHR_document_chart_'.$number) ;
+            if( $value !== NULL && $value !== '' )
+            {
+                $title    = trim($cms_menu_title[9 + $number] ?? '') ;
+                $charts[] = [ 'title' => $title !== '' ? $title : 'Chart '.$number , 'value' => $value ] ;
+            }
+        }
+        return $charts ;
     }
 
     static function showNewSavedEhr($request_EHR_document_id)

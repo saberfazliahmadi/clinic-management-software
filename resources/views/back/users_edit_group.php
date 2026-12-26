@@ -98,7 +98,7 @@ echo '
                                             <center>
                                                 Current Status: '.e(ucwords($key->status)).'
                                                 <div class="col-md-12 col-sm-12 col-xs-12" >
-                                                    <select name="status_of_user" id="status_of_user_'.e($key->remember_token).'" class="col-md-12 col-sm-12 col-xs-12" >' ;
+                                                    <select name="status_of_user" id="status_of_user_'.e($key->id).'" class="col-md-12 col-sm-12 col-xs-12" >' ;
 
                                                       if( $key->status === config('global.active') )
                                                       {
@@ -122,7 +122,7 @@ echo '
                                                 Current Level: '.e($key->user_level).' => ('.ucwords(config('global.'.$key->user_level)).')
                                                 <br>
                                                 <div class="col-md-12 col-sm-12 col-xs-12" >
-                                                    <select name="level_of_user" id="level_of_user_'.e($key->remember_token).'" class="col-md-12 col-sm-12 col-xs-12" >' ;
+                                                    <select name="level_of_user" id="level_of_user_'.e($key->id).'" class="col-md-12 col-sm-12 col-xs-12" >' ;
 
                                                         if( $key->user_level == config('global.guest_level') )
                                                         {
@@ -166,7 +166,7 @@ echo '
                                                 </label>
                                             </center>
                                             <div class="col-md-12 col-sm-12 col-xs-12" >
-                                              <input id="tags_00'.e($key->remember_token).'" type="text" name="clinic_doctors_name" class="tags form-control" value="' . e($key->clinic_doctors_name) . '" > 
+                                              <input id="tags_00'.e($key->id).'" type="text" name="clinic_doctors_name" class="tags form-control" value="' . e($key->clinic_doctors_name) . '" > 
                                               <div id="suggestions-container" ></div>
                                             </div>
                                           </div>
@@ -180,7 +180,7 @@ echo '
                                                 </label>
                                             </center>
                                             <div class="col-md-12 col-sm-12 col-xs-12" >
-                                              <input id="tags_0'.e($key->remember_token).'" type="text" name="common_hypersensitivity" class="tags form-control" value="' . e($key->common_hypersensitivity) . '" > 
+                                              <input id="tags_0'.e($key->id).'" type="text" name="common_hypersensitivity" class="tags form-control" value="' . e($key->common_hypersensitivity) . '" > 
                                               <div id="suggestions-container" ></div>
                                             </div>
                                           </div>
@@ -194,7 +194,7 @@ echo '
                                                 </label>
                                             </center>
                                             <div class="col-md-12 col-sm-12 col-xs-12"  >
-                                              <input id="tags_1'.e($key->remember_token).'" type="text" name="common_drug" class="tags form-control" value="' . e($key->common_drug) . '" > 
+                                              <input id="tags_1'.e($key->id).'" type="text" name="common_drug" class="tags form-control" value="' . e($key->common_drug) . '" > 
                                               <div id="suggestions-container" ></div>
                                             </div>
                                           </div>
@@ -208,7 +208,7 @@ echo '
                                                 </label>
                                             </center>
                                             <div class="col-md-12 col-sm-12 col-xs-12" >
-                                              <input id="tags_2'.e($key->remember_token).'" type="text" name="common_diet" class="tags form-control" value="' . e($key->common_diet) . '" > 
+                                              <input id="tags_2'.e($key->id).'" type="text" name="common_diet" class="tags form-control" value="' . e($key->common_diet) . '" > 
                                               <div id="suggestions-container" ></div>
                                             </div>
                                           </div>
@@ -221,7 +221,7 @@ echo '
                                                      Predefined time periods for the patient\'s next visit
                                                 </label></center>
                                             <div class="col-md-12 col-sm-12 col-xs-12">
-                                              <input id="tags_3'.e($key->remember_token).'" type="text" name="common_return_date" class="tags form-control" value="' . e($key->common_return_date) . '" > 
+                                              <input id="tags_3'.e($key->id).'" type="text" name="common_return_date" class="tags form-control" value="' . e($key->common_return_date) . '" > 
                                               <div id="suggestions-container" ></div>
                                             </div>
                                           </div>
@@ -324,7 +324,7 @@ echo '
                                                     </label>
                                                             
                                                     <div class="col-md-12 col-sm-12 col-xs-12" style="font-size:22px!important;"  >
-                                                       <textarea id="tags_financial'.e($key->remember_token).'" type="text" name="financial_management" class="tags form-control" >'.e($key->financial_management).'</textarea>
+                                                       <textarea id="tags_financial'.e($key->id).'" type="text" name="financial_management" class="tags form-control" >'.e($key->financial_management).'</textarea>
                                                       <div id="suggestions-container" ></div>
                                                     </div>
                                                     
@@ -695,37 +695,37 @@ foreach( $result_of_all_users_related_to_this_super_admin as $key )
     }
 
     $(document).ready(function() {
-    $(<?php echo jsonForScript('#tags_00'.$key->remember_token) ; ?>).tagsInput({
+    $(<?php echo jsonForScript('#tags_00'.$key->id) ; ?>).tagsInput({
       width: 'auto'
     });
     });
 
     $(document).ready(function() {
-    $(<?php echo jsonForScript('#tags_0'.$key->remember_token) ; ?>).tagsInput({
+    $(<?php echo jsonForScript('#tags_0'.$key->id) ; ?>).tagsInput({
       width: 'auto'
     });
     });
 
     $(document).ready(function() {
-    $(<?php echo jsonForScript('#tags_1'.$key->remember_token) ; ?>).tagsInput({
+    $(<?php echo jsonForScript('#tags_1'.$key->id) ; ?>).tagsInput({
       width: 'auto'
     });
     });
 
     $(document).ready(function() {
-    $(<?php echo jsonForScript('#tags_2'.$key->remember_token) ; ?>).tagsInput({
+    $(<?php echo jsonForScript('#tags_2'.$key->id) ; ?>).tagsInput({
       width: 'auto'
     });
     });
 
     $(document).ready(function() {
-    $(<?php echo jsonForScript('#tags_3'.$key->remember_token) ; ?>).tagsInput({
+    $(<?php echo jsonForScript('#tags_3'.$key->id) ; ?>).tagsInput({
       width: 'auto'
     });
     });
 
     $(document).ready(function() {
-    $(<?php echo jsonForScript('#tags_4'.$key->remember_token) ; ?>).tagsInput({
+    $(<?php echo jsonForScript('#tags_4'.$key->id) ; ?>).tagsInput({
       width: 'auto'
     });
     });
@@ -743,7 +743,7 @@ foreach( $result_of_all_users_related_to_this_super_admin as $key )
 	  }
 
 	  $(document).ready(function() {
-		$(<?php echo jsonForScript('#tags_financial'.$key->remember_token) ; ?>).tagsInput({
+		$(<?php echo jsonForScript('#tags_financial'.$key->id) ; ?>).tagsInput({
 		  width: 'auto' ,
 		  height: 'auto'
 		});

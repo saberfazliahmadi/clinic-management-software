@@ -204,7 +204,7 @@ echo '
                                         More Description
                                     </span>
                                     <br>
-                                    <input type="text" name="patient_more_description" class="form-control" value="'.e($trick_of_patient_more_description).'" >
+                                    <textarea name="patient_more_description" class="form-control" rows="4" style="overflow:auto;" >'.e($trick_of_patient_more_description).'</textarea>
                                 </center>
                             </div>
                             
@@ -582,7 +582,7 @@ echo '
                         
                                         <label class="btn btn-default btn-file" style="font-size:22px;border:1px solid #CCC;" >
                                             + Add Photo
-                                            <input type="file" name="image" placeholder="Choose image" id="image">
+                                            <input type="file" name="image" accept="image/jpeg,image/png,image/gif" placeholder="Choose image" id="image">
                                         </label>
                                         
                                         <hr style="width:1px;" >
@@ -648,7 +648,7 @@ echo '
                                             }
 
                                             echo '
-                                            <a class="fancybox-buttons" href="'.e(url('storage/images/'.$admin_id_from_users_table.'/'.$key_patient_photo->patients_photos_patient_related_id.'/para/'.$key_patient_photo->patients_photos_file_name)).'" data-fancybox-group="button" style="text-align:center;" >
+                                            <a class="fancybox-buttons" href="'.route('ehr.photo' , encryptDecrypt('encrypt' , $key_patient_photo->patients_photos_id)).'" data-fancybox-type="image" data-fancybox-group="button" style="text-align:center;" >
                                                 <div class="col-md-3 col-sm-3 col-xs-3 well" >
                                                     <div class="block_content">
                                                       <h2 class="title" align="center" style="text-align:center;" >
@@ -775,6 +775,18 @@ echo '
                                                                     </div>';
                                                                 }
 
+                                                                if (strlen($cms_menu_title[9]) > 0)
+                                                                {
+                                                                    foreach ( $key_ehr->chartsWithTitles($cms_menu_title) as $chart )
+                                                                    {
+                                                                        echo '
+                                                                        <div class="well" style="background-color: inherit;border-bottom:0px;border-left:0px;font-size:17px;margin-bottom:0px;padding-bottom:0px;" >
+                                                                            '.e($chart['title']).'
+                                                                            <p class="ehr-chart" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >'.e($chart['value']).'</p>
+                                                                        </div>';
+                                                                    }
+                                                                }
+
                                                                 echo '
                                                                 <div class="well" style="background-color: inherit;border-bottom:0px;border-left:0px;font-size:17px;margin-bottom:0px;padding-bottom:0px;" >
                                                                     Doctor:
@@ -836,28 +848,28 @@ echo '
                                         <div class="btn btn-group col-md-12 col-sm-12 col-xs-12" style="font-size: 18px!important;color:gray;" >
                                             '.e($cms_menu_title[10]).'
                                         </div>
-                                        <input type="text" name="keyboard_chart_1" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
+                                        <input type="text" name="keyboard_chart_1" maxlength="255" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
                                     </div>
                         
                                     <div class="col-md-3 col-sm-3 col-xs-12" style="margin-top:20px;" >
                                         <div class="btn btn-group col-md-12 col-sm-12 col-xs-12" style="font-size: 18px!important;color:gray;" >
                                             '.e($cms_menu_title[11]).'
                                         </div>
-                                        <input type="text" name="keyboard_chart_2" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
+                                        <input type="text" name="keyboard_chart_2" maxlength="255" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
                                     </div>
                         
                                     <div class="col-md-3 col-sm-3 col-xs-12" style="margin-top:20px;" >
                                         <div class="btn btn-group col-md-12 col-sm-12 col-xs-12" style="font-size: 18px!important;color:gray;" >
                                             '.e($cms_menu_title[12]).'
                                         </div>
-                                        <input type="text" name="keyboard_chart_3" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
+                                        <input type="text" name="keyboard_chart_3" maxlength="255" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
                                     </div>
                         
                                     <div class="col-md-3 col-sm-3 col-xs-12" style="margin-top:20px;" >
                                         <div class="btn btn-group col-md-12 col-sm-12 col-xs-12" style="font-size: 18px!important;color:gray;" >
                                             '.e($cms_menu_title[13]).'
                                         </div>
-                                        <input type="text" name="keyboard_chart_4" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
+                                        <input type="text" name="keyboard_chart_4" maxlength="255" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
                                     </div>
                         
                                 </div>

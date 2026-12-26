@@ -1,6 +1,7 @@
 <?php
 namespace AppEHR\Http\Requests;
 
+use App\Rules\CheckUploadedPhotoRule;
 use App\Rules\CheckValidityOfAppointmentIDRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -26,12 +27,12 @@ class PatientsEHRDocumentStoreRequest extends FormRequest
             "keyboard_common_diet"                    => 'sometimes|nullable|string',
             "common_return_date"                      => 'sometimes|nullable|array',
             "keyboard_common_return_date"             => 'sometimes|nullable|string',
-            "image"                                   => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif,svg|max:10048',
+            "image"                                   => [ 'bail' , 'sometimes' , 'nullable' , 'file' , 'mimes:jpeg,png,jpg,gif' , 'max:10048' , new CheckUploadedPhotoRule() ],
             "keyboard_paraclinic_file_title"          => 'sometimes|nullable|string',
-            "keyboard_chart_1"                        => 'sometimes|nullable|string',
-            "keyboard_chart_2"                        => 'sometimes|nullable|string',
-            "keyboard_chart_3"                        => 'sometimes|nullable|string',
-            "keyboard_chart_4"                        => 'sometimes|nullable|string',
+            "keyboard_chart_1"                        => 'sometimes|nullable|string|max:255',
+            "keyboard_chart_2"                        => 'sometimes|nullable|string|max:255',
+            "keyboard_chart_3"                        => 'sometimes|nullable|string|max:255',
+            "keyboard_chart_4"                        => 'sometimes|nullable|string|max:255',
             "doc_date_created"                        => 'sometimes|nullable|date|min:10|date_format:Y-m-d' ,
             "encrypted_patient_id"                    => 'required',
             "encrypted_patient_name"                  => 'required',

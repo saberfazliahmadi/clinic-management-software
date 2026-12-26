@@ -23,14 +23,14 @@ class EHRRepository implements EHRRepositoryInterface
         return PatientsEHRDocument::resultOfPatientsEhrDocument($decrypted_request_patient_id ) ;
     }
 
-    public function updateThisPatientGeneralInfoFromEhrPage($decrypted_request_patient_id, $patient_more_description, $request_validated)
+    public function updateThisPatientGeneralInfoFromEhrPage($decrypted_request_patient_id, $history)
     {
-        return patients_general_info::updateThisPatientGeneralInfoFromEhrPage($decrypted_request_patient_id, $patient_more_description, $request_validated) ;
+        return patients_general_info::updateThisPatientGeneralInfoFromEhrPage($decrypted_request_patient_id, $history) ;
     }
 
-    public function storeNewEhrDoc($common_drug, $common_diet, $common_return_date, $decrypted_request_patient_id, $EHR_document_related_appointment_id_trick, $EHR_document_related_clinic_doctor_name_trick)
+    public function storeNewEhrDoc($common_drug, $common_diet, $common_return_date, $decrypted_request_patient_id, $EHR_document_related_appointment_id_trick, $EHR_document_related_clinic_doctor_name_trick, $charts)
     {
-        return PatientsEHRDocument::storeNewEhrDoc($common_drug, $common_diet, $common_return_date, $decrypted_request_patient_id, $EHR_document_related_appointment_id_trick, $EHR_document_related_clinic_doctor_name_trick) ;
+        return PatientsEHRDocument::storeNewEhrDoc($common_drug, $common_diet, $common_return_date, $decrypted_request_patient_id, $EHR_document_related_appointment_id_trick, $EHR_document_related_clinic_doctor_name_trick, $charts) ;
     }
 
     public function showNewSavedEhr($decrypt_request_EHR_document_id)

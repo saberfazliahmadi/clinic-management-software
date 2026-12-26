@@ -641,7 +641,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                             <hr>
                             Medication history: '.e($key_appointment->patient_medication_history).'
                             <hr>
-                            More Description: '.e($key_appointment->patient_more_description).'
+                            More Description: '.nl2br(e($key_appointment->patient_more_description)).'
                         </h3>
                          
                         </div>

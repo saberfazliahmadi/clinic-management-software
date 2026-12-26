@@ -7,6 +7,7 @@ use AppEHR\Http\Requests\PatientsEHRDocumentStoreRequest;
 use AppEHR\Services\PatientsEHRDocumentsService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /** In this controller, according to the Single Responsibility and Open-Closed Principles of SOLID
  we use DB::transaction via middleware for some methods like store().
@@ -45,8 +46,7 @@ class PatientsEHRDocumentController extends Controller
                 'count_result_of_patients_photo'            => $result_of_patients_photo->count()        ,
                 'result_of_patients_ehr_document'           => $result_of_patients_ehr_document          ,
                 'count_result_of_patients_ehr_document'     => $result_of_patients_ehr_document->count() ,
-                'result_of_patients_general_infos'          => $this->PatientsEHRDocumentsService->fetchInfoOfThisPatientId($decrypted_request_patient_id) ,
-                'admin_id_from_users_table'                 => findAdminIdFromUsersTable()
+                'result_of_patients_general_infos'          => $this->PatientsEHRDocumentsService->fetchInfoOfThisPatientId($decrypted_request_patient_id)
             ]) ;
         }
         catch (QueryException $exception)
@@ -127,6 +127,7 @@ class PatientsEHRDocumentController extends Controller
                 'EHR_document_prescribed_common_diet'      => $result_show_new_saved_ehr->EHR_document_prescribed_common_diet ,
                 'EHR_document_prescribed_next_appointment' => $result_show_new_saved_ehr->EHR_document_prescribed_next_appointment ,
                 'EHR_document_related_clinic_doctor_name'  => $result_show_new_saved_ehr->EHR_document_related_clinic_doctor_name ,
+                'EHR_document_charts'                      => $result_show_new_saved_ehr->chartsWithTitles(explode(',' , Auth::user()->cms_menu_title)) ,
                 'EHR_document_dr_related_id'               => findAdminIdFromUsersTable() ,
                 'is_photo_uploaded'                        => $request->is_photo_uploaded
             ] ) ;

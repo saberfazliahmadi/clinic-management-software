@@ -99,7 +99,21 @@ echo '
                 <br>
             </h1>
         </div>
-</center>
+</center>' ;
+
+// The charts are only for the clinic, they are not part of the message of the patient
+foreach ( $EHR_document_charts as $chart )
+{
+    echo '
+<center>
+    <div class="well col-md-12 col-sm-12 col-xs-12" style="font-size:17px;margin-bottom:5px;" >
+        '.e($chart['title']).'
+        <p class="ehr-chart" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >'.e($chart['value']).'</p>
+    </div>
+</center>' ;
+}
+
+echo '
 <br>
 <br>
 <center>

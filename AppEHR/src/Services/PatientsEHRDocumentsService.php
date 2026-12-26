@@ -36,9 +36,8 @@ class PatientsEHRDocumentsService
     {
         return
         $this->EHRRepository->updateThisPatientGeneralInfoFromEhrPage(
-            $decrypted_request_patient_id                                                 ,
-            $this->PrepareData->preparePatientMoreDescriptionVariable($request_validated) ,
-            $request_validated
+            $decrypted_request_patient_id ,
+            $this->PrepareData->prepareHistoryOfPatient($request_validated)
         ) ;
     }
 
@@ -50,8 +49,9 @@ class PatientsEHRDocumentsService
             $this->PrepareData->prepareCommonDietVariable($request_all)      ,
             $this->PrepareData->prepareCommonReturnDateVariable($request_all),
             $decrypted_request_patient_id                                    ,
-            $this->PrepareData->prepareEHRDocumentRelatedAppointmentIdVariable($request_all['EHR_document_related_appointment_id']),
-            $this->PrepareData->prepareEHRDocumentRelatedClinicDoctorName($request_all['EHR_document_related_clinic_doctor_name'])
+            $this->PrepareData->prepareEHRDocumentRelatedAppointmentIdVariable($request_all['EHR_document_related_appointment_id'] ?? NULL),
+            $this->PrepareData->prepareEHRDocumentRelatedClinicDoctorName($request_all['EHR_document_related_clinic_doctor_name'] ?? NULL),
+            $this->PrepareData->prepareChartsVariable($request_all)
         ) ;
     }
 

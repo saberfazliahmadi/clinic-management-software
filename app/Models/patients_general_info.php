@@ -176,20 +176,14 @@ class patients_general_info extends Model
                  ]);
     }
 
-    static function updateThisPatientGeneralInfoFromEhrPage($decrypted_request_patient_id, $patient_more_description, $request_validated)
+    static function updateThisPatientGeneralInfoFromEhrPage($decrypted_request_patient_id, $history)
     {
-        return self::
-        select( 'patient_dr_related_id' , 'patient_id' , 'patient_more_description' , 'patient_surgery_history' , 'patient_disease_background' , 'patient_medication_history' , 'patient_allergies_history' )
-        ->equalThisToAdminIdFromUserTable('patient_dr_related_id')
+        $patient = self::
+        equalThisToAdminIdFromUserTable('patient_dr_related_id')
         ->patient_id($decrypted_request_patient_id)
-        ->limit('1')
-        ->update(
-        [
-            'patient_more_description'   => $patient_more_description                        ,
-            'patient_surgery_history'    => $request_validated['patient_surgery_history']    ,
-            'patient_disease_background' => $request_validated['patient_disease_background'] ,
-            'patient_medication_history' => $request_validated['patient_medication_history'] ,
-            'patient_allergies_history'  => $request_validated['patient_allergies_history']  ,
-        ]);
+        ->first() ;
+
+        // Not the number of changed rows: MySQL answers 0 when the values stay the same, and then the EHR document was not saved
+        return $patient !== null && $patient->update($history) ;
     }
 }
