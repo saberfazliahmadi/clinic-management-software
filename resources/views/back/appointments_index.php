@@ -369,10 +369,10 @@ echo '
                             </div>
                             
                             <div class="col-md-12" style="'.$opacity_appointment_trick.'" >
-                                <a href="'.route('appointments.destroy' , [ 'appointment_id' => $key->appointment_id ] ).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" ' ; ?> onclick="return confirm('Are you sure to delete this appointment?') <?php echo '" title="Delete This Appointment" >
+                                <button type="submit" form="delete_form" formaction="'.route('appointments.destroy' , [ 'appointment_id' => $key->appointment_id ] ).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" ' ; ?> onclick="return confirm('Are you sure to delete this appointment?') <?php echo '" title="Delete This Appointment" >
                                     <i class="fa fa-trash-o" aria-hidden="true" ></i>
                                     Delete
-                                </a>
+                                </button>
                             </div>
                       </div>
                       </div>' ;

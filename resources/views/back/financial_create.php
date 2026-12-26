@@ -293,10 +293,10 @@ echo '
                                             <center>
                                                 ' . $key_10_transaction->financial_transaction_date . ' - ' . $key_10_transaction->financial_transaction_time . '
                                                 <br>
-                                                <a href="'.route('financial.destroy' , $key_10_transaction->financial_transaction_id ).'" style="margin-top:10px;float:none!important;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" onclick="return confirm(\'Are you sure to delete this appointment?\') " title="Delete This Financial Transaction">
+                                                <button type="submit" form="delete_form" formaction="'.route('financial.destroy' , $key_10_transaction->financial_transaction_id ).'" style="margin-top:10px;float:none!important;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" onclick="return confirm(\'Are you sure to delete this appointment?\') " title="Delete This Financial Transaction">
                                                     <i class="fa fa-trash-o" aria-hidden="true"></i>
                                                     Delete
-                                                </a>
+                                                </button>
                                             </center>
                                         </div>
                                     </div>' ;

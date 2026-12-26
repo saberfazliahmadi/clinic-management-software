@@ -48,7 +48,8 @@ class HtmlResponses
 
         if($RouteName === 'back_to_previous_page')
         {
-            return self::redirectToPreviousPage($Message) ;
+            return self::redirectToPreviousPage($Message)
+            ->withException($Exception);
         }
 
         return redirect(route($RouteName,$RouteParameters))

@@ -348,7 +348,7 @@ echo '
                             foreach ($result_show_all_appointments_of_this_id as $key_2)
                             {
                                 echo '
-                                <label class="well form-group btn-default well" style="text-align:center;font-weight:normal;cursor: pointer;font-size:14px;border:1px solid #ccc;">
+                                <div class="well form-group btn-default well" style="display:inline-block;text-align:center;font-weight:normal;font-size:14px;border:1px solid #ccc;">
                                     <span>
                                         ' . $key_2->appointment_date . ' => ' . $key_2->appointment_time . '
                                     </span>';
@@ -392,14 +392,14 @@ echo '
                                     
                                     <span>
                                         <div >
-                                            <a href="'.route('appointments.destroy' , [ 'appointment_id' => $key_2->appointment_id ] ).'" style="color: white; font-size: 13px; background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" title="Delete this Appointment" ' ; ?> onclick="return confirm('Are you sure to delete this appointment?')" <?php echo ' >
+                                            <button type="submit" form="delete_form" formaction="'.route('appointments.destroy' , [ 'appointment_id' => $key_2->appointment_id ] ).'" style="color: white; font-size: 13px; background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" title="Delete this Appointment" ' ; ?> onclick="return confirm('Are you sure to delete this appointment?')" <?php echo ' >
                                                 <i class="fa fa-trash-o" aria-hidden="true" ></i>
                                                 Delete
-                                            </a>
+                                            </button>
                                         </div>
                                     </span>
                                     
-                                </label>&nbsp;';
+                                </div>&nbsp;';
                             }
 
                             echo '
@@ -444,10 +444,10 @@ echo '
                     <center>
                         <div class="col-md-4 col-sm-3 col-xs-3" style="float:left;font-size:13px;" >
                             <span>
-                                <a href="'.route('patients.destroy' , [ 'encrypted_patient_id' => $encrypted_patient_id ] ).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E;" class="btn btn-success" title="Delete This Patient" ' ; ?> onclick="return confirm('Are you sure to delete this patient?')" <?php echo ' >
+                                <button type="submit" form="delete_form" formaction="'.route('patients.destroy' , [ 'encrypted_patient_id' => $encrypted_patient_id ] ).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E;" class="btn btn-success" title="Delete This Patient" ' ; ?> onclick="return confirm('Are you sure to delete this patient?')" <?php echo ' >
                                     <i class="fa fa-trash-o" aria-hidden="true" ></i>
                                     Delete this Patient
-                                </a>
+                                </button>
                             </span>
                         </div>
                         <div class="col-md-5 col-sm-6 col-xs-6" style="float:left;" >

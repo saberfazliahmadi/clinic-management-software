@@ -1,0 +1,193 @@
+<?php
+namespace Tests\Feature;
+
+use App\Models\financial_transaction;
+use App\Models\patients_appointment;
+use App\Models\patients_general_info;
+use App\Models\User;
+use Illuminate\Support\Facades\Route;
+use Tests\SubmitsPageForms;
+use Tests\TestCase;
+
+class StateChangingRequestsTest extends TestCase
+{
+    use SubmitsPageForms;
+
+    /** @var User */
+    private $clinic_owner ;
+    /** @var patients_general_info */
+    private $patient ;
+    /** @var patients_appointment */
+    private $appointment ;
+    /** @var financial_transaction */
+    private $received_payment ;
+    /** @var financial_transaction */
+    private $paid_payment ;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        $this->clinic_owner     = $this->createClinicOwner();
+        $this->patient          = $this->createPatientOf($this->clinic_owner);
+        $this->appointment      = $this->createAppointmentOf($this->patient , [ 'appointment_time' => '10:00' ]);
+        $this->received_payment = $this->createPaymentOf($this->patient , '+');
+        $this->paid_payment     = $this->createPaymentOf($this->patient , '-');
+        $this->actingAs($this->clinic_owner);
+    }
+
+    /**
+     * @dataProvider addressesOfActions
+     */
+    public function test_a_get_request_changes_nothing(string $address)
+    {
+        $response = $this->get($this->fillIds($address));
+
+        $this->assertContains($response->getStatusCode() , [ 404 , 405 ]);
+        $this->assertNothingChanged();
+    }
+
+    public function addressesOfActions(): array
+    {
+        return [
+            'send patient'                 => [ '/send_patient_to_doctor_room?send_patient_to_doctors_room=true&appointment_id={appointment}' ] ,
+            'delete patient'               => [ '/patients/{patient}' ] ,
+            'delete patient, old link'     => [ '/patients/{patient}/destroy' ] ,
+            'delete appointment'           => [ '/appointments/{appointment}' ] ,
+            'delete appointment, old link' => [ '/appointments/{appointment}/destroy' ] ,
+            'delete payment'               => [ '/financial/{payment}' ] ,
+            'delete payment, old link'     => [ '/financial/{payment}/destroy' ] ,
+        ];
+    }
+
+    public function test_no_action_that_changes_data_has_a_get_route()
+    {
+        $checked_actions = 0 ;
+        foreach ( Route::getRoutes() as $route )
+        {
+            if( preg_match('/^(store|update|destroy|send|ifUserClick)/i' , $route->getActionMethod()) )
+            {
+                $this->assertNotContains('GET' , $route->methods() , $route->uri());
+                $checked_actions++ ;
+            }
+        }
+        $this->assertGreaterThanOrEqual(12 , $checked_actions);
+    }
+
+    /**
+     * @dataProvider actions
+     */
+    public function test_a_request_without_a_csrf_token_changes_nothing(string $method , string $address , array $fields = [])
+    {
+        $this->checkCsrfTokens();
+
+        $response = $this->call($method , $this->fillIds($address) , array_map([ $this , 'fillIds' ] , $fields));
+
+        $response->assertStatus(419);
+        $this->assertNothingChanged();
+    }
+
+    public function actions(): array
+    {
+        return [
+            'send patient'       => [ 'POST'   , '/send_patient_to_doctor_room' , [ 'send_patient_to_doctors_room' => 'true' , 'appointment_id' => '{appointment}' ] ] ,
+            'delete patient'     => [ 'DELETE' , '/patients/{patient}' ] ,
+            'delete appointment' => [ 'DELETE' , '/appointments/{appointment}' ] ,
+            'delete payment'     => [ 'DELETE' , '/financial/{payment}' ] ,
+        ];
+    }
+
+    /**
+     * @dataProvider pagesWithDeleteButtons
+     */
+    public function test_a_delete_button_deletes_its_own_record_only(string $page , string $part_of_page , string $record)
+    {
+        $this->checkCsrfTokens();
+        // The last one on the page, so it is the selected one in the form around the delete buttons
+        $other_appointment = $this->createAppointmentOf($this->patient , [ 'appointment_time' => '11:00' ]);
+        $address           = [
+            'patient'          => route('patients.destroy'     , encryptDecrypt('encrypt' , $this->patient->patient_id)) ,
+            'appointment'      => route('appointments.destroy' , $this->appointment->appointment_id) ,
+            'received_payment' => route('financial.destroy'    , $this->received_payment->financial_transaction_id) ,
+            'paid_payment'     => route('financial.destroy'    , $this->paid_payment->financial_transaction_id) ,
+        ][$record];
+
+        $response = $this->pressButton($this->get($this->fillIds($page)) , $part_of_page.'//button[@formaction="'.$address.'"]');
+
+        $response->assertRedirect();
+        foreach ( [ 'patient' , 'appointment' , 'received_payment' , 'paid_payment' ] as $name )
+        {
+            $name === $record ? $this->assertSoftDeleted($this->{$name}) : $this->assertNotSoftDeleted($this->{$name});
+        }
+        $this->assertNotSoftDeleted($other_appointment);
+    }
+
+    public function pagesWithDeleteButtons(): array
+    {
+        $header = '//*[@id="today_turn_res"]' ;
+        $main   = '//*[@role="main"]' ;
+        $report = '/financial/show?financial_report_from_date=2000-01-01&financial_report_to_date=2100-01-01&financial_transaction_child_dr_related_name=&financial_transaction_title=' ;
+
+        return [
+            'appointment in the header'         => [ '/home' , $header , 'appointment' ] ,
+            'appointment in the list of a date' => [ '/appointments/show?show_all_appointments_on_this_date='.date('Y-m-d') , $main , 'appointment' ] ,
+            'appointment on the patient page'   => [ '/patients/{patient}/edit' , $main , 'appointment' ] ,
+            'patient'                           => [ '/patients/{patient}/edit' , $main , 'patient' ] ,
+            'payment in the last transactions'  => [ '/financial/create' , $main , 'paid_payment' ] ,
+            'received payment in the report'    => [ $report , $main , 'received_payment' ] ,
+            'paid payment in the report'        => [ $report , $main , 'paid_payment' ] ,
+        ];
+    }
+
+    public function test_clicking_the_text_of_an_appointment_does_not_press_its_delete_button()
+    {
+        $dom = $this->parsePage($this->get($this->fillIds('/patients/{patient}/edit')));
+
+        // A label without a field presses the first button inside it
+        $this->assertSame(0 , $dom->query('//label[not(.//input)]//button')->length);
+    }
+
+    public function test_records_of_another_clinic_can_not_be_deleted()
+    {
+        $this->actingAs($this->createClinicOwner());
+
+        $this->delete($this->fillIds('/appointments/{appointment}'))->assertRedirect(route('home'));
+        $this->delete($this->fillIds('/financial/{payment}'))->assertRedirect(route('home'));
+
+        $this->assertNothingChanged();
+    }
+
+    private function assertNothingChanged(): void
+    {
+        $this->assertNotSoftDeleted($this->patient);
+        $this->assertNotSoftDeleted($this->appointment);
+        $this->assertNotSoftDeleted($this->received_payment);
+        $this->assertSame('1' , $this->appointment->fresh()->appointment_status);
+        $this->assertDatabaseCount('financial_transactions' , 2);
+    }
+
+    /**
+     * Data providers run before the records exist, so they use names instead of ids.
+     */
+    private function fillIds(string $text): string
+    {
+        return strtr($text , [
+            '{patient}'     => encryptDecrypt('encrypt' , $this->patient->patient_id) ,
+            '{appointment}' => $this->appointment->appointment_id ,
+            '{payment}'     => $this->received_payment->financial_transaction_id ,
+        ]);
+    }
+
+    private function createPaymentOf(patients_general_info $patient , string $type): financial_transaction
+    {
+        return financial_transaction::create([
+            'financial_dr_related_id'                     => $patient->patient_dr_related_id ,
+            'financial_patient_related_id'                => $patient->patient_id ,
+            'financial_transaction_type'                  => $type ,
+            'financial_transaction_date'                  => date('Y-m-d') ,
+            'financial_transaction_title'                 => 'Visit' ,
+            'financial_transaction_amount'                => 5000 ,
+            'financial_transaction_child_dr_related_name' => '' ,
+        ]);
+    }
+}

@@ -20,7 +20,10 @@ class HeaderController extends Controller
             $admin_id_from_users_table           = findAdminIdFromUsersTable();
             $money_receive_header_console        = $this->prepareMoneyReceivedVariable($request_validated);
 
-            patients_appointment::updateThisAppointmentFromWatingStatusToDoneStatus($request_validated['appointment_id'] , $admin_id_from_users_table , $money_receive_header_console ) ;
+            if( !patients_appointment::updateThisAppointmentFromWatingStatusToDoneStatus($request_validated['appointment_id'] , $admin_id_from_users_table , $money_receive_header_console ) )
+            {
+                return Responses::failed( 'back_to_previous_page' , '' , '<b>This Patient Was Already Sent to Doctors Room, So Nothing Was Recorded Again</b>' ) ;
+            }
 
             if( $money_receive_header_console !== '' )
             {
@@ -65,71 +68,38 @@ class HeaderController extends Controller
         }
     }
 
-    public function prepareMoneyReceivedVariable($request_money_receive)
+    public function prepareMoneyReceivedVariable($request_validated)
     {
         $money_receive_header_console = '' ;
         $options_for_user             = Auth::user()->options_for_user ;
+        // The form sends the selected amounts of all patients, so take only the amounts of the chosen appointment
+        $amounts_of_this_appointment  = $request_validated['money_receive'][(int) $request_validated['appointment_id']] ?? [] ;
         /** If the feature of money was activated from the Admin Panel for this user id
         and if the user selected an amount of money which the patient had already paid */
-        if( isset($request_money_receive['money_receive']) && $request_money_receive['money_receive'] !== '' && $options_for_user[14] === 't' )
+        if( $amounts_of_this_appointment !== [] && $options_for_user[14] === 't' )
         {
-            $money_receive_header_console = '0' ;
-            foreach( $request_money_receive['money_receive'] as $item )
-            {
-                $money_receive_header_console += $item ;
-            }
+            $money_receive_header_console = array_sum($amounts_of_this_appointment) ;
         }
         return $money_receive_header_console ;
     }
 
+    // Do not catch exceptions here: the caller needs them to roll back the change of the appointment too
     public function storeNewFinancialTransactionForThisAppointment($show_all_appointments_on_this_date , $admin_id_from_users_table , $request_appointment_id , $money_receive_header_console )
     {
-        try
-        {
-            $result_appointment_data = patients_appointment::fetchAppointmentData($request_appointment_id , $admin_id_from_users_table ) ;
-            if(!$result_appointment_data)
-            {
-                return Responses::failed( 'back_to_previous_page' , '' , '<b>We have an error to fetch data of this appointment!' ) ;
-            }
+        $appointment = patients_appointment::fetchAppointmentData($request_appointment_id , $admin_id_from_users_table )->first() ;
 
-            foreach( $result_appointment_data as $key )
-            {
-                $appointment_patient_related_id    = $key->appointment_patient_related_id ;
-                $appointment_child_dr_related_name = $key->appointment_child_dr_related_name ;
-                $appointment_service_type          = $key->appointment_service_type ;
-            }
-
-            /** 2 belows variables SHOULD NOT BE NULL
-            Because we use these variables in financial transaction reporting page
-            So, if they do not exist in the database, equals them to empty **/
-            if(!isset($appointment_child_dr_related_name))
-            {
-                $appointment_child_dr_related_name = '' ;
-            }
-            if(!isset($appointment_service_type))
-            {
-                $appointment_service_type = '' ;
-            }
-
-            $show_all_appointments_on_this_time = date('H:i:s') ;
-
-            if(! financial_transaction::storeNewFinancialTransactionForThisAppointment(
-            $admin_id_from_users_table,
-            $appointment_patient_related_id,
-            $request_appointment_id,
-            $show_all_appointments_on_this_date,
-            $show_all_appointments_on_this_time,
-            $appointment_service_type,
-            $money_receive_header_console,
-            $appointment_child_dr_related_name) )
-            {
-                return Responses::failed( 'back_to_previous_page' , '' , '<b>We have an error to store New Financial Transaction For This Appointment!' ) ;
-            }
-        }
-        catch(\Exception $exception)
-        {
-            return Responses::failedWithException( 'home' , '' , '<span style="color:blue;">We have an error to store financial transaction for this appointment</span>' , $exception ) ;
-        }
+        /** The service type and the name of doctor SHOULD NOT BE NULL
+        Because we use them in financial transaction reporting page
+        So, if they do not exist in the database, equals them to empty **/
+        financial_transaction::storeNewFinancialTransactionForThisAppointment(
+        $admin_id_from_users_table,
+        $appointment->appointment_patient_related_id,
+        $request_appointment_id,
+        $show_all_appointments_on_this_date,
+        date('H:i:s'),
+        $appointment->appointment_service_type ?? '',
+        $money_receive_header_console,
+        $appointment->appointment_child_dr_related_name ?? '') ;
     }
 
     public function prepareVariableOfFinancialManagementDataForHeader()

@@ -17,12 +17,13 @@ class CheckPatientBelongsToThisClinicRule implements Rule
 
     public function passes($attribute, $value)
     {
-        if( !is_string($value) )
+        // An encrypted id is always a string, but a plain id can be an integer
+        if( !is_string($value) && ( $this->is_encrypted || !is_int($value) ) )
         {
             return false ;
         }
 
-        $patient_id = $this->is_encrypted ? (string) encryptDecrypt('decrypt' , $value) : $value ;
+        $patient_id = (string) ( $this->is_encrypted ? encryptDecrypt('decrypt' , $value) : $value ) ;
         return ctype_digit($patient_id) && patients_general_info::checkValidityOfPatientID($patient_id) === 1 ;
     }
 

@@ -103,12 +103,15 @@ class patients_appointment extends Model
         ]);
     }
 
+    /** Returns 1 only for the first request. The condition on the status is in the same query as the change of it,
+    so when the same request comes twice (even at the same moment) the second one finds nothing to change and returns 0 **/
     static function updateThisAppointmentFromWatingStatusToDoneStatus($request_appointment_id , $admin_id_from_users_table , $money_receive_header_console )
     {
-        self::
+        return self::
         where([
                 'appointment_id'            => $request_appointment_id ,
-                'appointment_dr_related_id' => $admin_id_from_users_table
+                'appointment_dr_related_id' => $admin_id_from_users_table ,
+                'appointment_status'        => '1'
                ])
         ->update([
                  'appointment_status'                    => '0' ,

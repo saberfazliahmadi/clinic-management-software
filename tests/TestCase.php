@@ -1,5 +1,6 @@
 <?php
 namespace Tests;
+use App\Models\patients_appointment;
 use App\Models\patients_general_info;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,6 +28,17 @@ abstract class TestCase extends BaseTestCase
     protected function createPatientOf(User $clinic_owner, array $attributes = []): patients_general_info
     {
         return patients_general_info::factory()->create($attributes + [ 'patient_dr_related_id' => $clinic_owner->id ]);
+    }
+
+    /**
+     * An appointment for today on the waiting list.
+     */
+    protected function createAppointmentOf(patients_general_info $patient, array $attributes = []): patients_appointment
+    {
+        return patients_appointment::factory()->create($attributes + [
+            'appointment_dr_related_id'      => $patient->patient_dr_related_id ,
+            'appointment_patient_related_id' => $patient->patient_id ,
+        ])->fresh();
     }
 
     /**

@@ -27,7 +27,7 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
     Route::middleware([ 'CheckPageAccessibilityBasedOnLevelOfUser:User' , 'ProvideHeaderData' ])->group(function()
     {
         // All routes related to header
-        Route::get('send_patient_to_doctor_room'        , [ HeaderController::class , 'ifUserClickOnButtonSendPatientToDoctorRoom' ] )->name('send_patient_to_doctor_room') ;
+        Route::post('send_patient_to_doctor_room'       , [ HeaderController::class , 'ifUserClickOnButtonSendPatientToDoctorRoom' ] )->name('send_patient_to_doctor_room')->middleware('TransactionOnDatabaseToRollbackWhenExceptionsHappen') ;
 
         Route::get('/home'                              , [ HomeController::class   , 'index' ] )->name('home');
 
@@ -40,7 +40,7 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
             Route::get('/show'                          , [ PatientsGeneralInfoController::class, 'show'   ])->name('patients.show'   );
             Route::get('/{encrypted_patient_id}/edit'   , [ PatientsGeneralInfoController::class, 'edit'   ])->name('patients.edit'   )->whereAlphaNumeric('encrypted_patient_id')->middleware('CheckValidityOfPatientID');
             Route::put('/{encrypted_patient_id}'        , [ PatientsGeneralInfoController::class, 'update' ])->name('patients.update' )->whereAlphaNumeric('encrypted_patient_id')->middleware('CheckValidityOfPatientID');
-            Route::get('/{encrypted_patient_id}/destroy', [ PatientsGeneralInfoController::class, 'destroy'])->name('patients.destroy')->whereAlphaNumeric('encrypted_patient_id')->middleware('CheckValidityOfPatientID');
+            Route::delete('/{encrypted_patient_id}'     , [ PatientsGeneralInfoController::class, 'destroy'])->name('patients.destroy')->whereAlphaNumeric('encrypted_patient_id')->middleware('CheckValidityOfPatientID');
         });
 
         // All Routes related to patients_appointments model
@@ -52,7 +52,7 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
             Route::get('/show'                                 , [ PatientsAppointmentController::class , 'show'   ])->name('appointments.show'    );
             //Route::get('/{appointment_id}/edit'                 , [ PatientsAppointmentController::class  , 'edit'   ])->name('appointments.edit'         )->whereNumber('appointment_id');
             //Route::put('/{appointment_id}'                      , [ PatientsAppointmentController::class  , 'update' ])->name('appointments.update'       )->whereNumber('appointment_id');
-            Route::get('/{appointment_id}/destroy'             , [ PatientsAppointmentController::class , 'destroy'])->name('appointments.destroy' )->whereNumber('appointment_id')->middleware('CheckValidityOfAppointmentID');
+            Route::delete('/{appointment_id}'                  , [ PatientsAppointmentController::class , 'destroy'])->name('appointments.destroy' )->whereNumber('appointment_id')->middleware('CheckValidityOfAppointmentID');
         });
 
         // All Routes related to financial_transactions model
@@ -64,7 +64,7 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
             Route::get('/show'                                , [ FinancialTransactionController::class , 'show'  ] )->name('financial.show') ;
             //Route::get('/{financial_id}/edit'                  , [ FinancialTransactionController::class  , 'edit'  ])->name('financial.edit'   )->whereNumber('financial_id')->middleware('CheckValidityOfFinancialID');
             //Route::put('/{financial_id}'                       , [ FinancialTransactionController::class  , 'update'])->name('financial.update' )->whereNumber('financial_id')->middleware('CheckValidityOfFinancialID');
-            Route::get('/{financial_id}/destroy'              , [ FinancialTransactionController::class , 'destroy'])->name('financial.destroy')->whereNumber('financial_id');
+            Route::delete('/{financial_id}'                   , [ FinancialTransactionController::class , 'destroy'])->name('financial.destroy')->whereNumber('financial_id');
             Route::get('/main_page'                           , [ FinancialTransactionController::class , 'showMainFinancialPage' ] )->name('financial.main.page') ;
         });
     });

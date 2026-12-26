@@ -62,10 +62,43 @@ class PatientGeneralInfoTest extends TestCase
             'last name is required'          => [ 'patient_last_name'             , '' ] ,
             'mobile number is required'      => [ 'patient_mobile_number'         , '' ] ,
             'mobile number is not numeric'   => [ 'patient_mobile_number'         , '+90(912)1112233' ] ,
+            'mobile number is one digit'     => [ 'patient_mobile_number'         , '9' ] ,
+            'mobile number is too short'     => [ 'patient_mobile_number'         , '0912111' ] ,
+            'mobile number is too long'      => [ 'patient_mobile_number'         , '0912111223344556' ] ,
+            'mobile number is a decimal'     => [ 'patient_mobile_number'         , '912111223.3' ] ,
+            'mobile number is negative'      => [ 'patient_mobile_number'         , '-9121112233' ] ,
             'birthday is not a date'         => [ 'patient_birth_day'             , 'yesterday' ] ,
             'email address is not an email'  => [ 'patient_email_address'         , 'mary.example.com' ] ,
             'gender is unknown'              => [ 'patient_gender'                , 'other-value' ] ,
             'relationship status is unknown' => [ 'patient_relationship_status'   , 'other-value' ] ,
+        ];
+    }
+
+    /**
+     * @dataProvider mobileNumbers
+     */
+    public function test_should_check_the_length_of_the_mobile_number_when_a_patient_is_stored_or_updated(string $mobile_number , bool $is_valid)
+    {
+        $patient = $this->createPatientOf($this->clinic_owner , [ 'patient_mobile_number' => '09121112233' ]);
+        $this->actingAs($this->clinic_owner);
+
+        $this->post(route('patients.store') , $this->patientForm([ 'patient_mobile_number' => $mobile_number ]));
+        $this->assertDatabaseCount('patients_general_infos' , $is_valid ? 2 : 1);
+        patients_general_info::where('patient_id' , '!=' , $patient->patient_id)->forceDelete();
+
+        $this->put(route('patients.update' , encryptDecrypt('encrypt' , $patient->patient_id)) , $this->patientForm([ 'patient_mobile_number' => $mobile_number ]));
+        $this->assertSame($is_valid ? $mobile_number : '09121112233' , $patient->fresh()->patient_mobile_number);
+    }
+
+    public function mobileNumbers(): array
+    {
+        return [
+            'one digit'                => [ '9' , false ] ,
+            '7 digits'                 => [ '0912111' , false ] ,
+            '8 digits'                 => [ '09121112' , true ] ,
+            'with a country code'      => [ '+989121112244' , true ] ,
+            '15 digits'                => [ '091211122334455' , true ] ,
+            '16 digits'                => [ '0912111223344556' , false ] ,
         ];
     }
 
@@ -108,7 +141,7 @@ class PatientGeneralInfoTest extends TestCase
         $foreign_patient = $this->createPatientOfAnotherClinic();
         $this->actingAs($this->clinic_owner);
 
-        $response = $this->get(route('patients.destroy' , encryptDecrypt('encrypt' , $foreign_patient->patient_id)));
+        $response = $this->delete(route('patients.destroy' , encryptDecrypt('encrypt' , $foreign_patient->patient_id)));
 
         $response->assertRedirect(route('home'));
         $this->assertNotSoftDeleted('patients_general_infos' , [ 'patient_id' => $foreign_patient->patient_id ]);

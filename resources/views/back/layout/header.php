@@ -104,6 +104,12 @@ label
 
 <body class="nav-md" style="background: #F7F7F7!important;" >
 
+    <!-- All delete buttons send this form to their own formaction. Many of them are inside another form and HTML does not support a form in a form, so keep this one here -->
+    <form method="POST" id="delete_form" style="display:none;" >
+        <input type="hidden" name="_token" value="'.csrf_token().'" >
+        <input type="hidden" name="_method" value="delete" >
+    </form>
+
     <div class="container body">
         <div class="main_container">
             <div class="col-md-3 left_col" >
@@ -353,7 +359,7 @@ label
 if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header > 0 )
 {
     echo '
-    <form method="get" action="'.route('send_patient_to_doctor_room').'" id="header_today_appointments" data-parsley-validate >
+    <form method="post" action="'.route('send_patient_to_doctor_room').'" id="header_today_appointments" data-parsley-validate >
     <input type="hidden" name="_token" value="'.csrf_token().'" >
     <input type="hidden" name="send_patient_to_doctors_room" value="true" >
     
@@ -515,7 +521,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                         echo '
                         <center>
                         <div style="float:right;margin-right:15px;margin-top:12px;" class="col-md-12 col-sm-12 col-xs-12" >
-                            <select name="money_receive[]" id="dates-field2" class="multiselect-ui form-control" multiple="multiple" style="font-size:18px!important;" >';
+                            <select name="money_receive['.$key_appointment->appointment_id.'][]" id="dates-field2" class="multiselect-ui form-control" multiple="multiple" style="font-size:18px!important;" >';
                                 // Explode and make array type variable
                                 $financial_management = explode(",",$financial_management_data_in_header) ;
                                 // Estimate how many index exist in this variable
@@ -643,10 +649,10 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                 </div>
                 
                 <div style="'.$opacity_appointment_trick.'" >
-                    <a href="'.route('appointments.destroy' , [ 'appointment_id' => $key_appointment->appointment_id ] ).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" ' ; ?> onclick="return confirm('Are you sure to delete this appointment?') <?php echo '" title="Delete This Appointment" >
+                    <button type="submit" form="delete_form" formaction="'.route('appointments.destroy' , [ 'appointment_id' => $key_appointment->appointment_id ] ).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" ' ; ?> onclick="return confirm('Are you sure to delete this appointment?') <?php echo '" title="Delete This Appointment" >
                         <i class="fa fa-trash-o" aria-hidden="true" ></i>
                         Delete
-                    </a>
+                    </button>
                 </div>
                 
             </div>

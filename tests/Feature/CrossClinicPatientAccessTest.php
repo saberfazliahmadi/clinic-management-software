@@ -5,6 +5,7 @@ use App\Models\financial_transaction;
 use App\Models\patients_appointment;
 use App\Models\patients_general_info;
 use App\Models\User;
+use App\Rules\CheckPatientBelongsToThisClinicRule;
 use Tests\TestCase;
 
 class CrossClinicPatientAccessTest extends TestCase
@@ -116,6 +117,16 @@ class CrossClinicPatientAccessTest extends TestCase
         $this->recordPaymentFor('')->assertSessionHasNoErrors();
 
         $this->assertNull(financial_transaction::sole()->financial_patient_related_id);
+    }
+
+    public function test_a_patient_id_which_is_not_encrypted_can_be_an_integer()
+    {
+        $rule = new CheckPatientBelongsToThisClinicRule();
+
+        $this->assertTrue($rule->passes('patient_id' , (int) $this->own_patient->patient_id));
+        $this->assertFalse($rule->passes('patient_id' , (int) $this->foreign_patient->patient_id));
+        $this->assertFalse($rule->passes('patient_id' , -1));
+        $this->assertFalse((new CheckPatientBelongsToThisClinicRule(true))->passes('patient_id' , (int) $this->own_patient->patient_id));
     }
 
     /**

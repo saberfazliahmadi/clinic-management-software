@@ -52,15 +52,11 @@ class JsonResponses
     {
         LogTypes::runExceptionLog($Exception) ;
 
-        if($RouteName === 'back_to_previous_page')
-        {
-            return self::redirectToPreviousPage($Message) ;
-        }
-
+        // withException() is only for the middleware, never put the exception in the content because it can contain SQL and patient data
         return response()->json([
                                     'Message' => $Message,
-                                    'Exception' => $Exception ,
-                                ]);
+                                ] , 500)
+        ->withException($Exception);
     }
 
     public static function forbidden($Message)
