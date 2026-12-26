@@ -82,39 +82,33 @@ Each clinic has one owner account, whose `parent_id` is empty. Staff accounts ha
 ```mermaid
 flowchart TB
     browser["Browser<br/>clinic owner and staff"]
+    guard["Middleware<br/>CSRF, sign-in, banned users, request limit, access level"]
+    rules["Form requests and rules<br/>validation, record belongs to this clinic"]
 
-    subgraph laravel["Laravel 8 application"]
-        guard["Middleware<br/>CSRF, sign-in, banned users, request limit, access level"]
-        rules["Form requests and rules<br/>validation, record belongs to this clinic"]
-
-        subgraph app["app/"]
-            patients["Patients"]
-            appointments["Appointments"]
-            financials["Financials"]
-            users["Users and settings"]
-        end
-
-        subgraph ehr["AppEHR/ package"]
-            controller["Controller"] --> service["Service"] --> repository["Repository"]
-        end
-
-        views["PHP views<br/>escaped output"]
+    subgraph app["Main application: app/"]
+        direction LR
+        patients["Patients"] ~~~ appointments["Appointments"] ~~~ financials["Financials"] ~~~ users["Users and settings"]
     end
 
-    database[("MySQL or MariaDB<br/>rows belong to a clinic")]
-    photos[("Private disk<br/>EHR photos of each clinic")]
+    subgraph ehr["EHR package: AppEHR/"]
+        direction LR
+        controller["Controller"] --> service["Service"] --> repository["Repository"]
+    end
+
     logs[("Log file<br/>ids only, no patient data")]
+    database[("MySQL or MariaDB<br/>rows belong to a clinic")]
+    views["PHP views<br/>escaped output"]
+    photos[("Private disk<br/>EHR photos of each clinic")]
 
     browser --> guard --> rules
     rules --> app
     rules --> ehr
+    app -.-> logs
     app --> database
-    repository --> database
-    controller --> photos
     app --> views
+    ehr --> database
     ehr --> views
-    views --> browser
-    laravel -.-> logs
+    ehr --> photos
 ```
 
 | Part | Technology |
