@@ -2,6 +2,7 @@
 namespace Tests\Feature;
 use App\Models\patients_general_info;
 use App\Models\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PatientGeneralInfoTest extends TestCase
@@ -44,9 +45,7 @@ class PatientGeneralInfoTest extends TestCase
         $this->assertDatabaseCount('patients_general_infos', 0);
     }
 
-    /**
-     * @dataProvider invalidPatientFields
-     */
+    #[DataProvider('invalidPatientFields')]
     public function test_should_check_validation_rules_of_submit_patient_form_works_well(string $field, string $value)
     {
         $response = $this->actingAs($this->clinic_owner)->post( route('patients.store') , $this->patientForm([ $field => $value ]));
@@ -74,9 +73,7 @@ class PatientGeneralInfoTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider mobileNumbers
-     */
+    #[DataProvider('mobileNumbers')]
     public function test_should_check_the_length_of_the_mobile_number_when_a_patient_is_stored_or_updated(string $mobile_number , bool $is_valid)
     {
         $patient = $this->createPatientOf($this->clinic_owner , [ 'patient_mobile_number' => '09121112233' ]);

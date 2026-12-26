@@ -12,6 +12,15 @@ abstract class TestCase extends BaseTestCase
     use RefreshDatabase;
 
     /**
+     * The migrations ask for this MySQL collation and Laravel passes it on to SQLite, which does not know it.
+     * Texts are compared byte by byte, as SQLite does by default.
+     */
+    protected function beforeRefreshingDatabase()
+    {
+        $this->app['db']->connection()->getPdo()->sqliteCreateCollation('utf8_general_ci' , 'strcmp');
+    }
+
+    /**
      * One clinic is one owner account. The factory gives the owner the super admin level.
      */
     protected function createClinicOwner(array $attributes = []): User

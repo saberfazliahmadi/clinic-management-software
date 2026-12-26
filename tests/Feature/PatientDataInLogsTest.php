@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Monolog\Handler\StreamHandler;
 use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PatientDataInLogsTest extends TestCase
@@ -36,9 +37,7 @@ class PatientDataInLogsTest extends TestCase
         $this->actingAs($this->clinic_owner);
     }
 
-    /**
-     * @dataProvider clients
-     */
+    #[DataProvider('clients')]
     public function test_saving_a_patient_logs_who_did_what_without_patient_data(array $client)
     {
         $this->post(route('patients.store') , $this->patientFormWithPersonalData() + $client);
@@ -49,9 +48,7 @@ class PatientDataInLogsTest extends TestCase
         $this->assertStringContainsString('"Route Name":"patients.store"' , $this->log());
     }
 
-    /**
-     * @dataProvider clients
-     */
+    #[DataProvider('clients')]
     public function test_opening_a_patient_logs_the_patient_id_without_patient_data(array $client)
     {
         $patient = $this->createPatientOf($this->clinic_owner , [ 'patient_id' => 987654 ] + $this->patientFormWithPersonalData());
@@ -62,9 +59,7 @@ class PatientDataInLogsTest extends TestCase
         $this->assertStringContainsString('"patient_id":987654' , $this->log());
     }
 
-    /**
-     * @dataProvider searches
-     */
+    #[DataProvider('searches')]
     public function test_searching_logs_neither_the_search_text_nor_the_result(bool $patient_exists , array $client)
     {
         if( $patient_exists )
@@ -88,9 +83,7 @@ class PatientDataInLogsTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider clients
-     */
+    #[DataProvider('clients')]
     public function test_a_database_error_is_logged_without_the_sql_values(array $client)
     {
         // A real failing insert: the message of its exception holds the SQL with every value in it

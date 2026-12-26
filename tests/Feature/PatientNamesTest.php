@@ -2,6 +2,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PatientNamesTest extends TestCase
@@ -17,9 +18,7 @@ class PatientNamesTest extends TestCase
         $this->actingAs($this->clinic_owner);
     }
 
-    /**
-     * @dataProvider realNames
-     */
+    #[DataProvider('realNames')]
     public function test_a_real_name_is_saved_and_found_by_search(string $name)
     {
         $this->post(route('patients.store') , $this->patientForm([ 'patient_first_name' => $name , 'patient_last_name' => $name ]))
@@ -32,9 +31,7 @@ class PatientNamesTest extends TestCase
              ->assertSee('09121112233');
     }
 
-    /**
-     * @dataProvider realNames
-     */
+    #[DataProvider('realNames')]
     public function test_a_patient_can_be_renamed_to_a_real_name(string $name)
     {
         $patient = $this->createPatientOf($this->clinic_owner);
@@ -61,9 +58,7 @@ class PatientNamesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider invalidNames
-     */
+    #[DataProvider('invalidNames')]
     public function test_an_invalid_name_is_rejected(string $name)
     {
         $patient = $this->createPatientOf($this->clinic_owner , [ 'patient_first_name' => 'Original' , 'patient_last_name' => 'Original' ]);
@@ -96,9 +91,7 @@ class PatientNamesTest extends TestCase
         $this->get(route('patients.show' , [ 'search_text' => '09359998877' ]))->assertOk()->assertSee('Zimmermann');
     }
 
-    /**
-     * @dataProvider invalidSearchTexts
-     */
+    #[DataProvider('invalidSearchTexts')]
     public function test_an_invalid_search_text_is_rejected(string $search_text)
     {
         $this->get(route('patients.show' , [ 'search_text' => $search_text ]))->assertSessionHasErrors('search_text');

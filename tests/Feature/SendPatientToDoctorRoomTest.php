@@ -5,6 +5,7 @@ use App\Models\financial_transaction;
 use App\Models\patients_appointment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -94,9 +95,7 @@ class SendPatientToDoctorRoomTest extends TestCase
         $this->assertDatabaseCount('financial_transactions' , 0);
     }
 
-    /**
-     * @dataProvider clients
-     */
+    #[DataProvider('clients')]
     public function test_the_patient_stays_on_the_waiting_list_when_the_payment_can_not_be_saved(array $client)
     {
         DB::unprepared("CREATE TRIGGER refuse_payments BEFORE INSERT ON financial_transactions BEGIN SELECT RAISE(ABORT, 'refused'); END");
@@ -154,9 +153,7 @@ class SendPatientToDoctorRoomTest extends TestCase
         $this->assertDatabaseCount('financial_transactions' , 0);
     }
 
-    /**
-     * @dataProvider invalidAmounts
-     */
+    #[DataProvider('invalidAmounts')]
     public function test_an_invalid_amount_is_rejected_and_nothing_is_saved($amount)
     {
         $response = $this->send($this->appointment , [ '5000' , $amount ]);

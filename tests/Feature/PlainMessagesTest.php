@@ -5,6 +5,7 @@ use App\Models\patients_appointment;
 use App\Models\patients_general_info;
 use App\Models\User;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -36,9 +37,9 @@ class PlainMessagesTest extends TestCase
     }
 
     /**
-     * @dataProvider actions
      * @param string $message with a line break where the page has to start a new line
      */
+    #[DataProvider('actions')]
     public function test_the_message_of_an_action_is_plain_text(string $method , string $address , array $fields , string $message)
     {
         $this->from('/home')->followingRedirects();

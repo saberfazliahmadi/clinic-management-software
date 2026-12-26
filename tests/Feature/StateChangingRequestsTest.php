@@ -6,6 +6,7 @@ use App\Models\patients_appointment;
 use App\Models\patients_general_info;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -36,9 +37,7 @@ class StateChangingRequestsTest extends TestCase
         $this->actingAs($this->clinic_owner);
     }
 
-    /**
-     * @dataProvider addressesOfActions
-     */
+    #[DataProvider('addressesOfActions')]
     public function test_a_get_request_changes_nothing(string $address)
     {
         $response = $this->get($this->fillIds($address));
@@ -74,9 +73,7 @@ class StateChangingRequestsTest extends TestCase
         $this->assertGreaterThanOrEqual(12 , $checked_actions);
     }
 
-    /**
-     * @dataProvider actions
-     */
+    #[DataProvider('actions')]
     public function test_a_request_without_a_csrf_token_changes_nothing(string $method , string $address , array $fields = [])
     {
         $this->checkCsrfTokens();
@@ -97,9 +94,7 @@ class StateChangingRequestsTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider pagesWithDeleteButtons
-     */
+    #[DataProvider('pagesWithDeleteButtons')]
     public function test_a_delete_button_deletes_its_own_record_only(string $page , string $part_of_page , string $record)
     {
         $this->checkCsrfTokens();

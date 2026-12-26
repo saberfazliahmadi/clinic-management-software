@@ -1,6 +1,7 @@
 <?php
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -8,9 +9,7 @@ class SignInPagesTest extends TestCase
 {
     use SubmitsPageForms;
 
-    /**
-     * @dataProvider pages
-     */
+    #[DataProvider('pages')]
     public function test_every_script_and_style_of_the_page_exists(string $address)
     {
         $files = [];

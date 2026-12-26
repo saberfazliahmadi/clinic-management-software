@@ -1,6 +1,7 @@
 <?php
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -11,9 +12,8 @@ class DatePickersTest extends TestCase
     /**
      * Without data-isgregorian the picker writes Persian dates, and it stops with "toJalaali is not defined",
      * because the script for them is not loaded. All dates in the database are Gregorian.
-     *
-     * @dataProvider pages
      */
+    #[DataProvider('pages')]
     public function test_every_date_picker_writes_a_gregorian_date_into_its_own_field(string $address , array $field_names)
     {
         $clinic_owner = $this->createClinicOwner();

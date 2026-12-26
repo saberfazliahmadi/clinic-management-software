@@ -1,15 +1,15 @@
 <?php
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class FinancialChartsTest extends TestCase
 {
     /**
      * A chart without its canvas stops the scripts of the page with "reading 'length'".
-     *
-     * @dataProvider pages
      */
+    #[DataProvider('pages')]
     public function test_only_the_charts_that_are_on_the_page_are_started(string $address , array $charts)
     {
         $this->actingAs($this->createClinicOwner());

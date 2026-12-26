@@ -6,6 +6,7 @@ use App\Models\patients_appointment;
 use App\Models\patients_general_info;
 use App\Models\User;
 use App\Rules\CheckPatientBelongsToThisClinicRule;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CrossClinicPatientAccessTest extends TestCase
@@ -54,9 +55,7 @@ class CrossClinicPatientAccessTest extends TestCase
         $this->assertSame($message_for_missing_patient , $message_for_foreign_patient);
     }
 
-    /**
-     * @dataProvider brokenPatientIds
-     */
+    #[DataProvider('brokenPatientIds')]
     public function test_an_appointment_with_a_broken_patient_id_is_rejected($broken_patient_id)
     {
         $this->bookAppointmentFor($broken_patient_id)->assertSessionHasErrors('choose_time_for_this_patient_id');
@@ -131,9 +130,8 @@ class CrossClinicPatientAccessTest extends TestCase
 
     /**
      * Appointments like this could be saved before the check existed.
-     *
-     * @dataProvider pagesWithAppointments
      */
+    #[DataProvider('pagesWithAppointments')]
     public function test_an_old_appointment_with_a_foreign_patient_shows_nothing_about_that_patient(string $route_name , array $parameters)
     {
         patients_appointment::factory()->create([

@@ -5,6 +5,7 @@ use App\Models\financial_transaction;
 use App\Models\patients_appointment;
 use App\Models\User;
 use Carbon\Carbon;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -31,9 +32,7 @@ class ClinicTodayTest extends TestCase
         $this->actingAs($this->clinic_owner);
     }
 
-    /**
-     * @dataProvider moments
-     */
+    #[DataProvider('moments')]
     public function test_the_list_of_today_belongs_to_the_day_of_the_clinic(string $time_in_utc , string $today , string $shown , string $not_shown)
     {
         $this->travelTo(Carbon::parse($time_in_utc , 'UTC'));
@@ -77,9 +76,7 @@ class ClinicTodayTest extends TestCase
         $this->assertSame([ '2027-01-15' , '00:15:10' ] , [ $transaction->financial_transaction_date , $transaction->financial_transaction_time ]);
     }
 
-    /**
-     * @dataProvider settings
-     */
+    #[DataProvider('settings')]
     public function test_the_time_zone_comes_from_the_environment(?string $setting , string $time_zone)
     {
         $previous = $_SERVER['APP_TIMEZONE'] ?? null;

@@ -9,6 +9,7 @@ use App\Models\patients_photo;
 use App\Models\User;
 use DOMXPath;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -126,9 +127,9 @@ class OutputEscapingTest extends TestCase
     }
 
     /**
-     * @dataProvider pages
      * @param array $shown_values the page has to show these values exactly as they are saved
      */
+    #[DataProvider('pages')]
     public function test_a_page_shows_saved_values_only_as_text(string $address , array $shown_values)
     {
         $dom = $this->openPage($address);
@@ -165,9 +166,8 @@ class OutputEscapingTest extends TestCase
 
     /**
      * After a failed validation the form is filled with what the user typed.
-     *
-     * @dataProvider formsWithTypedValues
      */
+    #[DataProvider('formsWithTypedValues')]
     public function test_a_form_shows_typed_values_only_as_text(string $address , array $typed_fields)
     {
         $this->withSession([ '_old_input' => array_combine($typed_fields , array_map([ $this , 'attackIn' ] , $typed_fields)) ]);
@@ -187,9 +187,7 @@ class OutputEscapingTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider pagesWithMessages
-     */
+    #[DataProvider('pagesWithMessages')]
     public function test_a_message_is_shown_only_as_text(string $address , bool $logged_in)
     {
         $logged_in ?: auth()->logout();
@@ -234,9 +232,7 @@ class OutputEscapingTest extends TestCase
         $this->assertSame([ [ 5000 ] , [ 5000 ] ] , array_map('json_decode' , $amounts[1]));
     }
 
-    /**
-     * @dataProvider pagesWithShortServiceNames
-     */
+    #[DataProvider('pagesWithShortServiceNames')]
     public function test_a_long_persian_service_name_is_cut_between_letters(string $address)
     {
         $this->appointment->update([ 'appointment_service_type' => 'a'.str_repeat('پ' , 40) ]);

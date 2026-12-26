@@ -7,6 +7,7 @@ use App\Responses\JsonResponses\JsonResponses;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class FailedSaveTest extends TestCase
@@ -23,9 +24,7 @@ class FailedSaveTest extends TestCase
         $this->actingAs($clinic_owner);
     }
 
-    /**
-     * @dataProvider clients
-     */
+    #[DataProvider('clients')]
     public function test_a_failed_booking_leaves_nothing_behind(array $client)
     {
         // The appointment is saved first, then the change of the patient fails
@@ -44,9 +43,7 @@ class FailedSaveTest extends TestCase
         $this->assertFailedWithoutDetails($response , $client);
     }
 
-    /**
-     * @dataProvider clients
-     */
+    #[DataProvider('clients')]
     public function test_a_failed_ehr_save_leaves_nothing_behind(array $client)
     {
         // The information of the patient is changed first, then the EHR document fails
@@ -84,9 +81,8 @@ class FailedSaveTest extends TestCase
 
     /**
      * The transaction middleware rolls back only when the response carries the exception.
-     *
-     * @dataProvider responsesOfClients
      */
+    #[DataProvider('responsesOfClients')]
     public function test_every_failed_response_carries_its_exception(string $responses_of_client , string $route_name)
     {
         $exception = new Exception('SQL text');

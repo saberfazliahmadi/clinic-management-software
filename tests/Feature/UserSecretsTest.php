@@ -3,6 +3,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -24,9 +25,7 @@ class UserSecretsTest extends TestCase
         $this->actingAs($this->clinic_owner);
     }
 
-    /**
-     * @dataProvider pages
-     */
+    #[DataProvider('pages')]
     public function test_a_settings_page_has_no_login_token_and_no_password_hash(string $address)
     {
         $page = $this->get($address)->assertOk()->getContent();

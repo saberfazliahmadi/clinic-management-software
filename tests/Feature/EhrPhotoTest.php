@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -54,9 +55,7 @@ class EhrPhotoTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * @dataProvider acceptedPhotos
-     */
+    #[DataProvider('acceptedPhotos')]
     public function test_a_photo_is_stored_only_in_the_private_folder(string $content , string $client_name , string $extension)
     {
         $response = $this->saveEhrWith($this->fileOf($content , $client_name));
@@ -84,9 +83,7 @@ class EhrPhotoTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider refusedFiles
-     */
+    #[DataProvider('refusedFiles')]
     public function test_another_file_is_refused(string $content , string $client_name)
     {
         $response = $this->saveEhrWith($this->fileOf(base64_encode($content) , $client_name));
@@ -128,9 +125,7 @@ class EhrPhotoTest extends TestCase
         $this->assertSame([] , Storage::disk('ehr_photos')->allFiles());
     }
 
-    /**
-     * @dataProvider failures
-     */
+    #[DataProvider('failures')]
     public function test_a_photo_that_can_not_be_stored_is_reported_and_leaves_no_entry(string $failure)
     {
         $disk = Storage::disk('ehr_photos');
@@ -174,9 +169,7 @@ class EhrPhotoTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider colleagues
-     */
+    #[DataProvider('colleagues')]
     public function test_the_clinic_of_the_patient_can_open_the_photo_from_the_ehr_page(bool $is_owner)
     {
         $this->saveEhrWith($this->fileOf(self::PNG , 'x-ray.png'));

@@ -7,6 +7,7 @@ use App\Models\patients_general_info;
 use App\Models\User;
 use AppEHR\Models\PatientsEHRDocument;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -49,9 +50,7 @@ class OptionalFieldsTest extends TestCase
         $this->assertOptionalPatientFieldsAreEmpty($patient->fresh());
     }
 
-    /**
-     * @dataProvider doctorsAndServices
-     */
+    #[DataProvider('doctorsAndServices')]
     public function test_an_appointment_without_a_doctor_and_a_service(array $settings)
     {
         $this->clinic_owner->update($settings);
@@ -82,9 +81,7 @@ class OptionalFieldsTest extends TestCase
         $this->assertSame(1 , $this->parsePage($report)->query('//button[@formaction="'.route('financial.destroy' , $payment->financial_transaction_id).'"]')->length);
     }
 
-    /**
-     * @dataProvider settingsPages
-     */
+    #[DataProvider('settingsPages')]
     public function test_the_optional_settings_can_be_cleared(string $page , string $address , array $fields)
     {
         $staff = $this->createStaffOf($this->clinic_owner , config('global.admin_level'));

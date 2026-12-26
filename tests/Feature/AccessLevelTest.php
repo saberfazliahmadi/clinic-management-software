@@ -1,13 +1,12 @@
 <?php
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AccessLevelTest extends TestCase
 {
-    /**
-     * @dataProvider pagesAboveTheLevel
-     */
+    #[DataProvider('pagesAboveTheLevel')]
     public function test_opening_a_page_above_the_level_is_forbidden_without_ban_or_logout(string $level , string $route_name)
     {
         $staff = $this->createStaffOf($this->createClinicOwner() , config($level));

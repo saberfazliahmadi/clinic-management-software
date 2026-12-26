@@ -6,6 +6,7 @@ use App\Models\User;
 use AppEHR\Models\PatientsEHRDocument;
 use DOMXPath;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -73,9 +74,8 @@ class EhrDocumentTest extends TestCase
 
     /**
      * The clinic hides a tab by leaving its title empty. Then the form does not have the fields of this tab.
-     *
-     * @dataProvider hiddenTabs
      */
+    #[DataProvider('hiddenTabs')]
     public function test_an_ehr_document_is_saved_when_tabs_are_hidden(array $hidden_tabs , array $missing_field_names)
     {
         $titles = explode(',' , $this->clinic_owner->cms_menu_title);
@@ -163,9 +163,7 @@ class EhrDocumentTest extends TestCase
         $this->assertSame(0 , $dom->query('//script[normalize-space(.)="alert(1)"]')->length);
     }
 
-    /**
-     * @dataProvider pagesWithTheDescription
-     */
+    #[DataProvider('pagesWithTheDescription')]
     public function test_the_lines_of_the_description_are_shown_under_each_other(string $address)
     {
         $this->patient->update([ 'patient_more_description' => "First <line>\r\nSecond line" ]);

@@ -7,6 +7,7 @@ use App\Models\patients_general_info;
 use App\Models\User;
 use AppEHR\Models\PatientsEHRDocument;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -28,9 +29,7 @@ class ClinicalTextTest extends TestCase
         $this->actingAs($this->clinic_owner);
     }
 
-    /**
-     * @dataProvider texts
-     */
+    #[DataProvider('texts')]
     public function test_a_new_patient_keeps_the_typed_text(string $text)
     {
         $typed = $this->patientTexts($text);
@@ -42,9 +41,7 @@ class ClinicalTextTest extends TestCase
         $this->assertPatientPageShows($typed , $patient);
     }
 
-    /**
-     * @dataProvider texts
-     */
+    #[DataProvider('texts')]
     public function test_a_changed_patient_keeps_the_typed_text(string $text)
     {
         $patient = $this->createPatientOf($this->clinic_owner);
@@ -56,9 +53,7 @@ class ClinicalTextTest extends TestCase
         $this->assertPatientPageShows($typed , $patient);
     }
 
-    /**
-     * @dataProvider texts
-     */
+    #[DataProvider('texts')]
     public function test_an_ehr_document_keeps_the_typed_text(string $text)
     {
         chdir(public_path());
@@ -101,9 +96,7 @@ class ClinicalTextTest extends TestCase
         $this->assertSame($text , $form->query('//*[@name="patient_surgery_history"]')->item(0)->getAttribute('value'));
     }
 
-    /**
-     * @dataProvider texts
-     */
+    #[DataProvider('texts')]
     public function test_appointments_and_payments_keep_the_typed_text(string $text)
     {
         $patient = $this->createPatientOf($this->clinic_owner);

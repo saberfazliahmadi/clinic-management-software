@@ -5,6 +5,7 @@ use App\Models\financial_transaction;
 use App\Models\User;
 use App\Rules\CheckValidityOfFinancialManagement;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -28,9 +29,7 @@ class ServicePricesTest extends TestCase
         $this->actingAs($this->clinic_owner);
     }
 
-    /**
-     * @dataProvider wrongServices
-     */
+    #[DataProvider('wrongServices')]
     public function test_a_service_without_a_whole_number_as_its_price_is_not_saved(string $service)
     {
         $staff  = $this->createStaffOf($this->clinic_owner , config('global.admin_level'));
@@ -81,9 +80,7 @@ class ServicePricesTest extends TestCase
         $this->assertStringNotContainsString('Visit: 5,' , $this->clinic_owner->fresh()->financial_management);
     }
 
-    /**
-     * @dataProvider correctServices
-     */
+    #[DataProvider('correctServices')]
     public function test_every_saved_price_can_be_used_for_a_payment(string $service , int $price)
     {
         $appointment = $this->createAppointmentOf($this->createPatientOf($this->clinic_owner));

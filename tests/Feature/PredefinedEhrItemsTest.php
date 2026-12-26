@@ -7,6 +7,7 @@ use AppEHR\Models\PatientsEHRDocument;
 use DOMElement;
 use DOMXPath;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -33,9 +34,7 @@ class PredefinedEhrItemsTest extends TestCase
         $this->actingAs($this->clinic_owner);
     }
 
-    /**
-     * @dataProvider names
-     */
+    #[DataProvider('names')]
     public function test_a_selected_item_of_every_list_is_saved_with_its_name(string $name)
     {
         $this->defineInEveryList('First,'.$name.',Last');
@@ -101,9 +100,7 @@ class PredefinedEhrItemsTest extends TestCase
         $this->assertSame('Smoker' , $this->patient->fresh()->patient_more_description);
     }
 
-    /**
-     * @dataProvider listsWithOneItem
-     */
+    #[DataProvider('listsWithOneItem')]
     public function test_a_list_with_one_item_is_offered_and_saved(string $items , string $name)
     {
         $this->defineInEveryList($items);
@@ -126,9 +123,7 @@ class PredefinedEhrItemsTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider emptyLists
-     */
+    #[DataProvider('emptyLists')]
     public function test_an_empty_list_of_hypersensitivities_is_not_shown(string $items)
     {
         $this->clinic_owner->update([ 'common_hypersensitivity' => $items ]);

@@ -5,6 +5,7 @@ use App\Models\patients_general_info;
 use App\Models\User;
 use DOMElement;
 use DOMXPath;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -26,9 +27,7 @@ class AppointmentTimesTest extends TestCase
         $this->actingAs($this->clinic_owner);
     }
 
-    /**
-     * @dataProvider gapTimes
-     */
+    #[DataProvider('gapTimes')]
     public function test_every_time_of_the_day_is_offered_once(string $minutes , int $number_of_times , string $last_time)
     {
         $this->clinic_owner->update([ 'gap_time_between_appointments' => $minutes ]);
@@ -60,9 +59,8 @@ class AppointmentTimesTest extends TestCase
 
     /**
      * Several patients can have the same time on purpose, the color shows how busy it is.
-     *
-     * @dataProvider numbersOfBookings
      */
+    #[DataProvider('numbersOfBookings')]
     public function test_a_time_can_be_booked_several_times(string $time , int $number_of_bookings , string $color)
     {
         for ( $booking = 1 ; $booking <= $number_of_bookings ; $booking++ )
