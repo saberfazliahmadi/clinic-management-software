@@ -16,18 +16,18 @@
         "php": "^8.2",
         "app/ehr": "^1.0",
         "guzzlehttp/guzzle": "^7.8",
-        "laravel/framework": "^11.56",
+        "laravel/framework": "^12.77",
         "laravel/sanctum": "^4.0",
-        "laravel/tinker": "^2.10",
+        "laravel/tinker": "^3.0",
         "laravel/ui": "^4.6",
         "ext-openssl": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
         "mockery/mockery": "^1.6",
-        "nunomaduro/collision": "^8.1",
+        "nunomaduro/collision": "^8.6",
         "phpunit/phpunit": "^11.5",
-        "spatie/laravel-ignition": "^2.4"
+        "spatie/laravel-ignition": "^2.9"
     },
     "autoload": {
         "files": [
