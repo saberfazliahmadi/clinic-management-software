@@ -55,6 +55,17 @@ echo '
 			  
                 <center><h3>List of all users</h3></center>';
 
+                    // A staff account with the level of an owner can open this page, but it can not add staff
+                    if( Auth::user()->isClinicOwner() )
+                    {
+                        echo '
+                        <center>
+                            <a href="'.route('users.create').'" class="btn btn-success" style="font-size:19px;margin-top:10px;" >
+                                <span class="fa fa-user-plus" ></span> Add Staff Member
+                            </a>
+                        </center>' ;
+                    }
+
                     foreach( $result_of_all_users_related_to_this_super_admin as $key )
                     {
                         $cms_menu_title_trick = explode(",", $key->cms_menu_title) ;
@@ -122,31 +133,23 @@ echo '
                                                 Current Level: '.e($key->user_level).' => ('.ucwords(config('global.'.$key->user_level)).')
                                                 <br>
                                                 <div class="col-md-12 col-sm-12 col-xs-12" >
-                                                    <select name="level_of_user" id="level_of_user_'.e($key->id).'" class="col-md-12 col-sm-12 col-xs-12" >' ;
+                                                    <select name="level_of_user" id="level_of_user_'.e($key->id).'" class="col-md-12 col-sm-12 col-xs-12" required >' ;
 
-                                                        if( $key->user_level == config('global.guest_level') )
+                                                        $levels_of_staff = \App\Models\User::levelsOfStaff() ;
+                                                        if( ! isset($levels_of_staff[$key->user_level]) )
                                                         {
-                                                            $selected_value_trick_2 = '
-                                                            <option value="'.config('global.guest_level').'" selected >Guest</option>
-                                                            <option value="'.config('global.user_level').'">Change to User</option>
-                                                            <option value="'.config('global.admin_level').'">Change to Admin</option>' ;
+                                                            // An older account can have another level. The owner has to choose here, so that saving other settings never changes the level unnoticed
+                                                            echo '
+                                                            <option value="" selected disabled >Choose User or Admin</option>' ;
                                                         }
-                                                        elseif( $key->user_level == config('global.user_level') )
+                                                        foreach( $levels_of_staff as $level => $level_name )
                                                         {
-                                                            $selected_value_trick_2 = '
-                                                            <option value="'.config('global.user_level').'" selected >User</option>
-                                                            <option value="'.config('global.guest_level').'" >Change to Guest</option>
-                                                            <option value="'.config('global.admin_level').'">Change to Admin</option>' ;
-                                                        }
-                                                        elseif( $key->user_level == config('global.admin_level') )
-                                                        {
-                                                            $selected_value_trick_2 = '
-                                                            <option value="'.config('global.admin_level').'" selected >Admin</option>
-                                                            <option value="'.config('global.user_level').'" >Change to User</option>
-                                                            <option value="'.config('global.guest_level').'" >Change to Guest</option>' ;
+                                                            echo $level == $key->user_level ? '
+                                                            <option value="'.$level.'" selected >'.$level_name.'</option>' : '
+                                                            <option value="'.$level.'" >Change to '.$level_name.'</option>' ;
                                                         }
 
-                                                      echo $selected_value_trick_2.'
+                                                      echo '
                                                     </select>
                                                 </div>
                                             </center>

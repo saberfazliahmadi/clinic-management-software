@@ -50,9 +50,10 @@ Small clinics often keep patients, schedules and payments in separate places. Ma
 
 ### Users and settings
 
-- Sign-in, registration, password reset by email and password change.
+- Sign-in, password reset by email and password change. Registration creates a new clinic, and the person who registers is its owner.
 - Lists of doctors, service prices, medications, diets, return dates and medical conditions, and custom menu titles.
-- The clinic owner edits the settings, access level and status of the staff of their own clinic.
+- The clinic owner adds staff with a first password. A new staff account is a User or an Admin and starts with a copy of the owner's settings.
+- The clinic owner edits the settings, access level (User or Admin) and status of the staff of their own clinic.
 
 ### Electronic health records (`AppEHR/`)
 
@@ -66,10 +67,10 @@ The EHR module is a separate Composer package inside this repository, with its o
 
 | Level | Name | Access |
 |---|---|---|
-| 0 | Guest | No clinic pages |
-| 1 | User | Patients, appointments, financials, own password. Default after registration |
+| 0 | Guest | No clinic pages. Not used for new accounts |
+| 1 | User | Patients, appointments, financials, own password |
 | 2 | Admin | Level 1, plus health records and own settings |
-| 3 | SuperAdmin | Level 2, plus the settings of the clinic's staff |
+| 3 | SuperAdmin | Level 2, plus adding staff and changing their settings. Given at registration |
 
 SuperAdmin is the **owner of one clinic**, not an administrator of the whole installation.
 
@@ -192,11 +193,7 @@ Node.js is not needed. The styles and scripts are part of the repository.
    php artisan serve
    ```
 
-5. Open <http://localhost:8000/register> and create an account. New accounts have level 1. Make the first one the owner of its clinic:
-
-   ```bash
-   php artisan tinker --execute="App\Models\User::where('email', 'you@example.com')->update(['user_level' => 3]);"
-   ```
+5. Open <http://localhost:8000/register> and create an account. It is the owner of a new clinic. Add the staff of the clinic in the menu under **Users Management**; do not let them register, because every registration creates another clinic.
 
 Password reset by email also needs the `MAIL_*` settings. Leave `MAIL_SCHEME=null` for most mail servers, or set `smtps` if the connection must be encrypted from the start on a port other than 465. On a public server set `APP_ENV=production` and `APP_DEBUG=false`.
 
@@ -205,6 +202,11 @@ Password reset by email also needs the `MAIL_*` settings. Leave `MAIL_SCHEME=nul
 1. Install PHP 8.3 or newer, then run `composer install` and `php artisan migrate`. If the settings are cached, also run `php artisan config:cache`.
 2. In `.env`, replace `MAIL_ENCRYPTION` with `MAIL_SCHEME`. The old value `tls` does not work there: use `null`, or `smtps` instead of `ssl`.
 3. If EHR photos are still in `public/storage/images/`, move the content of that folder to `storage/app/private/ehr_photos/` and keep the folders inside it. Until then anyone who knows the address can open these photos.
+4. Accounts keep their level. Earlier versions gave level 1 to everyone who registered, so an owner who still has level 1 has to be changed once by hand:
+
+   ```bash
+   php artisan tinker --execute="App\Models\User::where('email', 'owner@example.com')->whereNull('parent_id')->update(['user_level' => 3]);"
+   ```
 
 ## Testing
 
@@ -212,11 +214,13 @@ Password reset by email also needs the `MAIL_*` settings. Leave `MAIL_SCHEME=nul
 php vendor/bin/phpunit
 ```
 
-The suite has 381 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times, time zones, EHR records and photos, and logging.
+The suite has 428 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times, time zones, EHR records and photos, and logging.
 
 ## Known Limitations
 
-- There is no page to add staff. A person registers, and `parent_id` is then set in the database.
+- Staff accounts can be banned but not deleted.
+- A name or an email can be used by only one account of the whole installation, also when the accounts belong to different clinics.
+- Later changes in the owner's settings do not reach the staff, because every user has their own copy.
 - Health records cannot be edited or deleted after they are saved.
 - The activity log page is switched off, because the log file belongs to the whole server and not to one clinic.
 - Sending messages does not work yet. The email, SMS and bot drivers in `AppEHR/src/Drivers` are unfinished.

@@ -92,6 +92,8 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
             //Route::get(''                   , [ UserController::class , 'index'         ] )->name('users.index'             ) ;
             Route::get('/edit_group'      , [ UserController::class , 'editGroup'      ] )->name('users.edit.group'  ) ;
             Route::put('/update_group'    , [ UserController::class , 'updateGroup'    ] )->name('users.update.group') ;
+            Route::get('/create'          , [ UserController::class , 'create'         ] )->name('users.create'      )->middleware('CheckUserIsClinicOwner') ;
+            Route::post(''                , [ UserController::class , 'store'          ] )->name('users.store'       )->middleware('CheckUserIsClinicOwner') ;
             //Route::get('/{user_id}/destroy' , [ UserController::class , 'destroy'       ] )->name('users.destroy'           )->whereAlphaNumeric('user_id')->middleware('CheckValidityOfUserID');
             Route::get('/activities_logs' , [ UserController::class , 'showLogs'       ] )->name('users.show.logs'   ) ;
         });

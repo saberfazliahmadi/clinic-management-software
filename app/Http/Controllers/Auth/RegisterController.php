@@ -61,6 +61,7 @@ class RegisterController extends Controller
 
     /**
      * Create a new user instance after a valid registration.
+     * The new user is the owner of a new clinic: they have no "parent_id". Staff is added by the owner (UserController::store).
      *
      * @param  array  $data
      * @return \App\Models\User
@@ -74,6 +75,7 @@ class RegisterController extends Controller
             'dob' => $data['dob'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
+            'user_level' => config('global.super_admin_level'),
         ]);
     }
 }

@@ -158,6 +158,7 @@ class OutputEscapingTest extends TestCase
             'new financial transaction' => [ '/financial/create' , [ 'clinic_doctor' , 'service' , 'received_title' , 'received_doctor' , 'paid_date' , 'paid_time' , 'paid_title' , 'paid_doctor' ] ] ,
             'settings'                  => [ '/users/edit' , $settings ] ,
             'settings of the staff'     => [ '/users/edit_group' , array_merge([ 'Staff_name' ] , $settings) ] ,
+            'new staff member'          => [ '/users/create' , [] ] ,
             'password'                  => [ '/users/edit_password' , [] ] ,
             'EHR form'                  => [ '/ehr/create/{patient}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_11' , 'menu_12' , 'first_name' , 'last_name' , 'birth_day' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' , 'hypersensitivity_1' , 'common_drug' , 'common_diet' , 'common_return_date' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'Doctor' , 'photo_description' , 'menu_0' , 'menu_1' , 'menu_2' , 'menu_3' , 'menu_4' , 'menu_5' , 'menu_9' , 'menu_10' , 'menu_13' ] ] ,
             'saved EHR'                 => [ '/ehr/{ehr}/{name}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_10' , 'menu_11' , 'menu_12' , 'menu_13' , 'name_in_the_address' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'menu_2' , 'menu_3' , 'menu_4' ] ] ,
@@ -184,6 +185,7 @@ class OutputEscapingTest extends TestCase
             'new patient'               => [ '/patients/create' , [ 'patient_first_name' , 'patient_last_name' , 'patient_mobile_number' , 'patient_nationality_number' , 'patient_last_appointment_date' , 'patient_birth_day' , 'patient_address' , 'patient_phone_number' , 'patient_email_address' , 'patient_surgery_history' , 'patient_disease_background' , 'patient_medication_history' , 'patient_allergies_history' , 'patient_more_description' ] ] ,
             'new financial transaction' => [ '/financial/create' , [ 'amount_of_payment' , 'financial_transaction_date' , 'medical_document_number' , 'financial_transaction_time' ] ] ,
             'financial report'          => [ '/financial' , [ 'financial_report_from_date' , 'financial_report_to_date' ] ] ,
+            'new staff member'          => [ '/users/create' , [ 'name' , 'email' , 'phone' ] ] ,
         ];
     }
 

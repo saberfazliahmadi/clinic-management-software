@@ -66,6 +66,7 @@ class Kernel extends HttpKernel
         'ProvideHeaderData'                                   => \App\Http\Middleware\ProvideHeaderData::class,
         'PreventBannedUsers'                                  => \App\Http\Middleware\PreventBannedUsers::class,
         'CheckPageAccessibilityBasedOnLevelOfUser'            => \App\Http\Middleware\CheckPageAccessibilityBasedOnLevelOfUser::class,
+        'CheckUserIsClinicOwner'                              => \App\Http\Middleware\CheckUserIsClinicOwner::class,
         'CheckValidityOfPatientID'                            => \App\Http\Middleware\CheckValidityOfPatientID::class,
         'CheckValidityOfAppointmentID'                        => \App\Http\Middleware\CheckValidityOfAppointmentID::class,
         'CheckMobileNumberDuplication'                        => \App\Http\Middleware\CheckMobileNumberDuplication::class,

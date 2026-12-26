@@ -14,6 +14,29 @@ class User extends Authenticatable
     protected $primaryKey = 'id' ;
 
     /**
+     * Every user has their own row with settings, so a new member of staff gets a copy of these settings of the owner.
+     * The SMS credit is not one of them, it belongs to the owner.
+     */
+    private const SETTINGS_COPIED_TO_NEW_STAFF = [
+        'clinic_doctors_name' ,
+        'financial_management' ,
+        'gap_time_between_appointments' ,
+        'cms_menu_title' ,
+        'common_drug' ,
+        'common_diet' ,
+        'common_return_date' ,
+        'common_hypersensitivity' ,
+        'options_for_user' ,
+        'phone_number' ,
+        'contact_address' ,
+        'college_branch' ,
+        'company_name' ,
+        'website' ,
+        'language' ,
+        'telegram' ,
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var string[]
@@ -142,6 +165,38 @@ class User extends Authenticatable
             'status'                        => $request_status_of_user ,
             'financial_management'          => $financial_management ,
         ]);
+    }
+
+    /**
+     * The levels that the owner of a clinic can give to staff.
+     */
+    public static function levelsOfStaff() : array
+    {
+        return [
+            config('global.user_level')  => 'User' ,
+            config('global.admin_level') => 'Admin' ,
+        ];
+    }
+
+    public function isClinicOwner() : bool
+    {
+        return $this->parent_id === null ;
+    }
+
+    public static function createStaffOfThisClinic(string $name , string $email , string $phone , string $level_of_user , string $hashed_password) : self
+    {
+        $staff = new self( Auth::user()->only(self::SETTINGS_COPIED_TO_NEW_STAFF) + [
+            'name'       => $name ,
+            'email'      => $email ,
+            'phone'      => $phone ,
+            'user_level' => $level_of_user ,
+            'password'   => $hashed_password ,
+        ]);
+        // Not in $fillable, so that no form can move a user to another clinic
+        $staff->parent_id = Auth::id() ;
+        $staff->save() ;
+
+        return $staff ;
     }
 
     public static function allUsersRelatedToThisSuperAdmin()

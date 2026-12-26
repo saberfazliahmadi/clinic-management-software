@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use App\Rules\CheckParentIdOfThisIdOfUser;
 use App\Rules\CheckValidityOfFinancialManagement;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UsersUpdateGroupRequest extends FormRequest
 {
@@ -61,7 +63,7 @@ class UsersUpdateGroupRequest extends FormRequest
         'cms_menu_title_28'               => 'sometimes|nullable|string' ,
         'setting_status'                  => 'sometimes|nullable|in:true,false' ,
         'status_of_user'                  => 'required|in:'.config('global.active').','.config('global.ban') ,
-        'level_of_user'                   => 'required|in:'.config('global.guest_level').','.config('global.user_level').','.config('global.admin_level').','.config('global.super_admin_level') ,
+        'level_of_user'                   => [ 'required' , Rule::in(array_keys(User::levelsOfStaff())) ] ,
         ];
     }
 }

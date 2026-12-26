@@ -1,10 +1,12 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UsersStoreRequest;
 use App\Http\Requests\UsersUpdateGroupRequest;
 use App\Http\Requests\UsersUpdatePasswordRequest;
 use App\Http\Requests\UsersUpdateRequest;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
 use Hash;
 use App\Responses\Responses ;
@@ -12,6 +14,32 @@ use App\Responses\Responses ;
 
 class UserController extends Controller
 {
+    public function create()
+    {
+        return view('back.users_create' , [ 'title_of_page' => 'Add a New Staff Member' ]);
+    }
+
+    public function store(UsersStoreRequest $request)
+    {
+        $request_validated = $request->validated();
+
+        try
+        {
+            User::createStaffOfThisClinic($request_validated['name'] , $request_validated['email'] , $request_validated['phone'] , $request_validated['level_of_user'] , Hash::make($request_validated['password']));
+
+            return Responses::success('users.edit.group' , '' , 'The New Staff Member '.$request_validated['name']." Successfully Added\nThis person can now sign in with the email and the password you typed, and should then change the password" ) ;
+        }
+        catch (UniqueConstraintViolationException $exception)
+        {
+            // Another request, such as a second click, saved the same name or email after the validation of this one
+            return Responses::failed('users.edit.group' , '' , "Another account already uses this name or this email, so nothing was added\nPlease check the list of your staff" ) ;
+        }
+        catch (\Exception $exception)
+        {
+            return Responses::failedWithException('users.create' , '' , 'We have an error to add this New Staff Member' , $exception) ;
+        }
+    }
+
     public function editGroup()
     {
         try

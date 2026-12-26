@@ -28,6 +28,30 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticatedAs(User::where([ 'name' => 'Dr Mary Smith' , 'gender' => 'Female' ])->firstOrFail());
     }
 
+    public function test_the_person_who_registers_owns_a_new_clinic_and_can_open_its_settings()
+    {
+        // A request can not join another clinic or choose a level
+        $this->post('/register' , $this->form([ 'parent_id' => $this->createClinicOwner()->id , 'user_level' => '1' , 'status' => 'banned' ]))->assertRedirect('/home');
+
+        $owner = User::where('name' , 'Dr Mary Smith')->sole();
+        $this->assertEquals([ null , config('global.super_admin_level') , 'activated' ] , [ $owner->parent_id , $owner->user_level , $owner->status ]);
+        auth()->forgetGuards();
+        $this->actingAs($owner);
+        foreach ( [ '/home' , '/users/edit' , '/users/edit_group' , '/users/create' ] as $page )
+        {
+            $this->get($page)->assertOk();
+        }
+    }
+
+    public function test_existing_accounts_keep_their_level()
+    {
+        $account = $this->createClinicOwner([ 'user_level' => config('global.user_level') ]);
+
+        $this->post('/register' , $this->form())->assertRedirect('/home');
+
+        $this->assertEquals(config('global.user_level') , $account->fresh()->user_level);
+    }
+
     public function test_a_name_that_is_already_used_is_a_validation_error()
     {
         $this->createClinicOwner([ 'name' => 'Dr Mary Smith' ]);
