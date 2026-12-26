@@ -103,6 +103,43 @@ class PatientsAppointmentController extends Controller
         }
     }
 
+    public function cancel($appointment_id)
+    {
+        $response_message = 'The Selected Appointment WAS NOT Canceled, Because It Was Already Visited or Deleted' ;
+        try
+        {
+            if( patients_appointment::cancelThisAppointment($appointment_id) )
+            {
+                return Responses::success( 'back_to_previous_page' , '' , 'The Selected Appointment Successfully Canceled' ) ;
+            }
+            if( patients_appointment::isThisAppointmentCanceledNow($appointment_id) )
+            {
+                $response_message = 'This Appointment Was Already Canceled' ;
+            }
+            return Responses::failed( 'back_to_previous_page' , '' , $response_message ) ;
+        }
+        catch (\Exception $exception)
+        {
+            return Responses::failedWithException( 'home' , '' , 'We have an error to cancel this appointment' , $exception ) ;
+        }
+    }
+
+    public function restore($appointment_id)
+    {
+        try
+        {
+            if( patients_appointment::restoreThisAppointment($appointment_id) )
+            {
+                return Responses::success( 'back_to_previous_page' , '' , 'The Selected Appointment Successfully Restored' ) ;
+            }
+            return Responses::failed( 'back_to_previous_page' , '' , 'The Selected Appointment WAS NOT Restored, Because It Is Not Canceled' ) ;
+        }
+        catch (\Exception $exception)
+        {
+            return Responses::failedWithException( 'home' , '' , 'We have an error to restore this appointment' , $exception ) ;
+        }
+    }
+
     public function prepareTitleOfAppointmentDiv($appointments_of_patients_on_this_time_and_date)
     {
         $title_of_appointment_div = '' ;

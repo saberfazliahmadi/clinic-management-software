@@ -110,6 +110,12 @@ label
         <input type="hidden" name="_method" value="delete" >
     </form>
 
+    <!-- The buttons which cancel or restore an appointment send this form in the same way -->
+    <form method="POST" id="patch_form" style="display:none;" >
+        <input type="hidden" name="_token" value="'.csrf_token().'" >
+        <input type="hidden" name="_method" value="patch" >
+    </form>
+
     <div class="container body">
         <div class="main_container">
             <div class="col-md-3 left_col" >
@@ -433,12 +439,11 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
             { $trick_of_show_check_box = 'Not Defined <input type="radio" name="appointment_id" value="'.e($key_appointment->appointment_id).'" class="flat" required >' ;}
             $opacity_appointment_trick = '' ;
         }
-        elseif( $key_appointment->appointment_canceling_status == 't' )
+        elseif( $key_appointment->isCanceled() )
         {
+            // A canceled patient can not be sent to the doctor's room, so there is nothing to select
             $appointment_status_div_color_trick = 'red;' ;
-            $trick_of_show_check_box = '<input type="radio" name="appointment_id" value="'.e($key_appointment->appointment_id).'" class="flat" required >' ;
-            if( Auth::user()->telegram === 'true')
-            { $trick_of_show_check_box = 'Canceled <input type="radio" name="appointment_id" value="'.e($key_appointment->appointment_id).'" class="flat" required >' ; }
+            $trick_of_show_check_box            = '<span class="label label-danger" style="font-size:13px;" >Canceled</span>' ;
             $opacity_appointment_trick = 'opacity: 0.5;' ;
         }
 
@@ -515,8 +520,8 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                     </div>
                     <br>' ;
 
-                    // START of if doctor filled out financial data.
-                    if( strlen($financial_management_data_in_header) > 0 )
+                    // START of if doctor filled out financial data. A canceled appointment has no payment.
+                    if( strlen($financial_management_data_in_header) > 0 && ! $key_appointment->isCanceled() )
                     {
                         echo '
                         <center>
@@ -648,6 +653,12 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                     </div>
                 </div>
                 
+                <div style="float:left;clear:left;margin-bottom:5px;" >' ;
+                    $appointment_of_button = $key_appointment ;
+                    include 'appointment_cancel_button.php' ;
+                echo '
+                </div>
+
                 <div style="'.$opacity_appointment_trick.'" >
                     <button type="submit" form="delete_form" formaction="'.route('appointments.destroy' , [ 'appointment_id' => $key_appointment->appointment_id ] ).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" ' ; ?> onclick="return confirm('Are you sure to delete this appointment?') <?php echo '" title="Delete This Appointment" >
                         <i class="fa fa-trash-o" aria-hidden="true" ></i>

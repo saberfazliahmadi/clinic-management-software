@@ -22,6 +22,10 @@ class HeaderController extends Controller
 
             if( !patients_appointment::updateThisAppointmentFromWatingStatusToDoneStatus($request_validated['appointment_id'] , $admin_id_from_users_table , $money_receive_header_console ) )
             {
+                if( patients_appointment::isThisAppointmentCanceledNow($request_validated['appointment_id']) )
+                {
+                    return Responses::failed( 'back_to_previous_page' , '' , "The Patient Was NOT Sent to Doctors Room, Because This Appointment Is Canceled\nRestore the appointment first and then send the patient again" ) ;
+                }
                 return Responses::failed( 'back_to_previous_page' , '' , 'This Patient Was Already Sent to Doctors Room, So Nothing Was Recorded Again' ) ;
             }
 

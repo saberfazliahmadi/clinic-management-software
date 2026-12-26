@@ -73,6 +73,8 @@ class PlainMessagesTest extends TestCase
             'appointment, unknown patient'        => [ 'POST'   , '/appointments' , [ 'choose_time_for_this_patient_id' => 'abc' ] + $appointment , 'The Requested Patient Does Not Exist!' ] ,
             'no appointment on a date'            => [ 'GET'    , '/appointments/show' , [ 'show_all_appointments_on_this_date' => '2027-01-15' ] , "There is no appointment on date 2027-01-15\nPlease, choose another date to show appointments" ] ,
             'appointment deleted'                 => [ 'DELETE' , '/appointments/{appointment}' , [] , 'The Selected Appointment Successfully Deleted' ] ,
+            'appointment canceled'                => [ 'PATCH'  , '/appointments/{appointment}/cancel' , [] , 'The Selected Appointment Successfully Canceled' ] ,
+            'appointment not canceled'            => [ 'PATCH'  , '/appointments/{appointment}/restore' , [] , 'The Selected Appointment WAS NOT Restored, Because It Is Not Canceled' ] ,
             'appointment does not exist'          => [ 'DELETE' , '/appointments/999' , [] , 'The Requested Appointment of Patient Does Not Exist!' ] ,
             'payment'                             => [ 'POST'   , '/financial' , $payment , "The New Financial Transaction with\nDate: 2027-01-15\nTitle: Visit\nAmount: 5000\nSuccessfully Submitted" ] ,
             'payment does not exist'              => [ 'DELETE' , '/financial/999' , [] , 'The selected financial transaction that you want to destroy Does Not Exist!' ] ,
@@ -90,6 +92,15 @@ class PlainMessagesTest extends TestCase
         $page = $this->from('/home')->followingRedirects()->post('/send_patient_to_doctor_room' , [ 'send_patient_to_doctors_room' => 'true' , 'appointment_id' => $this->appointment->appointment_id ]);
 
         $this->assertSame('This Patient Was Already Sent to Doctors Room, So Nothing Was Recorded Again' , $this->messageOf($page));
+    }
+
+    public function test_the_message_of_a_canceled_patient_is_plain_text()
+    {
+        $this->appointment->update([ 'appointment_canceling_status' => 't' ]);
+
+        $page = $this->from('/home')->followingRedirects()->post('/send_patient_to_doctor_room' , [ 'send_patient_to_doctors_room' => 'true' , 'appointment_id' => $this->appointment->appointment_id ]);
+
+        $this->assertSame("The Patient Was NOT Sent to Doctors Room, Because This Appointment Is Canceled\nRestore the appointment first and then send the patient again" , $this->messageOf($page));
     }
 
     public function test_the_message_of_a_deleted_payment_is_plain_text()

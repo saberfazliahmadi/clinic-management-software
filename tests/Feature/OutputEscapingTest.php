@@ -165,6 +165,29 @@ class OutputEscapingTest extends TestCase
         ];
     }
 
+    #[DataProvider('pagesWithCanceledAppointments')]
+    public function test_a_page_shows_a_canceled_appointment_only_as_text(string $address , array $shown_values)
+    {
+        $this->appointment->update([ 'appointment_canceling_status' => 't' ]);
+
+        $dom = $this->openPage($address);
+
+        $this->assertNothingInjected($dom);
+        $this->assertShown($shown_values , $dom);
+        $this->assertGreaterThan(0 , $dom->query('//button[@formaction="'.route('appointments.restore' , $this->appointment->appointment_id).'"]')->length);
+    }
+
+    public static function pagesWithCanceledAppointments(): array
+    {
+        $values = [ 'first_name' , 'last_name' , 'mobile_number' , '10:00' , 'service_type' , 'doctor_of_appointment' ];
+
+        return [
+            'home, with the layout'  => [ '/home' , $values ] ,
+            'appointments of a date' => [ '/appointments/show?show_all_appointments_on_this_date='.date('Y-m-d') , $values ] ,
+            'patient'                => [ '/patients/{patient}/edit' , [ '10:00' , 'doctor_of_appointment' ] ] ,
+        ];
+    }
+
     /**
      * After a failed validation the form is filled with what the user typed.
      */

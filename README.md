@@ -40,6 +40,7 @@ Small clinics often keep patients, schedules and payments in separate places. Ma
 - A daily schedule from 00:00 to 24:00. Each clinic user sets the time between appointments (5 to 60 minutes).
 - Several patients can have the same time on purpose, for walk-in and urgent cases. Colors show how busy a time is.
 - Choose the doctor and the type of service, list the appointments of a date, delete appointments.
+- Cancel a waiting appointment and restore it. A canceled appointment stays in the lists with the label "Canceled", but it frees its time, does not count as waiting and cannot be sent to the doctor's room. Visited appointments cannot be canceled.
 - "Today" follows the time zone of the clinic (`APP_TIMEZONE`).
 
 ### Financials
@@ -140,7 +141,7 @@ Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patie
 
 | Protection | How it works |
 |---|---|
-| Changes need a CSRF token | Everything that changes data is a POST, PUT or DELETE request with a token. Without one, only a request that the browser marks as coming from the application itself is accepted. A test fails if one of these actions gets a GET route. |
+| Changes need a CSRF token | Everything that changes data is a POST, PUT, PATCH or DELETE request with a token. Without one, only a request that the browser marks as coming from the application itself is accepted. A test fails if one of these actions gets a GET route. |
 | Escaped output | Text is saved as typed and escaped in the views. A test opens the pages with hostile data in the fields. |
 | Clinic isolation | Ids in addresses and forms are checked against the clinic of the signed-in user, and queries are limited to that clinic. |
 | Access levels | Pages above the level of the user answer with 403. Banned accounts are signed out. |
@@ -214,7 +215,7 @@ Password reset by email also needs the `MAIL_*` settings. Leave `MAIL_SCHEME=nul
 php vendor/bin/phpunit
 ```
 
-The suite has 428 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times, time zones, EHR records and photos, and logging.
+The suite has 497 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, and logging.
 
 ## Known Limitations
 

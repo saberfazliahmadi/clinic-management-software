@@ -154,14 +154,10 @@ echo '
 
                             $opacity_appointment_trick 	        = '' ;
                         }
-                        elseif( $key->appointment_canceling_status == 't' )
+                        elseif( $key->isCanceled() )
                         {
                             $appointment_status_div_color_trick = 'red;' ;
-
-                            if( Auth::user()->telegram === 'true')
-                            { $trick_of_show_check_box            = 'Canceled <input type="radio" name="appointment_id" value="'.e($key->appointment_id).'" class="flat" required >' ; }
-                            else{ $trick_of_show_check_box        = '<div style="width:20px;">&nbsp;</div>' ; }
-
+                            $trick_of_show_check_box            = '<span class="label label-danger" style="font-size:13px;" >Canceled</span>' ;
                             $opacity_appointment_trick          = 'opacity: 0.5;' ;
                         }
                         else
@@ -342,6 +338,12 @@ echo '
                                 </div>
                             </div>
                             
+                            <div class="col-md-12" style="margin-bottom:5px;" >' ;
+                                $appointment_of_button = $key ;
+                                include 'layout/appointment_cancel_button.php' ;
+                            echo '
+                            </div>
+
                             <div class="col-md-12" style="'.$opacity_appointment_trick.'" >
                                 <button type="submit" form="delete_form" formaction="'.route('appointments.destroy' , [ 'appointment_id' => $key->appointment_id ] ).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" ' ; ?> onclick="return confirm('Are you sure to delete this appointment?') <?php echo '" title="Delete This Appointment" >
                                     <i class="fa fa-trash-o" aria-hidden="true" ></i>

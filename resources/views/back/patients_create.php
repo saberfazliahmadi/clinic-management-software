@@ -352,7 +352,12 @@ echo '
                                     <span>
                                         ' . e($key_2->appointment_date) . ' => ' . e($key_2->appointment_time) . '
                                     </span>';
-                                    if( $key_2->appointment_status === '1' && $key_2->appointment_status_unique === '0' )
+                                    if( $key_2->isCanceled() )
+                                    {
+                                       echo '
+                                       <span class="label label-danger" style="font-size:12px;" >Canceled</span>' ;
+                                    }
+                                    elseif( $key_2->appointment_status === '1' && $key_2->appointment_status_unique === '0' )
                                     {
                                        echo '
                                        <span class="glyphicon glyphicon-refresh" aria-hidden="true" style="margin-left:5px;" title="Waiting to be visited..." ></span>' ;
@@ -391,7 +396,10 @@ echo '
                                     </span>
                                     
                                     <span>
-                                        <div >
+                                        <div >' ;
+                                            $appointment_of_button = $key_2 ;
+                                            include 'layout/appointment_cancel_button.php' ;
+                                            echo '
                                             <button type="submit" form="delete_form" formaction="'.route('appointments.destroy' , [ 'appointment_id' => $key_2->appointment_id ] ).'" style="color: white; font-size: 13px; background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" title="Delete this Appointment" ' ; ?> onclick="return confirm('Are you sure to delete this appointment?')" <?php echo ' >
                                                 <i class="fa fa-trash-o" aria-hidden="true" ></i>
                                                 Delete

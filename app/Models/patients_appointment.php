@@ -48,6 +48,27 @@ class patients_appointment extends Model
         ->whereColumn('patients_general_infos.patient_dr_related_id' , 'patients_appointments.appointment_dr_related_id') ;
     }
 
+    // NULL (not defined) and 'f' (approved) are not canceled. NULL needs its own condition, because no comparison with NULL is true in SQL
+    public function scopenotCanceled($query)
+    {
+        return $query->where(function ($query)
+        {
+            $query->whereNull('patients_appointments.appointment_canceling_status')
+                  ->orWhere('patients_appointments.appointment_canceling_status' , '!=' , 't') ;
+        }) ;
+    }
+
+    // The patient was not sent to the doctor's room yet and the appointment is not canceled
+    public function isWaiting(): bool
+    {
+        return $this->appointment_status === '1' && $this->appointment_canceling_status !== 't' ;
+    }
+
+    public function isCanceled(): bool
+    {
+        return $this->appointment_status === '1' && $this->appointment_canceling_status === 't' ;
+    }
+
     static function appointmentsOnSpecificDate($show_all_appointments_on_this_date)
     {
         return self::
@@ -87,6 +108,7 @@ class patients_appointment extends Model
                     'patients_appointments.appointment_date' => $choose_time_for_this_date ,
                     'patients_appointments.appointment_time' => $appointment_time_trick
                  ])
+        ->notCanceled()
         ->get();
     }
 
@@ -104,7 +126,8 @@ class patients_appointment extends Model
     }
 
     /** Returns 1 only for the first request. The condition on the status is in the same query as the change of it,
-    so when the same request comes twice (even at the same moment) the second one finds nothing to change and returns 0 **/
+    so when the same request comes twice (even at the same moment) the second one finds nothing to change and returns 0.
+    It is the same when the appointment is canceled at that moment: only one of the two requests changes it **/
     static function updateThisAppointmentFromWatingStatusToDoneStatus($request_appointment_id , $admin_id_from_users_table , $money_receive_header_console )
     {
         return self::
@@ -113,11 +136,53 @@ class patients_appointment extends Model
                 'appointment_dr_related_id' => $admin_id_from_users_table ,
                 'appointment_status'        => '1'
                ])
+        ->notCanceled()
         ->update([
                  'appointment_status'                    => '0' ,
                  'appointment_status_unique'             => '1' ,
                  'appointment_received_financial_status' => $money_receive_header_console
                  ]);
+    }
+
+    // Returns 1 only if the appointment was waiting. Visited appointments and their payments stay as they are
+    public static function cancelThisAppointment($request_appointment_id)
+    {
+        return self::
+        where([
+                'appointment_id'     => $request_appointment_id ,
+                'appointment_status' => '1'
+               ])
+        ->equalThisToAdminIdFromUserTable('appointment_dr_related_id')
+        ->notCanceled()
+        ->update([ 'appointment_canceling_status' => 't' ]) ;
+    }
+
+    // Returns 1 only if the appointment was canceled before the visit
+    public static function restoreThisAppointment($request_appointment_id)
+    {
+        return self::
+        where([
+                'appointment_id'               => $request_appointment_id ,
+                'appointment_status'           => '1' ,
+                'appointment_canceling_status' => 't'
+               ])
+        ->equalThisToAdminIdFromUserTable('appointment_dr_related_id')
+        ->update([ 'appointment_canceling_status' => NULL ]) ;
+    }
+
+    /** Tells why an appointment could not be changed. The lock is needed inside a transaction: without it MySQL answers
+    with the data from the start of the transaction, so a change that another request made since then would be missing **/
+    public static function isThisAppointmentCanceledNow($request_appointment_id)
+    {
+        return self::
+        where([
+                'appointment_id'               => $request_appointment_id ,
+                'appointment_status'           => '1' ,
+                'appointment_canceling_status' => 't'
+               ])
+        ->equalThisToAdminIdFromUserTable('appointment_dr_related_id')
+        ->lockForUpdate()
+        ->first() !== NULL ;
     }
 
     public static function fetchAppointmentData($request_appointment_id , $admin_id_from_users_table )
@@ -166,6 +231,7 @@ class patients_appointment extends Model
                     'patients_appointments.appointment_status_unique' => '0' ,
                     'patients_appointments.appointment_status'        => '1'
                  ])
+        ->notCanceled()
         ->count() ;
     }
 

@@ -20,6 +20,8 @@ class StateChangingRequestsTest extends TestCase
     private $patient ;
     /** @var patients_appointment */
     private $appointment ;
+    /** @var patients_appointment */
+    private $canceled_appointment ;
     /** @var financial_transaction */
     private $received_payment ;
     /** @var financial_transaction */
@@ -29,11 +31,12 @@ class StateChangingRequestsTest extends TestCase
     {
         parent::setUp();
 
-        $this->clinic_owner     = $this->createClinicOwner();
-        $this->patient          = $this->createPatientOf($this->clinic_owner);
-        $this->appointment      = $this->createAppointmentOf($this->patient , [ 'appointment_time' => '10:00' ]);
-        $this->received_payment = $this->createPaymentOf($this->patient , '+');
-        $this->paid_payment     = $this->createPaymentOf($this->patient , '-');
+        $this->clinic_owner         = $this->createClinicOwner();
+        $this->patient              = $this->createPatientOf($this->clinic_owner);
+        $this->appointment          = $this->createAppointmentOf($this->patient , [ 'appointment_time' => '10:00' ]);
+        $this->canceled_appointment = $this->createAppointmentOf($this->patient , [ 'appointment_time' => '10:30' , 'appointment_canceling_status' => 't' ]);
+        $this->received_payment     = $this->createPaymentOf($this->patient , '+');
+        $this->paid_payment         = $this->createPaymentOf($this->patient , '-');
         $this->actingAs($this->clinic_owner);
     }
 
@@ -54,6 +57,8 @@ class StateChangingRequestsTest extends TestCase
             'delete patient, old link'     => [ '/patients/{patient}/destroy' ] ,
             'delete appointment'           => [ '/appointments/{appointment}' ] ,
             'delete appointment, old link' => [ '/appointments/{appointment}/destroy' ] ,
+            'cancel appointment'           => [ '/appointments/{appointment}/cancel' ] ,
+            'restore appointment'          => [ '/appointments/{canceled_appointment}/restore' ] ,
             'delete payment'               => [ '/financial/{payment}' ] ,
             'delete payment, old link'     => [ '/financial/{payment}/destroy' ] ,
         ];
@@ -64,13 +69,13 @@ class StateChangingRequestsTest extends TestCase
         $checked_actions = 0 ;
         foreach ( Route::getRoutes() as $route )
         {
-            if( preg_match('/^(store|update|destroy|send|ifUserClick)/i' , $route->getActionMethod()) )
+            if( preg_match('/^(store|update|destroy|cancel|restore|send|ifUserClick)/i' , $route->getActionMethod()) )
             {
                 $this->assertNotContains('GET' , $route->methods() , $route->uri());
                 $checked_actions++ ;
             }
         }
-        $this->assertGreaterThanOrEqual(12 , $checked_actions);
+        $this->assertGreaterThanOrEqual(15 , $checked_actions);
     }
 
     #[DataProvider('actions')]
@@ -87,10 +92,13 @@ class StateChangingRequestsTest extends TestCase
     public static function actions(): array
     {
         return [
-            'send patient'       => [ 'POST'   , '/send_patient_to_doctor_room' , [ 'send_patient_to_doctors_room' => 'true' , 'appointment_id' => '{appointment}' ] ] ,
-            'delete patient'     => [ 'DELETE' , '/patients/{patient}' ] ,
-            'delete appointment' => [ 'DELETE' , '/appointments/{appointment}' ] ,
-            'delete payment'     => [ 'DELETE' , '/financial/{payment}' ] ,
+            'send patient'                  => [ 'POST'   , '/send_patient_to_doctor_room' , [ 'send_patient_to_doctors_room' => 'true' , 'appointment_id' => '{appointment}' ] ] ,
+            'delete patient'                => [ 'DELETE' , '/patients/{patient}' ] ,
+            'delete appointment'            => [ 'DELETE' , '/appointments/{appointment}' ] ,
+            'cancel appointment'            => [ 'PATCH'  , '/appointments/{appointment}/cancel' ] ,
+            'restore appointment'           => [ 'PATCH'  , '/appointments/{canceled_appointment}/restore' ] ,
+            'cancel appointment, as a form' => [ 'POST'   , '/appointments/{appointment}/cancel' , [ '_method' => 'patch' ] ] ,
+            'delete payment'                => [ 'DELETE' , '/financial/{payment}' ] ,
         ];
     }
 
@@ -171,6 +179,8 @@ class StateChangingRequestsTest extends TestCase
 
         $this->delete($this->fillIds('/appointments/{appointment}'))->assertRedirect(route('home'));
         $this->delete($this->fillIds('/financial/{payment}'))->assertRedirect(route('home'));
+        $this->patch($this->fillIds('/appointments/{appointment}/cancel'))->assertRedirect(route('home'));
+        $this->patch($this->fillIds('/appointments/{canceled_appointment}/restore'))->assertRedirect(route('home'));
 
         $this->assertNothingChanged();
     }
@@ -181,6 +191,8 @@ class StateChangingRequestsTest extends TestCase
         $this->assertNotSoftDeleted($this->appointment);
         $this->assertNotSoftDeleted($this->received_payment);
         $this->assertSame('1' , $this->appointment->fresh()->appointment_status);
+        $this->assertNull($this->appointment->fresh()->appointment_canceling_status);
+        $this->assertSame('t' , $this->canceled_appointment->fresh()->appointment_canceling_status);
         $this->assertDatabaseCount('financial_transactions' , 2);
     }
 
@@ -190,9 +202,10 @@ class StateChangingRequestsTest extends TestCase
     private function fillIds(string $text): string
     {
         return strtr($text , [
-            '{patient}'     => encryptDecrypt('encrypt' , $this->patient->patient_id) ,
-            '{appointment}' => $this->appointment->appointment_id ,
-            '{payment}'     => $this->received_payment->financial_transaction_id ,
+            '{patient}'              => encryptDecrypt('encrypt' , $this->patient->patient_id) ,
+            '{appointment}'          => $this->appointment->appointment_id ,
+            '{canceled_appointment}' => $this->canceled_appointment->appointment_id ,
+            '{payment}'              => $this->received_payment->financial_transaction_id ,
         ]);
     }
 

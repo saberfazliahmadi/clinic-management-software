@@ -53,6 +53,8 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
             //Route::get('/{appointment_id}/edit'                 , [ PatientsAppointmentController::class  , 'edit'   ])->name('appointments.edit'         )->whereNumber('appointment_id');
             //Route::put('/{appointment_id}'                      , [ PatientsAppointmentController::class  , 'update' ])->name('appointments.update'       )->whereNumber('appointment_id');
             Route::delete('/{appointment_id}'                  , [ PatientsAppointmentController::class , 'destroy'])->name('appointments.destroy' )->whereNumber('appointment_id')->middleware('CheckValidityOfAppointmentID');
+            Route::patch('/{appointment_id}/cancel'            , [ PatientsAppointmentController::class , 'cancel' ])->name('appointments.cancel'  )->whereNumber('appointment_id')->middleware('CheckValidityOfAppointmentID');
+            Route::patch('/{appointment_id}/restore'           , [ PatientsAppointmentController::class , 'restore'])->name('appointments.restore' )->whereNumber('appointment_id')->middleware('CheckValidityOfAppointmentID');
         });
 
         // All Routes related to financial_transactions model
