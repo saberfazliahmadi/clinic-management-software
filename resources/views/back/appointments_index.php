@@ -245,32 +245,6 @@ echo '
                                 <div style="float:right;margin-top:12px;text-align:center;" class="col-md-12 col-sm-12 col-xs-12" >
                                     '.e($key->appointment_child_dr_related_name).'
                                 </div>' ;
-                                // START of if doctor filled out financial data.
-                                if( strlen($financial_management_data) > 0 )
-                                {
-                                    echo '
-                                    <div style="float:right;margin-right:15px;margin-top:12px;" class="col-md-12 col-sm-12 col-xs-12" >
-                                        <select name="money_receive[]" id="dates-field2" class="multiselect-ui form-control" multiple="multiple" style="font-size:18px!important;" >';
-                                            // Explode and make an array type variable
-                                            $financial_management = explode(",",$financial_management_data) ;
-                                            // Estimate how many index exist in this variable
-                                            $financial_management_number = count($financial_management);
-                                            // Make end number for loop
-                                            $end = $financial_management_number ;
-                                            for( $start ='0' ; $start < $end ; $start++ )
-                                            {
-                                                if( strlen($financial_management[$start]) > 0 )
-                                                {
-                                                    echo '
-                                                    <option value="'.e(trim(substr($financial_management[$start], strpos($financial_management[$start], ":") + 1))).'" class="col-md-12" >
-                                                        '.e($financial_management[$start]).'
-                                                    </option>' ;
-                                                }
-                                            }
-                                        echo '
-                                        </select>
-                                    </div>';
-                                } // END of if doctor filled out financial data.
                                 echo '
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="float:right;text-align:center;font-size:14px;" >';
                                     if($key->appointment_received_financial_status > 0)

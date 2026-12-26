@@ -3,42 +3,39 @@ namespace App\Rules;
 
 use Illuminate\Contracts\Validation\Rule;
 
+/**
+ * The services of the clinic as "Service Name: Price", separated by commas.
+ */
 class CheckValidityOfFinancialManagement implements Rule
 {
+    /** @var string[] */
+    private $wrong_services = [] ;
+
     public function passes($attribute, $value)
     {
-        /** Check the $request->financial_management
-        and then if we have an error on $financial_management_revealed_errors,
-        show related Error message to user **/
-        return $this->validation_of_financial_management_variable($value) === '' ;
+        $this->wrong_services = array_filter(explode(',', $value), function ($service) { return ! $this->isValidService($service) ; });
+
+        return $this->wrong_services === [] ;
     }
 
     public function message()
     {
-        return "Financial Type Error\n"
-        .":attribute is wrong\n"
-        ."At least type 3 characters followed by this type\n"
-        ."Service Name : Service Amount\n"
-        .'Remember, each service type should have this character ":" and Digit Numbers';
+        return "The services and prices were not saved.\n"
+        ."Write every service like \"Visit: 5000\": a name with English letters, a colon and the price.\n"
+        ."The price must be a whole number, without a currency, a sign or a decimal point.\n"
+        ."Please correct:\n"
+        .implode("\n", array_map('trim', $this->wrong_services)) ;
     }
 
-    public function validation_of_financial_management_variable($request_post_financial_management)
+    private function isValidService(string $service) : bool
     {
-        $financial_management_revealed_errors = '' ;
-        // If ADMIN typed something for financial management service
-        if ($request_post_financial_management ==! '')
-        {
-            $exploded_values = explode(',', $request_post_financial_management);
-            foreach ($exploded_values as $financial_item)
-            {
-                // Check all require conditions that a correct financial item should have
-                // Each of financial transaction items should have number & character & ':' & more than 2 characters
-                if (! (strpos($financial_item, ':') && strlen($financial_item) > 2 && preg_match('/[A-Za-z]/', $financial_item) && preg_match('/[0-9]/', $financial_item)))
-                {
-                    $financial_management_revealed_errors .= ' '.$financial_item ;
-                }
-            }
-        }
-        return $financial_management_revealed_errors ;
+        // The pages read the price after the first colon
+        [$name, $price] = explode(':', $service, 2) + [1 => ''] ;
+
+        // The price has to pass the "integer|min:0" rule of the payments, which uses the same filter.
+        // That filter accepts a sign, but the signs are removed when the settings are saved
+        return preg_match('/[A-Za-z]/', $name)
+            && filter_var($price, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) !== false
+            && ! preg_match('/[+-]/', $price) ;
     }
 }

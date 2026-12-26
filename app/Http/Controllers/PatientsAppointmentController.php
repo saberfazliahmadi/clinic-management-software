@@ -77,8 +77,7 @@ class PatientsAppointmentController extends Controller
                 'title_of_page'                                     => 'List of All Appointments on Date '.$date ,
                 'result_show_form_of_appointments_on_specific_date' => $result_of_appointments_on_specific_date ,
                 'count_of_appointment'                              => $count_of_appointment ,
-                'show_all_appointments_on_this_date'                => $date ,
-                'financial_management_data'                         => $this->prepareFinancialManagementData()
+                'show_all_appointments_on_this_date'                => $date
             ] ) ;
         }
         catch (\Exception $exception )
@@ -102,16 +101,6 @@ class PatientsAppointmentController extends Controller
         {
             return Responses::failedWithException( 'home' , '' , $response_message , $exception ) ;
         }
-    }
-
-    public function prepareFinancialManagementData()
-    {
-        $financial_management_data = '' ;
-        if( Auth::user()->financial_management !== '' )
-        {
-            $financial_management_data = Auth::user()->financial_management ;
-        }
-        return $financial_management_data ;
     }
 
     public function prepareTitleOfAppointmentDiv($appointments_of_patients_on_this_time_and_date)

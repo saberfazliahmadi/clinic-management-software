@@ -101,6 +101,53 @@ class PredefinedEhrItemsTest extends TestCase
         $this->assertSame('Smoker' , $this->patient->fresh()->patient_more_description);
     }
 
+    /**
+     * @dataProvider listsWithOneItem
+     */
+    public function test_a_list_with_one_item_is_offered_and_saved(string $items , string $name)
+    {
+        $this->defineInEveryList($items);
+        $dom = $this->parsePage($this->formPage());
+
+        $list    = $this->listIn($dom , 'patient_medical_records');
+        $options = $dom->query('//*[@id="patient_medical_records"]//select/option');
+        $this->assertSame([ 1 , $name ] , [ $options->length , $options->item(0)->getAttribute('value') ]);
+        $this->submit($dom , [ $list => [ $name ] ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Smoker, '.$name , $this->patient->fresh()->patient_more_description);
+    }
+
+    public function listsWithOneItem(): array
+    {
+        return [
+            'one item'                  => [ 'Penicillin' , 'Penicillin' ] ,
+            'one item and empty places' => [ ',Penicillin, ,' , 'Penicillin' ] ,
+            'number'                    => [ '0' , '0' ] ,
+        ];
+    }
+
+    /**
+     * @dataProvider emptyLists
+     */
+    public function test_an_empty_list_of_hypersensitivities_is_not_shown(string $items)
+    {
+        $this->clinic_owner->update([ 'common_hypersensitivity' => $items ]);
+
+        $dom = $this->parsePage($this->formPage());
+
+        $this->assertSame(0 , $dom->query('//*[@id="patient_medical_records"]//select')->length);
+        $this->assertSame(1 , $dom->query('//*[@id="patient_medical_records"]//a[contains(. , "Add predefined")]')->length);
+    }
+
+    public function emptyLists(): array
+    {
+        return [
+            'empty'             => [ '' ] ,
+            'only commas'       => [ ',,' ] ,
+            'spaces and commas' => [ ' , ' ] ,
+        ];
+    }
+
     public function test_a_drug_that_was_removed_from_the_settings_in_the_meantime_is_saved()
     {
         $this->defineInEveryList('Rebif,Vitamin D');

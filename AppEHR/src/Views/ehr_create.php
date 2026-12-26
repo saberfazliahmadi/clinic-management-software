@@ -142,13 +142,11 @@ echo '
                     
                           <div class="form-group col-md-12 col-sm-12 col-xs-12" >' ;
 
-                            // Explode and array these title
-                            $common_hypersensitivity = explode(",",Auth::user()->common_hypersensitivity)  ;
-                            // Estimate how many title this text has
-                            $end_hypersensitivity    = count($common_hypersensitivity) ;
+                            // Explode and array these title, without the empty ones
+                            $common_hypersensitivity = array_filter(explode(",",Auth::user()->common_hypersensitivity) , function ($title) { return trim($title) !== '' ; }) ;
 
                             // START of if admin defined any common_hypersensitivity
-                            if( $end_hypersensitivity > 1 )
+                            if( $common_hypersensitivity !== [] )
                             {
                                 echo '
                                 <center>
@@ -159,15 +157,12 @@ echo '
                                 
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="margin-top: 15px;border: 1px solid #CCC;" >
                                     <select name="common_hypersensitivity_2311[]" id="dates-field2" class="col-md-12 col-sm-12 col-xs-12 multiselect-ui" multiple="multiple" >' ;
-                                    for( $start_hypersensitivity ='0' ; $start_hypersensitivity < $end_hypersensitivity ; $start_hypersensitivity ++ )
+                                    foreach( $common_hypersensitivity as $title_hypersensitivity )
                                     {
-                                        if( strlen($common_hypersensitivity[$start_hypersensitivity]) > 0 )
-                                        {
-                                            echo '
-                                            <option value="'.e($common_hypersensitivity[$start_hypersensitivity]).'" class="col-md-4 col-sm-12 col-xs-12" >
-                                                '.e($common_hypersensitivity[$start_hypersensitivity]).'
-                                            </option>' ;
-                                        }
+                                        echo '
+                                        <option value="'.e($title_hypersensitivity).'" class="col-md-4 col-sm-12 col-xs-12" >
+                                            '.e($title_hypersensitivity).'
+                                        </option>' ;
                                     }
                                     echo '
                                     </select>
