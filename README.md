@@ -113,11 +113,11 @@ flowchart TB
 
 | Part | Technology |
 |---|---|
-| Backend | PHP 8.2, Laravel 8.83, `laravel/ui` for sign-in |
+| Backend | PHP 8.3 or newer, Laravel 13, `laravel/ui` for sign-in |
 | Database | MySQL 8 or MariaDB 10.4 |
 | Views | PHP templates, Blade for the sign-in pages |
 | Front end | Bootstrap and jQuery, ready to use in `public/back` (no build step) |
-| Tests | PHPUnit 9.5 with in-memory SQLite |
+| Tests | PHPUnit 12 with in-memory SQLite |
 
 ```text
 app/
@@ -139,7 +139,7 @@ Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patie
 
 | Protection | How it works |
 |---|---|
-| Changes need a CSRF token | Everything that changes data is a POST, PUT or DELETE request. A test fails if one of these actions gets a GET route. |
+| Changes need a CSRF token | Everything that changes data is a POST, PUT or DELETE request with a token. Without one, only a request that the browser marks as coming from the application itself is accepted. A test fails if one of these actions gets a GET route. |
 | Escaped output | Text is saved as typed and escaped in the views. A test opens the pages with hostile data in the fields. |
 | Clinic isolation | Ids in addresses and forms are checked against the clinic of the signed-in user, and queries are limited to that clinic. |
 | Access levels | Pages above the level of the user answer with 403. Banned accounts are signed out. |
@@ -152,9 +152,9 @@ Record ids in addresses are encrypted only to hide them. The protection comes fr
 
 ### Requirements
 
-- PHP 8.2 with the extensions `curl`, `dom`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql`, and `pdo_sqlite` for the tests. The project is developed and tested on 8.2.
+- PHP 8.3 or newer with the extensions `curl`, `dom`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql`, and `pdo_sqlite` for the tests. The project is tested on PHP 8.4, and the packages are chosen so that they also install on 8.3.
 - Composer 2
-- MySQL 8 or MariaDB 10.4
+- MySQL 8 or MariaDB 10.4. SQLite works only for the tests, not for the application.
 
 Node.js is not needed. The styles and scripts are part of the repository.
 
@@ -198,7 +198,13 @@ Node.js is not needed. The styles and scripts are part of the repository.
    php artisan tinker --execute="App\Models\User::where('email', 'you@example.com')->update(['user_level' => 3]);"
    ```
 
-Password reset by email also needs the `MAIL_*` settings. On a public server set `APP_ENV=production` and `APP_DEBUG=false`.
+Password reset by email also needs the `MAIL_*` settings. Leave `MAIL_SCHEME=null` for most mail servers, or set `smtps` if the connection must be encrypted from the start on a port other than 465. On a public server set `APP_ENV=production` and `APP_DEBUG=false`.
+
+### Updating an older installation
+
+1. Install PHP 8.3 or newer, then run `composer install` and `php artisan migrate`. If the settings are cached, also run `php artisan config:cache`.
+2. In `.env`, replace `MAIL_ENCRYPTION` with `MAIL_SCHEME`. The old value `tls` does not work there: use `null`, or `smtps` instead of `ssl`.
+3. If EHR photos are still in `public/storage/images/`, move the content of that folder to `storage/app/private/ehr_photos/` and keep the folders inside it. Until then anyone who knows the address can open these photos.
 
 ## Testing
 
@@ -206,11 +212,10 @@ Password reset by email also needs the `MAIL_*` settings. On a public server set
 php vendor/bin/phpunit
 ```
 
-The suite has 360 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, payments, appointment times, time zones, EHR records and photos, and logging.
+The suite has 366 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times, time zones, EHR records and photos, and logging.
 
 ## Known Limitations
 
-- **Laravel 8 no longer receives security fixes.** Upgrade it before you use the application with real patient data on a public server.
 - There is no page to add staff. A person registers, and `parent_id` is then set in the database.
 - Health records cannot be edited or deleted after they are saved.
 - The activity log page is switched off, because the log file belongs to the whole server and not to one clinic.
@@ -221,10 +226,9 @@ The suite has 360 tests. It uses only an in-memory SQLite database and stops if 
 
 Nothing in this list is implemented yet.
 
-1. **Framework upgrade:** from Laravel 8 to a supported version (12 or 13).
-2. **Clinic activity log:** a separate table, so that each owner sees only the activity of their own clinic.
-3. **Messaging:** finish the email, SMS and bot drivers for prescriptions and appointment reminders.
-4. **AI clinical decision support:** suggestions for the doctor during a visit. The doctor makes the decision.
+1. **Clinic activity log:** a separate table, so that each owner sees only the activity of their own clinic.
+2. **Messaging:** finish the email, SMS and bot drivers for prescriptions and appointment reminders.
+3. **AI clinical decision support:** suggestions for the doctor during a visit. The doctor makes the decision.
 
 ## License
 
