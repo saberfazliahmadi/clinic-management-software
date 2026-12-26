@@ -13,7 +13,7 @@ MAIL_HOST=smtp.gmail.com
 MAIL_PORT=587
 MAIL_USERNAME=example@example.com
 MAIL_PASSWORD=*****
-MAIL_ENCRYPTION=tls
+MAIL_SCHEME=null
  */
 class Gmail
 {

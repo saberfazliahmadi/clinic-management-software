@@ -94,6 +94,29 @@ class StateChangingRequestsTest extends TestCase
         ];
     }
 
+    /**
+     * Browsers say in this header where a request comes from. Only a request of our own pages may come without a token.
+     */
+    #[DataProvider('foreignOrigins')]
+    public function test_a_request_of_another_website_needs_the_csrf_token(string $origin)
+    {
+        $this->checkCsrfTokens();
+
+        $response = $this->withHeader('Sec-Fetch-Site' , $origin)->delete($this->fillIds('/patients/{patient}'));
+
+        $response->assertStatus(419);
+        $this->assertNothingChanged();
+    }
+
+    public static function foreignOrigins(): array
+    {
+        return [
+            'another website'                => [ 'cross-site' ] ,
+            'another subdomain'              => [ 'same-site' ] ,
+            'no website, such as a bookmark' => [ 'none' ] ,
+        ];
+    }
+
     #[DataProvider('pagesWithDeleteButtons')]
     public function test_a_delete_button_deletes_its_own_record_only(string $page , string $part_of_page , string $record)
     {

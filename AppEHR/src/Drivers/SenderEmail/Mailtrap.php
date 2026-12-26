@@ -13,7 +13,7 @@ MAIL_HOST=smtp.mailtrap.io
 MAIL_PORT=2525
 MAIL_USERNAME=
 MAIL_PASSWORD=
-MAIL_ENCRYPTION=tls
+MAIL_SCHEME=null
  */
 class Mailtrap
 {
