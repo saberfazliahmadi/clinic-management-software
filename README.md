@@ -1,333 +1,237 @@
 # MatabeOnline Clinic Management Software
 
-MatabeOnline Clinic Management Software is a custom Laravel-based clinic management system designed to support the daily operations of a medical clinic. It provides a central dashboard for managing patients, appointments, financial records, and administrative settings.
-
-This repository is not a generic Laravel starter project. It was built as a practical clinic operations platform for handling patient intake, appointment coordination, billing, and internal admin control.
+MatabeOnline is a web application for the daily work of a medical clinic: patients, appointments, payments and patient visit records. It is built with Laravel, and several clinics can use one installation without seeing each other's data.
 
 <p align="center">
-  <img src="https://github.com/saberfazliahmadi/clinic-management-software/blob/master/images/Architecting_the_Intelligent_Clinic_Slide_1.png" width="100%" alt="AI Clinic Management System Overview" />
+  <img src="images/Architecting_the_Intelligent_Clinic_Slide_1.png" width="100%" alt="MatabeOnline title slide: Architecting the Intelligent Clinic" />
 </p>
+
+> The title slide shows where the project is going. AI-powered clinical decision support is **planned** and there is no AI code in this repository yet. This README keeps the two apart: [what is implemented](#what-is-currently-implemented) and [what is planned](#planned-roadmap).
+
+## Contents
+
+- [Why this project](#why-this-project)
+- [What is currently implemented](#what-is-currently-implemented)
+- [Architecture](#architecture)
+- [Security and privacy](#security-and-privacy)
+- [Installation](#installation)
+- [Testing](#testing)
+- [Known limitations](#known-limitations)
+- [Planned roadmap](#planned-roadmap)
+
+## Why this project
+
 <p align="center">
-  <img src="images/Architecting_the_Intelligent_Clinic_-_Slide_2.png" width="100%" alt="Architecting the Intelligent Clinic Slide 2" />
-</p>
-<p align="center">
-  <img src="images/AI_Clinic_Management_System_Overview.png" width="100%" alt="AI Clinic Management System Overview" />
+  <img src="images/Architecting_the_Intelligent_Clinic_-_Slide_2.png" width="100%" alt="Problems the project addresses: paper work, too many clicks, unclear billing and poorly protected patient data" />
 </p>
 
-## Overview
+Small clinics often keep patients, schedules and payments in separate places. MatabeOnline puts them in one dashboard: the list of today's patients is on every page, and a payment can be recorded at the moment a patient is sent to the doctor's room.
 
-The application is built with Laravel 8 and follows the standard MVC pattern used by Laravel, while adding clinic-specific business workflows. It is designed to help clinic staff and administrators:
+## What Is Currently Implemented
 
-- register and maintain patient records
-- manage appointment schedules by date and time
-- record and review financial transactions
-- configure doctors, service types, and practice settings
-- restrict access to admin-level or user-level pages
+### Patients
 
-The project includes a custom admin-style interface under `public/back`, giving it a dashboard-oriented appearance rather than the default Laravel starter UI.
+- Create, edit, delete and search patients. The search finds exact matches for mobile number, national ID, first name or last name.
+- Contact data, medical background, surgery, medication and allergy history.
+- A mobile number can be used only once in each clinic.
 
-## Core Features
+### Appointments
 
-### Patient management
-- add and edit patient profiles
-- search patients by ID, name, mobile number, or national ID
-- store demographic and medical background details
-- track last appointment and visit-related metadata
-- prevent duplicate mobile numbers within the same clinic context
+- A daily schedule from 00:00 to 24:00. Each clinic user sets the time between appointments (5 to 60 minutes).
+- Several patients can have the same time on purpose, for walk-in and urgent cases. Colors show how busy a time is.
+- Choose the doctor and the type of service, list the appointments of a date, delete appointments.
+- "Today" follows the time zone of the clinic (`APP_TIMEZONE`).
 
-### Appointment management
-- schedule patients on a selected date
-- assign appointment times using a configured time gap
-- view appointment activity for a given day
-- assign doctor and service type when relevant
-- manage appointment cancellation and deletion flows
+### Financials
 
-### Financial management
-- record incoming and outgoing financial transactions
-- link transactions to patients and appointments
-- store payment titles, amounts, and timestamps
-- generate financial reports for a date range
-- configure service pricing and receiving-money settings
+- Record received and paid amounts, optionally linked to a patient.
+- Send a patient to the doctor's room and record the payment in the same step. A repeated click does not record a second payment.
+- Reports for a date range, filtered by doctor and title, with totals, net income and charts.
 
-### Administration and settings
-- login and administrator/user authentication
-- password change workflow
-- manage clinic doctors list
-- configure service types and financial rules
-- define appointment gap intervals
-- maintain clinic contact information and software settings
-- restrict sensitive pages to authorized roles
+### Users and settings
 
-## Tech Stack
+- Sign-in, registration, password reset by email and password change.
+- Lists of doctors, service prices, medications, diets, return dates and medical conditions, and custom menu titles.
+- The clinic owner edits the settings, access level and status of the staff of their own clinic.
 
-- PHP
-- Laravel 8
-- MySQL
-- Blade templating
-- Bootstrap-based UI
-- Laravel authentication
-- npm + Laravel Mix for frontend asset compilation
+### Electronic health records (`AppEHR/`)
 
-## Project Structure
+The EHR module is a separate Composer package inside this repository, with its own routes, controller, service, repository, views and migrations.
+
+- Record a visit: history, medications with their usage, recommendations, next visit and four chart fields.
+- Upload photos (JPEG, PNG or GIF) and view them in the browser.
+- See the earlier records and photos of the patient.
+
+### Access levels
+
+| Level | Name | Access |
+|---|---|---|
+| 0 | Guest | No clinic pages |
+| 1 | User | Patients, appointments, financials, own password. Default after registration |
+| 2 | Admin | Level 1, plus health records and own settings |
+| 3 | SuperAdmin | Level 2, plus the settings of the clinic's staff |
+
+SuperAdmin is the **owner of one clinic**, not an administrator of the whole installation.
+
+### Several clinics in one installation
+
+Each clinic has one owner account, whose `parent_id` is empty. Staff accounts have the id of the owner in `parent_id`. Patients, appointments, payments, records and photos are stored with the id of the clinic, and the queries are limited to it.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    browser["Browser<br/>clinic owner and staff"]
+
+    subgraph laravel["Laravel 8 application"]
+        guard["Middleware<br/>CSRF, sign-in, banned users, request limit, access level"]
+        rules["Form requests and rules<br/>validation, record belongs to this clinic"]
+
+        subgraph app["app/"]
+            patients["Patients"]
+            appointments["Appointments"]
+            financials["Financials"]
+            users["Users and settings"]
+        end
+
+        subgraph ehr["AppEHR/ package"]
+            controller["Controller"] --> service["Service"] --> repository["Repository"]
+        end
+
+        views["PHP views<br/>escaped output"]
+    end
+
+    database[("MySQL or MariaDB<br/>rows belong to a clinic")]
+    photos[("Private disk<br/>EHR photos of each clinic")]
+    logs[("Log file<br/>ids only, no patient data")]
+
+    browser --> guard --> rules
+    rules --> app
+    rules --> ehr
+    app --> database
+    repository --> database
+    controller --> photos
+    app --> views
+    ehr --> views
+    views --> browser
+    laravel -.-> logs
+```
+
+| Part | Technology |
+|---|---|
+| Backend | PHP 8.2, Laravel 8.83, `laravel/ui` for sign-in |
+| Database | MySQL 8 or MariaDB 10.4 |
+| Views | PHP templates, Blade for the sign-in pages |
+| Front end | Bootstrap and jQuery, ready to use in `public/back` (no build step) |
+| Tests | PHPUnit 9.5 with in-memory SQLite |
 
 ```text
 app/
-  Http/
-    Controllers/        logic for patient, appointment, user, and financial workflows
-    Middleware/          access control and restricted-page checks
-  Models/               Eloquent models for clinic data
-
-config/                 Laravel configuration files
-
-database/
-  migrations/            tables for users, patients, appointments, and financial records
-  seeders/               database seed support
-
-public/
-  back/                  admin dashboard assets and bundled frontend resources
-
-resources/
-  views/                 Blade templates for auth and dashboard screens
-  js/                    frontend JavaScript
-  sass/                  frontend stylesheet source files
-
-routes/
-  web.php                application routes
-
-.env.example            example environment file
-composer.json           PHP dependencies
-package.json            frontend dependencies and build scripts
-phpunit.xml             PHPUnit configuration
-README.md               project documentation
+  Http/Controllers/     patients, appointments, financials, users, EHR photos
+  Http/Middleware/      access level, banned users, ownership of ids, rollback
+  Http/Requests/        validation of each form
+  Models/  Rules/       data access limited to the clinic, validation rules
+  LogTypes/             logging without patient data
+AppEHR/src/             EHR package: Routes, Http, Services, Repositories, Models, Views, Database
+database/               migrations, factories and seeders
+public/back/            styles and scripts of the dashboard
+resources/views/back/   pages of the dashboard
+tests/Feature/          test suite
 ```
 
-## Main Modules
+Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patients_appointments`, `financial_transactions`, `patients_e_h_r_documents`, `patients_photos`.
 
-### 1. Patient module
-Relevant files:
+## Security and Privacy
 
-- `app/Http/Controllers/PatientsGeneralInfoController.php`
-- `app/Models/patients_general_info.php`
-- `resources/views/back/submit_new_patient_form.php`
-- `resources/views/back/show_patient_search_from.php`
+| Protection | How it works |
+|---|---|
+| Changes need a CSRF token | Everything that changes data is a POST, PUT or DELETE request. A test fails if one of these actions gets a GET route. |
+| Escaped output | Text is saved as typed and escaped in the views. A test opens the pages with hostile data in the fields. |
+| Clinic isolation | Ids in addresses and forms are checked against the clinic of the signed-in user, and queries are limited to that clinic. |
+| Access levels | Pages above the level of the user answer with 403. Banned accounts are signed out. |
+| Private EHR photos | Stored outside the public folder with random names, one folder for each clinic and patient. They open only for level 2 or higher of the same clinic. |
+| Logs without patient data | Logs hold user id, route, action, record ids and the location of an error, never form input or error messages. |
 
-This module handles patient creation, editing, validation, duplicate checking, and search functionality.
-
-### 2. Appointment module
-Relevant files:
-
-- `app/Http/Controllers/PatientsAppointmentController.php`
-- `app/Models/patients_appointment.php`
-- `resources/views/back/show_form_of_appointments_on_specific_date.php`
-- `resources/views/back/show_patient_time_appointment_table.php`
-
-This module manages scheduling by date, calculates available time slots, and stores appointment data linked to a specific patient and doctor/service.
-
-### 3. Financial module
-Relevant files:
-
-- `app/Http/Controllers/FinancialTransactionController.php`
-- `app/Models/financial_transaction.php`
-- `resources/views/back/show_submit_financial_transaction_form.php`
-- `resources/views/back/show_financial_transaction_reporting_form.php`
-
-This module records clinic financial activity and supports filtered reporting across dates.
-
-### 4. User and settings module
-Relevant files:
-
-- `app/Http/Controllers/UserController.php`
-- `app/Models/User.php`
-- `resources/views/back/show_main_settings_of_software_form.php`
-- `resources/views/back/show_change_password_form.php`
-
-This module manages clinic configuration such as doctor names, appointment spacing, service pricing, and general software settings.
-
-## Database Model Summary
-
-The application includes migrations for the primary clinic entities:
-
-- `database/migrations/2014_10_12_000000_create_users_table.php`
-- `database/migrations/2021_12_09_055150_create_patients_general_infos_table.php`
-- `database/migrations/2021_12_14_085000_create_patients_appointments_table.php`
-- `database/migrations/2021_12_25_134116_create_financial_transactions_table.php`
-
-### `users`
-The `users` table stores account data and clinic settings, including:
-
-- `parent_id` and `user_type`
-- `name`, `email`, and `password`
-- `gap_time_between_appointments`
-- `company_name`, `contact_address`, `phone_number`, `mobile_number`, `website`
-- `clinic_doctors_name`
-- `financial_management`
-- `cms_menu_title`
-- `options_for_user`
-
-### `patients_general_infos`
-This table stores patient records, such as:
-
-- `patient_first_name`, `patient_last_name`
-- `patient_mobile_number`, `patient_phone_number`
-- `patient_birth_day`, `patient_gender`
-- `patient_address`, `patient_email_address`
-- `patient_nationality_number`
-- `patient_surgery_history`
-- `patient_disease_background`
-- `patient_medication_history`
-- `patient_allergies_history`
-- `patient_more_description`
-- `patient_last_appointment_date`, `patient_last_appointment_time`
-
-### `patients_appointments`
-This table tracks scheduled visits and appointment metadata, including:
-
-- `appointment_dr_related_id`
-- `appointment_patient_related_id`
-- `appointment_date`, `appointment_time`
-- `appointment_status` and `appointment_status_unique`
-- `appointment_child_dr_related_name`
-- `appointment_service_type`
-- `appointment_received_financial_status`
-- `appointment_from_where`
-- `appointment_canceling_status`
-
-### `financial_transactions`
-This table records money movement in the clinic, including:
-
-- `financial_dr_related_id`
-- `financial_patient_related_id`
-- `financial_appointment_related_id`
-- `financial_transaction_type` (`+` for incoming, `-` for outgoing)
-- `financial_transaction_date`, `financial_transaction_time`
-- `financial_transaction_title`
-- `financial_transaction_amount`
-- `financial_transaction_child_dr_related_name`
-
-## Authentication and Access Control
-
-The app uses Laravel's built-in authentication along with custom middleware for role-aware access control.
-
-Relevant files:
-
-- `resources/views/auth/login.blade.php`
-- `app/Http/Middleware/middleware_check_page_access_for_user_level.php`
-- `app/Http/Middleware/middleware_check_page_access_for_admin_level.php`
-
-Authentication routes are registered with:
-
-```php
-Auth::routes();
-```
-
-and the app redirects users to the login page when needed.
+Record ids in addresses are encrypted only to hide them. The protection comes from the ownership checks.
 
 ## Installation
 
-### Prerequisites
+### Requirements
 
-- PHP 7.3+ / Laravel 8 environment
-- Composer
-- Node.js and npm
-- MySQL database
+- PHP 8.2 with the extensions `curl`, `dom`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql`, and `pdo_sqlite` for the tests. The project is developed and tested on 8.2.
+- Composer 2
+- MySQL 8 or MariaDB 10.4
 
-### 1. Clone the repository
+Node.js is not needed. The styles and scripts are part of the repository.
 
-```bash
-git clone https://github.com/saberfazliahmadi/clinic-management-software.git
-cd clinic-management-software
-```
+### Steps
 
-### 2. Install PHP dependencies
+1. Get the code and the PHP packages:
 
-```bash
-composer install
-```
+   ```bash
+   git clone https://github.com/saberfazliahmadi/clinic-management-software.git
+   cd clinic-management-software
+   composer install
+   ```
 
-### 3. Install frontend dependencies
+2. Create the settings file and the application key:
 
-```bash
-npm install
-```
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-### 4. Create the environment file
+3. Create an **empty** database and set it in `.env`, together with the time zone of the clinic:
 
-```bash
-cp .env.example .env
-```
+   ```env
+   APP_TIMEZONE=Asia/Tehran
 
-Then configure your database in `.env`:
+   DB_DATABASE=matabeonline_dev
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
 
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=clinic_db
-DB_USERNAME=root
-DB_PASSWORD=
-```
+4. Create the tables and start the application:
 
-### 5. Generate the Laravel application key
+   ```bash
+   php artisan migrate
+   php artisan serve
+   ```
 
-```bash
-php artisan key:generate
-```
+5. Open <http://localhost:8000/register> and create an account. New accounts have level 1. Make the first one the owner of its clinic:
 
-### 6. Run database migrations
+   ```bash
+   php artisan tinker --execute="App\Models\User::where('email', 'you@example.com')->update(['user_level' => 3]);"
+   ```
 
-```bash
-php artisan migrate
-```
+Password reset by email also needs the `MAIL_*` settings. On a public server set `APP_ENV=production` and `APP_DEBUG=false`.
 
-### 7. Build frontend assets
+## Testing
 
 ```bash
-npm run dev
+php vendor/bin/phpunit
 ```
 
-### 8. Start the app
+The suite has 324 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers access levels, isolation between clinics, CSRF, output escaping, payments, appointment times, time zones, EHR records and photos, and logging.
 
-```bash
-php artisan serve
-```
+## Known Limitations
 
-Then open:
+- **Laravel 8 no longer receives security fixes.** Upgrade it before you use the application with real patient data on a public server.
+- There is no page to add staff. A person registers, and `parent_id` is then set in the database.
+- Health records cannot be edited or deleted after they are saved.
+- The activity log page is switched off, because the log file belongs to the whole server and not to one clinic.
+- Sending messages does not work yet. The email, SMS and bot drivers in `AppEHR/src/Drivers` are unfinished.
+- The interface is in English. Only a few texts are translated into Persian, and the language cannot be changed.
 
-```text
-http://localhost:8000
-```
+## Planned Roadmap
 
-## Typical Usage Flow
+Nothing in this list is implemented yet.
 
-A normal clinic workflow in this project looks like this:
-
-1. staff logs into the system
-2. patient is created or searched
-3. an appointment is scheduled for a selected date and time
-4. financial transaction is added for the service or payment
-5. report is generated for a chosen date range
-6. admin adjusts clinic settings and service definitions
-
-## Notes
-
-- This project is a custom clinic operations system rather than a generic Laravel starter template.
-- The admin dashboard uses bundled frontend assets and a custom theme under `public/back`.
-- Some implementation patterns are legacy/custom and reflect an older software development approach.
-- The overall design is practical and operational, with a strong emphasis on clinic workflows and internal management.
+1. **Framework upgrade:** from Laravel 8 to a supported version (12 or 13).
+2. **Clinic activity log:** a separate table, so that each owner sees only the activity of their own clinic.
+3. **Messaging:** finish the email, SMS and bot drivers for prescriptions and appointment reminders.
+4. **AI clinical decision support:** suggestions for the doctor during a visit. The doctor makes the decision.
 
 ## License
 
-This repository does not currently declare a project-specific license in the README. Before public distribution, commercial use, or production deployment, confirm the proper licensing terms and conditions for your intended use.
-
-## Contributing
-
-Contributions are welcome for:
-
-- improving patient workflows
-- improving appointment scheduling logic
-- financial reporting and transaction handling
-- security and role-based access enhancements
-- dashboard UI/UX improvements
-- code cleanup and modernization
-
-If you would like to contribute, open a pull request or contact the repository maintainer.
+This repository does not have a license file yet. Please contact the owner before you use the code.
