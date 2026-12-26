@@ -28,6 +28,8 @@
         <server name="DATABASE_URL" value=""/>
         <!-- Ignore a config cached with "php artisan config:cache", it holds the real database -->
         <server name="APP_CONFIG_CACHE" value="bootstrap/cache/phpunit-config.php"/>
+        <!-- Keep test runs out of storage/logs/laravel.log -->
+        <server name="LOG_CHANNEL" value="null"/>
         <server name="MAIL_MAILER" value="array"/>
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>

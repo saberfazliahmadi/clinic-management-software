@@ -40,10 +40,18 @@ class patients_appointment extends Model
         return $query->where($equal_this, findAdminIdFromUsersTable()) ;
     }
 
+    // An appointment never shows the information of a patient of another clinic, even if it was saved with a wrong patient id
+    public function scopejoinPatientsOfTheSameClinic($query)
+    {
+        return $query
+        ->join('patients_general_infos' , 'patients_general_infos.patient_id' , '=' , 'patients_appointments.appointment_patient_related_id')
+        ->whereColumn('patients_general_infos.patient_dr_related_id' , 'patients_appointments.appointment_dr_related_id') ;
+    }
+
     static function appointmentsOnSpecificDate($show_all_appointments_on_this_date)
     {
         return self::
-        join('patients_general_infos' , 'patients_general_infos.patient_id' , '=' , 'patients_appointments.appointment_patient_related_id')
+        joinPatientsOfTheSameClinic()
         ->equalThisToAdminIdFromUserTable('patients_appointments.appointment_dr_related_id')
         ->where('patients_appointments.appointment_date' , $show_all_appointments_on_this_date )
         ->oldest('patients_appointments.appointment_time')
@@ -72,7 +80,7 @@ class patients_appointment extends Model
     static function resultAppointmentsOfPatientsOnThisTimeAndDate($choose_time_for_this_date, $appointment_time_trick)
     {
         return self::
-        join('patients_general_infos' , 'patients_general_infos.patient_id' , '=' , 'patients_appointments.appointment_patient_related_id')
+        joinPatientsOfTheSameClinic()
         ->select('patients_appointments.*' , 'patients_general_infos.patient_id' , 'patients_general_infos.patient_first_name' , 'patients_general_infos.patient_last_name' , 'patients_general_infos.patient_mobile_number' )
         ->equalThisToAdminIdFromUserTable('patients_appointments.appointment_dr_related_id')
         ->where([
@@ -136,7 +144,7 @@ class patients_appointment extends Model
     public static function allAppointmentsOnThisDate($admin_id_from_users_table , $show_all_appointments_on_this_date )
     {
         return self::
-        join('patients_general_infos' , 'patients_general_infos.patient_id' , '=' , 'patients_appointments.appointment_patient_related_id')
+        joinPatientsOfTheSameClinic()
         ->where( [
                    'patients_appointments.appointment_dr_related_id' => $admin_id_from_users_table ,
                    'patients_appointments.appointment_date'          => $show_all_appointments_on_this_date

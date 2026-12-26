@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Requests;
 use App\Rules\CheckMobileNumberDuplicationForUpdatePatientRule;
+use App\Rules\CheckPatientNameRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PatientsUpdateRequest extends FormRequest
@@ -13,8 +14,8 @@ class PatientsUpdateRequest extends FormRequest
     public function rules() : array
     {
         return [
-            'patient_first_name'            => 'required|min:3|alpha_num' ,
-            'patient_last_name'             => 'required|min:3|alpha_num' ,
+            'patient_first_name'            => [ 'required' , 'min:2' , new CheckPatientNameRule() ] ,
+            'patient_last_name'             => [ 'required' , 'min:2' , new CheckPatientNameRule() ] ,
             'patient_mobile_number'         => [ 'required' , 'min:8' , 'numeric' , app(CheckMobileNumberDuplicationForUpdatePatientRule::class) ] ,
             'patient_nationality_number'    => 'sometimes|numeric|min:1' ,
             'patient_last_appointment_date' => 'sometimes|date|min:10|date_format:Y-m-d' ,

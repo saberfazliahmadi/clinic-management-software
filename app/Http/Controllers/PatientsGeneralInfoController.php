@@ -19,16 +19,10 @@ class PatientsGeneralInfoController extends Controller
     {
         try
         {
-            $number_of_total_clinic_patients = patients_general_info::numberOfTotalClinicPatients() ;
-            if( !$number_of_total_clinic_patients )
-            {
-                return Responses::failed( 'home' , '' , 'We have an error to show number of total patients in your clinic' ) ;
-            }
-
             return Responses::view('back.patients_create' ,
             [
                 'title_of_page'                   => 'Submit a New Patient' ,
-                'number_of_total_clinic_patients' => $number_of_total_clinic_patients
+                'number_of_total_clinic_patients' => patients_general_info::numberOfTotalClinicPatients()
             ] );
         }
         catch (\Exception $exception)

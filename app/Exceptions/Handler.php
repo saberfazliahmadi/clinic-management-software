@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\LogTypes\LogTypes;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
 
@@ -34,8 +35,11 @@ class Handler extends ExceptionHandler
      */
     public function register()
     {
+        // The default report of Laravel logs the message and the trace of the exception, which can contain patient data
         $this->reportable(function (Throwable $e) {
-            //
+            LogTypes::runExceptionLog($e);
+
+            return false;
         });
     }
 }

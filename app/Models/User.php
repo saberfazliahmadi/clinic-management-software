@@ -161,16 +161,6 @@ class User extends Authenticatable
         ->update(['password' => $hashed_new_password ]);
     }
 
-    public static function makeBanOrActiveThisUserIdByUpdateHisStatus($name_of_user , $id_of_user , $action)
-    {
-        return self::
-        select( [ 'id' , 'name' , 'status' ] )
-        ->id($id_of_user)
-        ->name($name_of_user)
-        ->limit('1')
-        ->update([ 'status' => $action ]);
-    }
-
     public static function countExistanceOfParentIdRelatedToThisIdOfUser($id_of_user)
     {
         return self::

@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Requests;
 
+use App\Rules\CheckPatientBelongsToThisClinicRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class FinancialTransactionsStoreRequest extends FormRequest
@@ -17,7 +18,7 @@ class FinancialTransactionsStoreRequest extends FormRequest
             'financial_transaction_date'                  => 'required|min:6|max:10|date_format:Y-m-d' ,
             'financial_transaction_type'                  => 'required|min:1|in:+,-'                   ,
             'title_of_payment'                            => 'required|min:1'                          ,
-            'medical_document_number'                     => 'sometimes|integer'                       ,
+            'medical_document_number'                     => [ 'bail' , 'sometimes' , 'integer' , new CheckPatientBelongsToThisClinicRule() ] ,
             'financial_transaction_child_dr_related_name' => 'sometimes|max:100'                       ,
             'financial_transaction_time'                  => 'sometimes|date_format:H:i|min:4|max:6'
         ];

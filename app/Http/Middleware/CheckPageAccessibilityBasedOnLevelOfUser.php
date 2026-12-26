@@ -1,7 +1,6 @@
 <?php
 namespace App\Http\Middleware;
 
-use App\Http\Controllers\UserController;
 use App\Responses\Responses;
 use Closure;
 use Illuminate\Http\Request;
@@ -16,13 +15,7 @@ class CheckPageAccessibilityBasedOnLevelOfUser
             return $next($request);
         }
 
-        // Make BAN this user id due to try to access a page which is NOT authorize to ACCESS it
-        $response_of_ban_trick = '' ;
-        if(app(UserController::class)->makeBanOrActiveThisUserId(Auth::user()->name , Auth::id() , config('global.ban')))
-        {
-            $response_of_ban_trick = 'Also, the system made your account ban!<br>Call to Administer to support your account' ;
-        }
-        return Responses::FailedAndLogout( '<b style="color:blue">You are not eligible to access this page!<br>'.$response_of_ban_trick.'</b>' ) ;
+        return Responses::forbidden( 'You are not eligible to access this page!' ) ;
     }
 
     public function prepareLevelOfUser(string $LevelOfUser)

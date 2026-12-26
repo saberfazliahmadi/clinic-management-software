@@ -6,7 +6,6 @@ use App\Http\Requests\UsersUpdatePasswordRequest;
 use App\Http\Requests\UsersUpdateRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\File;
 use Hash;
 use App\Responses\Responses ;
 // https://stackoverflow.com/questions/32718870/how-to-get-all-input-of-post-in-laravel
@@ -89,19 +88,8 @@ class UserController extends Controller
 
     public function showLogs()
     {
-        try
-        {
-            $data_of_log_file = $this->prepareDataLogFile();
-            return view('back.users_logs' ,
-            [
-                'title_of_page' => 'Users Activities Logs' ,
-                'log_data'      => $data_of_log_file ,
-            ]);
-        }
-        catch (\Exception $exception)
-        {
-            return Responses::failedWithException('home' , '' , '<b style="color:blue;" >We have an error to show Users Activities Logs</b>' , $exception)  ;
-        }
+        // laravel.log belongs to the whole server and not to one clinic, so never show it here
+        return Responses::forbidden( 'The Users Activities Logs page is disabled' ) ;
     }
 
     public function editPassword()
@@ -126,21 +114,6 @@ class UserController extends Controller
         {
             return Responses::failedWithException('users.edit.password' , '' , $response_message_failed , $exception) ;
         }
-    }
-
-    public function makeBanOrActiveThisUserId($name_of_user , $id_of_user , $action)
-    {
-        return User::makeBanOrActiveThisUserIdByUpdateHisStatus($name_of_user , $id_of_user , $action) ;
-    }
-
-    public function prepareDataLogFile()
-    {
-        $data_of_log_file = '' ;
-        if(File::exists(storage_path('logs\laravel.log')))
-        {
-            $data_of_log_file = File::get(storage_path('logs\laravel.log')) ;
-        }
-        return $data_of_log_file ;
     }
 
     public function prepareVariableOfGapTimeBetweenAppointments($request_gap_time_between_appointments)

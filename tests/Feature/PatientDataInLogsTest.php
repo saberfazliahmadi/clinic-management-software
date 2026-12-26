@@ -1,0 +1,184 @@
+<?php
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Monolog\Handler\StreamHandler;
+use PDOException;
+use Tests\TestCase;
+
+class PatientDataInLogsTest extends TestCase
+{
+    private const FIRST_NAME    = 'Wolfgang' ;
+    private const LAST_NAME     = 'Zimmermann' ;
+    private const MOBILE_NUMBER = '09359998877' ;
+    private const ADDRESS       = 'Lindenstrasse 12' ;
+
+    private $log_stream ;
+    /** @var User */
+    private $clinic_owner ;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        // Same line format as storage/logs/laravel.log, kept in memory
+        $this->log_stream = fopen('php://memory' , 'w+b');
+        config([
+            'logging.default'                  => 'patient_data_test' ,
+            'logging.channels.patient_data_test' => [ 'driver' => 'monolog' , 'handler' => StreamHandler::class , 'with' => [ 'stream' => $this->log_stream ] ] ,
+        ]);
+
+        $this->clinic_owner = $this->createClinicOwner([ 'name' => 'Owner Realname' ]);
+        $this->actingAs($this->clinic_owner);
+    }
+
+    /**
+     * @dataProvider clients
+     */
+    public function test_saving_a_patient_logs_who_did_what_without_patient_data(array $client)
+    {
+        $this->post(route('patients.store') , $this->patientFormWithPersonalData() + $client);
+
+        $this->assertDatabaseHas('patients_general_infos' , [ 'patient_mobile_number' => self::MOBILE_NUMBER ]);
+        $this->assertLogHasNoPersonalData();
+        $this->assertStringContainsString('"User Id":'.$this->clinic_owner->id , $this->log());
+        $this->assertStringContainsString('"Route Name":"patients.store"' , $this->log());
+    }
+
+    /**
+     * @dataProvider clients
+     */
+    public function test_opening_a_patient_logs_the_patient_id_without_patient_data(array $client)
+    {
+        $patient = $this->createPatientOf($this->clinic_owner , [ 'patient_id' => 987654 ] + $this->patientFormWithPersonalData());
+
+        $this->get(route('patients.edit' , [ encryptDecrypt('encrypt' , $patient->patient_id) ] + $client))->assertOk()->assertSee(self::MOBILE_NUMBER);
+
+        $this->assertLogHasNoPersonalData();
+        $this->assertStringContainsString('"patient_id":987654' , $this->log());
+    }
+
+    /**
+     * @dataProvider searches
+     */
+    public function test_searching_logs_neither_the_search_text_nor_the_result(bool $patient_exists , array $client)
+    {
+        if( $patient_exists )
+        {
+            $this->createPatientOf($this->clinic_owner , $this->patientFormWithPersonalData());
+        }
+
+        $this->get(route('patients.show' , [ 'search_text' => self::LAST_NAME ] + $client));
+
+        $this->assertLogHasNoPersonalData();
+        $this->assertStringContainsString('"Route Name":"patients.show"' , $this->log());
+    }
+
+    public function searches(): array
+    {
+        return [
+            'found, html'     => [ true  , [] ] ,
+            'found, json'     => [ true  , [ 'client' => 'json' ] ] ,
+            'not found, html' => [ false , [] ] ,
+            'not found, json' => [ false , [ 'client' => 'json' ] ] ,
+        ];
+    }
+
+    /**
+     * @dataProvider clients
+     */
+    public function test_a_database_error_is_logged_without_the_sql_values(array $client)
+    {
+        // A real failing insert: the message of its exception holds the SQL with every value in it
+        DB::unprepared("CREATE TRIGGER refuse_patients BEFORE INSERT ON patients_general_infos BEGIN SELECT RAISE(ABORT, 'refused'); END");
+
+        $this->post(route('patients.store') , $this->patientFormWithPersonalData() + $client);
+
+        $this->assertDatabaseCount('patients_general_infos' , 0);
+        $this->assertLogHasNoPersonalData();
+        $this->assertStringContainsString('QueryException' , $this->log());
+        $this->assertStringContainsString('patients_general_info.php' , $this->log());
+    }
+
+    public function clients(): array
+    {
+        return [
+            'html' => [ [] ] ,
+            'json' => [ [ 'client' => 'json' ] ] ,
+        ];
+    }
+
+    public function test_an_exception_nobody_catches_is_logged_without_its_message()
+    {
+        $exception = new QueryException('select * from patients where mobile = ?' , [ self::MOBILE_NUMBER ] , new PDOException('Duplicate entry '.self::LAST_NAME));
+
+        $this->app->make(ExceptionHandler::class)->report($exception);
+
+        $this->assertLogHasNoPersonalData();
+        $this->assertStringContainsString('QueryException' , $this->log());
+        $this->assertStringContainsString(basename(__FILE__) , $this->log());
+    }
+
+    public function test_the_encrypted_patient_name_in_the_ehr_address_is_not_logged()
+    {
+        // The key comes from the clinic id only, so anyone who reads the log could decrypt the name
+        $encrypted_patient_name = encryptDecrypt('encrypt' , self::FIRST_NAME.' '.self::LAST_NAME);
+
+        $this->get(route('ehr.show' , [ encryptDecrypt('encrypt' , 987654) , $encrypted_patient_name ]))->assertRedirect(route('home'));
+
+        $this->assertStringContainsString('"Route Name":"ehr.show"' , $this->log());
+        $this->assertStringNotContainsString($encrypted_patient_name , $this->log());
+    }
+
+    public function test_the_log_file_can_not_be_read_from_the_application()
+    {
+        $storage_path = sys_get_temp_dir().DIRECTORY_SEPARATOR.uniqid('storage-' , true) ;
+        File::makeDirectory($storage_path.'/logs' , 0755 , true);
+        File::put($storage_path.'/logs/laravel.log' , 'Record of '.self::LAST_NAME);
+        $this->app->useStoragePath($storage_path);
+
+        try
+        {
+            $html_response = $this->get('/users/activities_logs');
+            $json_response = $this->get('/users/activities_logs?client=json');
+            $home_response = $this->get(route('home'));
+        }
+        finally
+        {
+            File::deleteDirectory($storage_path);
+        }
+
+        $html_response->assertForbidden()->assertDontSee(self::LAST_NAME);
+        $json_response->assertForbidden()->assertDontSee(self::LAST_NAME);
+        $home_response->assertOk()->assertDontSee('activities_logs');
+        $this->assertAuthenticatedAs($this->clinic_owner);
+    }
+
+    private function patientFormWithPersonalData(): array
+    {
+        return $this->patientForm([
+            'patient_first_name'    => self::FIRST_NAME ,
+            'patient_last_name'     => self::LAST_NAME ,
+            'patient_mobile_number' => self::MOBILE_NUMBER ,
+            'patient_address'       => self::ADDRESS ,
+        ]);
+    }
+
+    private function assertLogHasNoPersonalData(): void
+    {
+        $this->assertNotSame('' , $this->log());
+        foreach ( [ self::FIRST_NAME , self::LAST_NAME , self::MOBILE_NUMBER , self::ADDRESS , 'Realname' ] as $personal_data )
+        {
+            $this->assertStringNotContainsString($personal_data , $this->log());
+        }
+    }
+
+    private function log(): string
+    {
+        return stream_get_contents($this->log_stream , -1 , 0);
+    }
+}
