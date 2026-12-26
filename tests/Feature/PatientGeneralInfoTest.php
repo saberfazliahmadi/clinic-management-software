@@ -55,7 +55,7 @@ class PatientGeneralInfoTest extends TestCase
         $this->assertDatabaseCount('patients_general_infos', 0);
     }
 
-    public function invalidPatientFields(): array
+    public static function invalidPatientFields(): array
     {
         return [
             'first name is required'         => [ 'patient_first_name'            , '' ] ,
@@ -90,7 +90,7 @@ class PatientGeneralInfoTest extends TestCase
         $this->assertSame($is_valid ? $mobile_number : '09121112233' , $patient->fresh()->patient_mobile_number);
     }
 
-    public function mobileNumbers(): array
+    public static function mobileNumbers(): array
     {
         return [
             'one digit'                => [ '9' , false ] ,

@@ -44,7 +44,7 @@ abstract class TestCase extends BaseTestCase
     /**
      * The whole patient form, with every optional field left empty as the browser sends it.
      */
-    protected function patientForm(array $attributes = []): array
+    protected static function patientForm(array $attributes = []): array
     {
         return $attributes + [
             'patient_first_name'            => 'Mary' ,

@@ -74,7 +74,7 @@ class FailedSaveTest extends TestCase
         $this->assertFailedWithoutDetails($response , $client);
     }
 
-    public function clients(): array
+    public static function clients(): array
     {
         return [
             'html' => [ [] ] ,
@@ -97,7 +97,7 @@ class FailedSaveTest extends TestCase
         $this->assertStringNotContainsString('SQL text' , $response->getContent());
     }
 
-    public function responsesOfClients(): array
+    public static function responsesOfClients(): array
     {
         return [
             'html, named page'    => [ HtmlResponses::class , 'home' ] ,

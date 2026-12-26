@@ -34,7 +34,7 @@ class DatePickersTest extends TestCase
         $this->assertEqualsCanonicalizing($field_names , $names);
     }
 
-    public function pages(): array
+    public static function pages(): array
     {
         return [
             'new patient'      => [ '/patients/create' , [ 'patient_last_appointment_date' , 'patient_birth_day' ] ] ,

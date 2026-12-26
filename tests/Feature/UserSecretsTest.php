@@ -41,7 +41,7 @@ class UserSecretsTest extends TestCase
         }
     }
 
-    public function pages(): array
+    public static function pages(): array
     {
         return [
             'staff'        => [ '/users/edit_group' ] ,

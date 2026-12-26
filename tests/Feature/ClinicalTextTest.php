@@ -116,7 +116,7 @@ class ClinicalTextTest extends TestCase
         $this->assertSame([ $text , $text , $text , $text ] , [ $appointment->appointment_child_dr_related_name , $appointment->appointment_service_type , $payment->financial_transaction_title , $payment->financial_transaction_child_dr_related_name ]);
     }
 
-    public function texts(): array
+    public static function texts(): array
     {
         return [
             'less than'                => [ 'BP <120/80, stable' ] ,

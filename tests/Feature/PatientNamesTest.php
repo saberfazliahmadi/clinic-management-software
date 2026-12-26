@@ -45,7 +45,7 @@ class PatientNamesTest extends TestCase
         $this->assertDatabaseHas('patients_general_infos' , [ 'patient_id' => $patient->patient_id , 'patient_first_name' => $name , 'patient_last_name' => $name ]);
     }
 
-    public function realNames(): array
+    public static function realNames(): array
     {
         return [
             'Persian with a space'      => [ 'محمد رضا' ] ,
@@ -76,7 +76,7 @@ class PatientNamesTest extends TestCase
         $this->assertDatabaseHas('patients_general_infos' , [ 'patient_first_name' => 'Original' , 'patient_last_name' => 'Original' ]);
     }
 
-    public function invalidNames(): array
+    public static function invalidNames(): array
     {
         return [
             'one letter'             => [ 'A' ] ,
@@ -104,7 +104,7 @@ class PatientNamesTest extends TestCase
         $this->get(route('patients.show' , [ 'search_text' => $search_text ]))->assertSessionHasErrors('search_text');
     }
 
-    public function invalidSearchTexts(): array
+    public static function invalidSearchTexts(): array
     {
         return [
             'one letter'       => [ 'A' ] ,

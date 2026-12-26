@@ -26,7 +26,7 @@ class SignInPagesTest extends TestCase
         $this->assertSame([] , array_values(array_filter($files , function ($file) { return !is_file(public_path($file)); })));
     }
 
-    public function pages(): array
+    public static function pages(): array
     {
         return [
             'login'          => [ '/login' ] ,

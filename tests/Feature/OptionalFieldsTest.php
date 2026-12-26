@@ -64,7 +64,7 @@ class OptionalFieldsTest extends TestCase
         $this->assertSame([ '' , '' ] , [ $appointment->appointment_child_dr_related_name , $appointment->appointment_service_type ]);
     }
 
-    public function doctorsAndServices(): array
+    public static function doctorsAndServices(): array
     {
         return [
             'nothing chosen'       => [ [] ] ,
@@ -101,7 +101,7 @@ class OptionalFieldsTest extends TestCase
         $this->assertSame('Visit: 5000' , $changed_user->financial_management);
     }
 
-    public function settingsPages(): array
+    public static function settingsPages(): array
     {
         return [
             'own settings' => [ '/users/edit' , '/users/update' , [] ] ,

@@ -53,7 +53,7 @@ class PredefinedEhrItemsTest extends TestCase
         $this->get($response->headers->get('Location'))->assertOk()->assertSee($name.' = هفتگی');
     }
 
-    public function names(): array
+    public static function names(): array
     {
         return [
             'one word'                    => [ 'Rebif' ] ,
@@ -117,7 +117,7 @@ class PredefinedEhrItemsTest extends TestCase
         $this->assertSame('Smoker, '.$name , $this->patient->fresh()->patient_more_description);
     }
 
-    public function listsWithOneItem(): array
+    public static function listsWithOneItem(): array
     {
         return [
             'one item'                  => [ 'Penicillin' , 'Penicillin' ] ,
@@ -139,7 +139,7 @@ class PredefinedEhrItemsTest extends TestCase
         $this->assertSame(1 , $dom->query('//*[@id="patient_medical_records"]//a[contains(. , "Add predefined")]')->length);
     }
 
-    public function emptyLists(): array
+    public static function emptyLists(): array
     {
         return [
             'empty'             => [ '' ] ,

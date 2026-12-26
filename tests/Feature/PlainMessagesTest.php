@@ -48,7 +48,7 @@ class PlainMessagesTest extends TestCase
         $this->assertSame($this->fillIds($message) , $this->messageOf($page));
     }
 
-    public function actions(): array
+    public static function actions(): array
     {
         $appointment     = [ 'choose_time_for_this_patient_id' => '{patient}' , 'choose_time_for_this_date' => '2027-01-15' , 'appointment_time' => '10:30' , 'appointment_child_dr_related_name' => 'Dr James' , 'appointment_service_type' => 'Visit' ] ;
         $payment         = [ 'amount_of_payment' => '5000' , 'financial_transaction_date' => '2027-01-15' , 'financial_transaction_type' => '+' , 'title_of_payment' => 'Visit' , 'medical_document_number' => '' , 'financial_transaction_child_dr_related_name' => '' , 'financial_transaction_time' => '10:30' ] ;
@@ -57,11 +57,11 @@ class PlainMessagesTest extends TestCase
         $same_mobile     = "The Mobile Number Should Be Unique\nBut, There Is Another Mobile Number Equal To The Number You Entered in The Database,\n%s\nPlease, Enter a Unique Mobile Number and Try This Process Again" ;
 
         return [
-            'new patient'                         => [ 'POST'   , '/patients' , $this->patientForm() , "Your New Patient with Name\nMary Smith Successfully Submitted" ] ,
-            'new patient, then an appointment'    => [ 'POST'   , '/patients' , $this->patientForm([ 'patient_last_appointment_date' => '2027-01-15' ]) , "Your New Patient with Name\nMary Smith Successfully Submitted\nNow choose an appointment time on date 2027-01-15" ] ,
-            'new patient, same mobile number'     => [ 'POST'   , '/patients' , $this->patientForm([ 'patient_mobile_number' => '09120000000' ]) , sprintf($same_mobile , 'So Your New Patient Was NOT Submitted!') ] ,
-            'patient changed'                     => [ 'PUT'    , '/patients/{patient}' , $this->patientForm([ 'patient_last_name' => "O'Neil" ]) , "Mary O'Neil's Information Successfully Updated" ] ,
-            'patient changed, same mobile number' => [ 'PUT'    , '/patients/{another_patient}' , $this->patientForm([ 'patient_mobile_number' => '09120000000' ]) , sprintf($same_mobile , 'So Information of Your Patient Was NOT Updated!') ] ,
+            'new patient'                         => [ 'POST'   , '/patients' , self::patientForm() , "Your New Patient with Name\nMary Smith Successfully Submitted" ] ,
+            'new patient, then an appointment'    => [ 'POST'   , '/patients' , self::patientForm([ 'patient_last_appointment_date' => '2027-01-15' ]) , "Your New Patient with Name\nMary Smith Successfully Submitted\nNow choose an appointment time on date 2027-01-15" ] ,
+            'new patient, same mobile number'     => [ 'POST'   , '/patients' , self::patientForm([ 'patient_mobile_number' => '09120000000' ]) , sprintf($same_mobile , 'So Your New Patient Was NOT Submitted!') ] ,
+            'patient changed'                     => [ 'PUT'    , '/patients/{patient}' , self::patientForm([ 'patient_last_name' => "O'Neil" ]) , "Mary O'Neil's Information Successfully Updated" ] ,
+            'patient changed, same mobile number' => [ 'PUT'    , '/patients/{another_patient}' , self::patientForm([ 'patient_mobile_number' => '09120000000' ]) , sprintf($same_mobile , 'So Information of Your Patient Was NOT Updated!') ] ,
             'patient deleted'                     => [ 'DELETE' , '/patients/{patient}' , [] , 'The requested patient successfully deleted' ] ,
             'patient does not exist'              => [ 'DELETE' , '/patients/abc' , [] , 'The Requested Patient Does Not Exist!' ] ,
             'search, no result'                   => [ 'GET'    , '/patients/show' , [ 'search_text' => "O'Neil" ] , "There is not any result for \"O'Neil\"" ] ,

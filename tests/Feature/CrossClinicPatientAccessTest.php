@@ -64,7 +64,7 @@ class CrossClinicPatientAccessTest extends TestCase
         $this->assertDatabaseCount('patients_appointments' , 0);
     }
 
-    public function brokenPatientIds(): array
+    public static function brokenPatientIds(): array
     {
         return [
             'not an encrypted id' => [ 'broken' ] ,
@@ -150,7 +150,7 @@ class CrossClinicPatientAccessTest extends TestCase
         $this->assertShowsNothingAboutTheForeignPatient($this->followingRedirects()->get(route($route_name , $parameters)));
     }
 
-    public function pagesWithAppointments(): array
+    public static function pagesWithAppointments(): array
     {
         return [
             'header of every page' => [ 'home' , [] ] ,

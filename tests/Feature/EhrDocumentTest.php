@@ -106,7 +106,7 @@ class EhrDocumentTest extends TestCase
         $this->get($response->headers->get('Location'))->assertOk();
     }
 
-    public function hiddenTabs(): array
+    public static function hiddenTabs(): array
     {
         $history = [ 'typed_keyboard_savabegh' , 'patient_more_description' , 'patient_surgery_history' , 'patient_disease_background' , 'patient_medication_history' , 'patient_allergies_history' ];
 
@@ -181,7 +181,7 @@ class EhrDocumentTest extends TestCase
         }
     }
 
-    public function pagesWithTheDescription(): array
+    public static function pagesWithTheDescription(): array
     {
         return [
             'list of today in the layout' => [ '/home' ] ,

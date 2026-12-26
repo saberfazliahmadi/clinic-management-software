@@ -71,7 +71,7 @@ class EhrPhotoTest extends TestCase
         $this->assertSame([] , File::allFiles($this->folder.'/public'));
     }
 
-    public function acceptedPhotos(): array
+    public static function acceptedPhotos(): array
     {
         return [
             'png'                    => [ self::PNG  , 'x-ray.png' , 'png' ] ,
@@ -96,7 +96,7 @@ class EhrPhotoTest extends TestCase
         $this->assertSame([] , File::allFiles($this->folder.'/public'));
     }
 
-    public function refusedFiles(): array
+    public static function refusedFiles(): array
     {
         $svg = '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><script>alert(1)</script></svg>' ;
 
@@ -157,7 +157,7 @@ class EhrPhotoTest extends TestCase
         $this->assertTrue($photo->headers->hasCacheControlDirective('no-store'));
     }
 
-    public function colleagues(): array
+    public static function colleagues(): array
     {
         return [ 'owner' => [ true ] , 'staff who works with EHR documents' => [ false ] ];
     }

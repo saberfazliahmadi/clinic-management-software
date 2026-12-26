@@ -47,7 +47,7 @@ class AppointmentTimesTest extends TestCase
         $this->assertSame($sorted , $times);
     }
 
-    public function gapTimes(): array
+    public static function gapTimes(): array
     {
         return [
             'default'                              => [ '15' , 96 , '23:45' ] ,
@@ -80,7 +80,7 @@ class AppointmentTimesTest extends TestCase
         $this->assertStringContainsString($color , $label->getAttribute('class'));
     }
 
-    public function numbersOfBookings(): array
+    public static function numbersOfBookings(): array
     {
         return [
             'first time of the day' => [ '00:00' , 1 , 'alert-warning' ] ,

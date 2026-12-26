@@ -23,7 +23,7 @@ class FinancialChartsTest extends TestCase
         $this->assertSame(count($charts) , substr_count($page , 'new Chart('));
     }
 
-    public function pages(): array
+    public static function pages(): array
     {
         return [
             'before a report is made'     => [ '/financial' , [] ] ,

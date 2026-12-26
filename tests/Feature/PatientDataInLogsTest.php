@@ -78,7 +78,7 @@ class PatientDataInLogsTest extends TestCase
         $this->assertStringContainsString('"Route Name":"patients.show"' , $this->log());
     }
 
-    public function searches(): array
+    public static function searches(): array
     {
         return [
             'found, html'     => [ true  , [] ] ,
@@ -104,7 +104,7 @@ class PatientDataInLogsTest extends TestCase
         $this->assertStringContainsString('patients_general_info.php' , $this->log());
     }
 
-    public function clients(): array
+    public static function clients(): array
     {
         return [
             'html' => [ [] ] ,

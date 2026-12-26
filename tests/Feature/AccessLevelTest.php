@@ -19,7 +19,7 @@ class AccessLevelTest extends TestCase
         $this->get(route('home'))->assertOk();
     }
 
-    public function pagesAboveTheLevel(): array
+    public static function pagesAboveTheLevel(): array
     {
         return [
             'user opens admin settings'  => [ 'global.user_level'  , 'users.edit' ] ,

@@ -45,7 +45,7 @@ class ClinicTodayTest extends TestCase
         $this->assertMatchesRegularExpression('/Today Date:\s*<br>\s*'.$today.'/' , $page->getContent());
     }
 
-    public function moments(): array
+    public static function moments(): array
     {
         return [
             'last minute of Thursday'                => [ '2027-01-14 20:29:59' , '2027-01-14' , 'ThursdayPatient' , 'FridayPatient' ] ,
@@ -96,7 +96,7 @@ class ClinicTodayTest extends TestCase
         $this->assertSame($time_zone , $config['timezone']);
     }
 
-    public function settings(): array
+    public static function settings(): array
     {
         return [
             'not set'   => [ null , 'Asia/Tehran' ] ,

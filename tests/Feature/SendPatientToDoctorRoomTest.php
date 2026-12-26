@@ -114,7 +114,7 @@ class SendPatientToDoctorRoomTest extends TestCase
         $this->assertDatabaseCount('financial_transactions' , 1);
     }
 
-    public function clients(): array
+    public static function clients(): array
     {
         return [
             'html' => [ [] ] ,
@@ -167,7 +167,7 @@ class SendPatientToDoctorRoomTest extends TestCase
         $this->get(route('home'))->assertOk();
     }
 
-    public function invalidAmounts(): array
+    public static function invalidAmounts(): array
     {
         return [
             'text'             => [ 'abc' ] ,

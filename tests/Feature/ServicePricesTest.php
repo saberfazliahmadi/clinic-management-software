@@ -54,7 +54,7 @@ class ServicePricesTest extends TestCase
         $this->assertSame([ $before , $before ] , [ $this->clinic_owner->fresh()->financial_management , $staff->fresh()->financial_management ]);
     }
 
-    public function wrongServices(): array
+    public static function wrongServices(): array
     {
         return [
             'currency after the price'     => [ 'Visit: 5000 Toman' ] ,
@@ -100,7 +100,7 @@ class ServicePricesTest extends TestCase
         $this->assertEquals($price , financial_transaction::sole()->financial_transaction_amount);
     }
 
-    public function correctServices(): array
+    public static function correctServices(): array
     {
         return [
             'space after the colon'  => [ 'Visit: 5000' , 5000 ] ,

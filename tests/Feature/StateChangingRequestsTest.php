@@ -47,7 +47,7 @@ class StateChangingRequestsTest extends TestCase
         $this->assertNothingChanged();
     }
 
-    public function addressesOfActions(): array
+    public static function addressesOfActions(): array
     {
         return [
             'send patient'                 => [ '/send_patient_to_doctor_room?send_patient_to_doctors_room=true&appointment_id={appointment}' ] ,
@@ -87,7 +87,7 @@ class StateChangingRequestsTest extends TestCase
         $this->assertNothingChanged();
     }
 
-    public function actions(): array
+    public static function actions(): array
     {
         return [
             'send patient'       => [ 'POST'   , '/send_patient_to_doctor_room' , [ 'send_patient_to_doctors_room' => 'true' , 'appointment_id' => '{appointment}' ] ] ,
@@ -122,7 +122,7 @@ class StateChangingRequestsTest extends TestCase
         $this->assertNotSoftDeleted($other_appointment);
     }
 
-    public function pagesWithDeleteButtons(): array
+    public static function pagesWithDeleteButtons(): array
     {
         $header = '//*[@id="today_turn_res"]' ;
         $main   = '//*[@role="main"]' ;

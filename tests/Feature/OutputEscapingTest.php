@@ -137,7 +137,7 @@ class OutputEscapingTest extends TestCase
         $this->assertShown($shown_values , $dom);
     }
 
-    public function pages(): array
+    public static function pages(): array
     {
         $report   = '/financial/show?financial_report_from_date=2000-01-01&financial_report_to_date=2100-01-01&financial_transaction_child_dr_related_name=&financial_transaction_title=' ;
         $settings = [ 'phone_number' , 'college_branch' , 'contact_address' , 'clinic_doctor' , 'hypersensitivity_1' , 'common_drug' , 'common_diet' , 'common_return_date' , 'service' , 'price' , 'menu_0' , 'menu_5' , 'menu_13' , 'menu_14' , 'menu_28' ] ;
@@ -178,7 +178,7 @@ class OutputEscapingTest extends TestCase
         $this->assertShown($typed_fields , $dom);
     }
 
-    public function formsWithTypedValues(): array
+    public static function formsWithTypedValues(): array
     {
         return [
             'new patient'               => [ '/patients/create' , [ 'patient_first_name' , 'patient_last_name' , 'patient_mobile_number' , 'patient_nationality_number' , 'patient_last_appointment_date' , 'patient_birth_day' , 'patient_address' , 'patient_phone_number' , 'patient_email_address' , 'patient_surgery_history' , 'patient_disease_background' , 'patient_medication_history' , 'patient_allergies_history' , 'patient_more_description' ] ] ,
@@ -204,7 +204,7 @@ class OutputEscapingTest extends TestCase
         $this->assertShown([ 'message' , 'error' ] , $dom);
     }
 
-    public function pagesWithMessages(): array
+    public static function pagesWithMessages(): array
     {
         return [
             'layout' => [ '/home' , true ] ,
@@ -250,7 +250,7 @@ class OutputEscapingTest extends TestCase
         }
     }
 
-    public function pagesWithShortServiceNames(): array
+    public static function pagesWithShortServiceNames(): array
     {
         return [
             'layout'                 => [ '/home' ] ,
