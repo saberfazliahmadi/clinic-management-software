@@ -4,9 +4,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AppointmentsShowRequest;
 use App\Http\Requests\AppointmentsStoreRequest;
 use App\Responses\Responses;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\{ patients_appointment , patients_general_info };
+use App\Models\{ ActivityLog , patients_appointment , patients_general_info };
 
 class PatientsAppointmentController extends Controller
 {
@@ -48,6 +47,7 @@ class PatientsAppointmentController extends Controller
             // If the appointment successfully submitted make success response message
             if( $result_store_new_patient_appointment_time->exists && $update_patient_general_info_last_appointment_data_time )
             {
+                ActivityLog::record('appointment.create' , $result_store_new_patient_appointment_time->appointment_id) ;
                 $response_message = 'The Appointment Time= '.$request_validated['appointment_time'].' On Date= '.$request_validated['choose_time_for_this_date']."\nof Patient Were Successfully Submitted" ;
             }
             return Responses::success( 'patients.create' , '' , $response_message ) ;
@@ -86,13 +86,15 @@ class PatientsAppointmentController extends Controller
         }
     }
 
-    public function destroy(Request $request)
+    // The id comes from the address, because $request->appointment_id prefers a field of the form with this name
+    public function destroy($appointment_id)
     {
         $response_message = 'The Selected Appointment WAS NOT Deleted!' ;
         try
         {
-            if( patients_appointment::deleteThisAppointmentId($request->appointment_id) )
+            if( patients_appointment::deleteThisAppointmentId($appointment_id) )
             {
+                ActivityLog::record('appointment.delete' , (int) $appointment_id) ;
                 $response_message = 'The Selected Appointment Successfully Deleted' ;
             }
             return Responses::success( 'back_to_previous_page' , '' , $response_message ) ;
@@ -110,6 +112,7 @@ class PatientsAppointmentController extends Controller
         {
             if( patients_appointment::cancelThisAppointment($appointment_id) )
             {
+                ActivityLog::record('appointment.cancel' , (int) $appointment_id) ;
                 return Responses::success( 'back_to_previous_page' , '' , 'The Selected Appointment Successfully Canceled' ) ;
             }
             if( patients_appointment::isThisAppointmentCanceledNow($appointment_id) )
@@ -130,6 +133,7 @@ class PatientsAppointmentController extends Controller
         {
             if( patients_appointment::restoreThisAppointment($appointment_id) )
             {
+                ActivityLog::record('appointment.restore' , (int) $appointment_id) ;
                 return Responses::success( 'back_to_previous_page' , '' , 'The Selected Appointment Successfully Restored' ) ;
             }
             return Responses::failed( 'back_to_previous_page' , '' , 'The Selected Appointment WAS NOT Restored, Because It Is Not Canceled' ) ;

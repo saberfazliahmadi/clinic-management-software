@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Providers\RouteServiceProvider;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Foundation\Auth\RegistersUsers;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
@@ -77,5 +79,17 @@ class RegisterController extends Controller
             'password' => Hash::make($data['password']),
             'user_level' => config('global.super_admin_level'),
         ]);
+    }
+
+    /**
+     * The user has been registered and signed in.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  \App\Models\User  $user
+     * @return void
+     */
+    protected function registered(Request $request, $user)
+    {
+        ActivityLog::record('user.sign_in', $user->id);
     }
 }

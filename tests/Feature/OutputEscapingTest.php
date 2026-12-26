@@ -8,6 +8,7 @@ use App\Models\patients_general_info;
 use App\Models\patients_photo;
 use App\Models\User;
 use DOMXPath;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
@@ -54,7 +55,7 @@ class OutputEscapingTest extends TestCase
             'telegram'                => 'true' ,
         ];
         $this->clinic_owner = $this->createClinicOwner([ 'name' => $this->attackIn('Owner_name') ] + $settings);
-        $this->createClinicOwner([
+        $staff = $this->createClinicOwner([
             'name'       => $this->attackIn('Staff_name') ,
             'parent_id'  => $this->clinic_owner->id ,
             'user_level' => config('global.admin_level') ,
@@ -118,6 +119,16 @@ class OutputEscapingTest extends TestCase
             'EHR_document_chart_3'                     => $this->attackIn('value_of_chart_3') ,
             'EHR_document_chart_4'                     => $this->attackIn('value_of_chart_4') ,
         ]);
+        // ActivityLog::record() writes none of these texts, only somebody with access to the database can
+        DB::table('activity_logs')->insert([
+            'clinic_id'     => $this->clinic_owner->id ,
+            'actor_user_id' => $staff->id ,
+            'action'        => $this->attackIn('logged_action') ,
+            'route_name'    => $this->attackIn('logged_route') ,
+            'method'        => $this->attackIn('logged_method') ,
+            'entity_type'   => $this->attackIn('logged_entity') ,
+            'entity_id'     => 1 ,
+        ]);
     }
 
     public function tearDown(): void
@@ -159,6 +170,7 @@ class OutputEscapingTest extends TestCase
             'settings'                  => [ '/users/edit' , $settings ] ,
             'settings of the staff'     => [ '/users/edit_group' , array_merge([ 'Staff_name' ] , $settings) ] ,
             'new staff member'          => [ '/users/create' , [] ] ,
+            'activity log'              => [ '/users/activities_logs' , [ 'Staff_name' , 'logged_action' , 'logged_entity' ] ] ,
             'password'                  => [ '/users/edit_password' , [] ] ,
             'EHR form'                  => [ '/ehr/create/{patient}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_11' , 'menu_12' , 'first_name' , 'last_name' , 'birth_day' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' , 'hypersensitivity_1' , 'common_drug' , 'common_diet' , 'common_return_date' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'Doctor' , 'photo_description' , 'menu_0' , 'menu_1' , 'menu_2' , 'menu_3' , 'menu_4' , 'menu_5' , 'menu_9' , 'menu_10' , 'menu_13' ] ] ,
             'saved EHR'                 => [ '/ehr/{ehr}/{name}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_10' , 'menu_11' , 'menu_12' , 'menu_13' , 'name_in_the_address' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'menu_2' , 'menu_3' , 'menu_4' ] ] ,

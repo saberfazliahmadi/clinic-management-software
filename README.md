@@ -64,6 +64,13 @@ The EHR module is a separate Composer package inside this repository, with its o
 - Upload photos (JPEG, PNG or GIF) and view them in the browser.
 - See the earlier records and photos of the patient.
 
+### Activity log
+
+- Each clinic has its own log of who did what and when: added, changed and deleted records, canceled, restored and sent appointments, new staff, settings, passwords and sign-ins.
+- Opening the health records of a patient is recorded too. Opening a single photo is not.
+- The clinic owner reads it in the menu under **Activity Log**, newest first, 50 entries on a page. Records are shown only with their number, for example "Patient #12".
+- Entries are kept forever. There is no automatic cleanup.
+
 ### Access levels
 
 | Level | Name | Access |
@@ -71,13 +78,13 @@ The EHR module is a separate Composer package inside this repository, with its o
 | 0 | Guest | No clinic pages. Not used for new accounts |
 | 1 | User | Patients, appointments, financials, own password |
 | 2 | Admin | Level 1, plus health records and own settings |
-| 3 | SuperAdmin | Level 2, plus adding staff and changing their settings. Given at registration |
+| 3 | SuperAdmin | Level 2, plus adding staff, changing their settings and reading the activity log. Given at registration |
 
 SuperAdmin is the **owner of one clinic**, not an administrator of the whole installation.
 
 ### Several clinics in one installation
 
-Each clinic has one owner account, whose `parent_id` is empty. Staff accounts have the id of the owner in `parent_id`. Patients, appointments, payments, records and photos are stored with the id of the clinic, and the queries are limited to it.
+Each clinic has one owner account, whose `parent_id` is empty. Staff accounts have the id of the owner in `parent_id`. Patients, appointments, payments, records, photos and activity log entries are stored with the id of the clinic, and the queries are limited to it.
 
 ## Architecture
 
@@ -135,7 +142,7 @@ resources/views/back/   pages of the dashboard
 tests/Feature/          test suite
 ```
 
-Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patients_appointments`, `financial_transactions`, `patients_e_h_r_documents`, `patients_photos`.
+Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patients_appointments`, `financial_transactions`, `patients_e_h_r_documents`, `patients_photos`, `activity_logs`.
 
 ## Security and Privacy
 
@@ -146,6 +153,7 @@ Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patie
 | Clinic isolation | Ids in addresses and forms are checked against the clinic of the signed-in user, and queries are limited to that clinic. |
 | Access levels | Pages above the level of the user answer with 403. Banned accounts are signed out. |
 | Private EHR photos | Stored outside the public folder with random names, one folder for each clinic and patient. They open only for level 2 or higher of the same clinic. |
+| Activity log without patient data | The table has no column for free text: only the ids of the clinic, the user and the record, an action from a fixed list, the route name, the method and the time. An entry is saved after the change is confirmed. If it cannot be saved, the change stays and the error goes to the log file. |
 | Logs without patient data | Logs hold user id, route, action, record ids and the location of an error, never form input or error messages. |
 
 Record ids in addresses are encrypted only to hide them. The protection comes from the ownership checks.
@@ -215,7 +223,7 @@ Password reset by email also needs the `MAIL_*` settings. Leave `MAIL_SCHEME=nul
 php vendor/bin/phpunit
 ```
 
-The suite has 497 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, and logging.
+The suite has 596 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, the activity log, and logging.
 
 ## Known Limitations
 
@@ -223,7 +231,6 @@ The suite has 497 tests. It uses only an in-memory SQLite database and stops if 
 - A name or an email can be used by only one account of the whole installation, also when the accounts belong to different clinics.
 - Later changes in the owner's settings do not reach the staff, because every user has their own copy.
 - Health records cannot be edited or deleted after they are saved.
-- The activity log page is switched off, because the log file belongs to the whole server and not to one clinic.
 - Sending messages does not work yet. The email, SMS and bot drivers in `AppEHR/src/Drivers` are unfinished.
 - The interface is in English. Only a few texts are translated into Persian, and the language cannot be changed.
 
@@ -231,9 +238,8 @@ The suite has 497 tests. It uses only an in-memory SQLite database and stops if 
 
 Nothing in this list is implemented yet.
 
-1. **Clinic activity log:** a separate table, so that each owner sees only the activity of their own clinic.
-2. **Messaging:** finish the email, SMS and bot drivers for prescriptions and appointment reminders.
-3. **AI clinical decision support:** suggestions for the doctor during a visit. The doctor makes the decision.
+1. **Messaging:** finish the email, SMS and bot drivers for prescriptions and appointment reminders.
+2. **AI clinical decision support:** suggestions for the doctor during a visit. The doctor makes the decision.
 
 ## License
 

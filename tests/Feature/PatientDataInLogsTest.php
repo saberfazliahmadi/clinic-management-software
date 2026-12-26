@@ -127,7 +127,7 @@ class PatientDataInLogsTest extends TestCase
         $this->assertStringNotContainsString($encrypted_patient_name , $this->log());
     }
 
-    public function test_the_log_file_can_not_be_read_from_the_application()
+    public function test_the_activity_log_shows_nothing_of_the_log_file()
     {
         $storage_path = sys_get_temp_dir().DIRECTORY_SEPARATOR.uniqid('storage-' , true) ;
         File::makeDirectory($storage_path.'/logs' , 0755 , true);
@@ -136,19 +136,25 @@ class PatientDataInLogsTest extends TestCase
 
         try
         {
+            $this->post(route('patients.store') , $this->patientFormWithPersonalData());
+            // Shows the message about the new patient, so that it is not on the next page
+            $this->get(route('home'));
             $html_response = $this->get('/users/activities_logs');
             $json_response = $this->get('/users/activities_logs?client=json');
-            $home_response = $this->get(route('home'));
         }
         finally
         {
             File::deleteDirectory($storage_path);
         }
 
-        $html_response->assertForbidden()->assertDontSee(self::LAST_NAME);
-        $json_response->assertForbidden()->assertDontSee(self::LAST_NAME);
-        $home_response->assertOk()->assertDontSee('activities_logs');
-        $this->assertAuthenticatedAs($this->clinic_owner);
+        // laravel.log belongs to the whole server, the page has only the entry of this clinic
+        $html_response->assertOk()->assertSee('Added a patient');
+        $json_response->assertOk()->assertSee('patient.create');
+        foreach ( [ 'Record of' , self::FIRST_NAME , self::LAST_NAME , self::MOBILE_NUMBER , self::ADDRESS , 'laravel.log' ] as $private_text )
+        {
+            $html_response->assertDontSee($private_text);
+            $json_response->assertDontSee($private_text);
+        }
     }
 
     private function patientFormWithPersonalData(): array

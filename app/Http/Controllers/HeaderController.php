@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IfUserClickOnButtonOfSendPatientToDoctorRoomRequest;
+use App\Models\ActivityLog;
 use App\Models\financial_transaction;
 use App\Models\patients_appointment;
 use App\Responses\Responses;
@@ -33,6 +34,7 @@ class HeaderController extends Controller
             {
                 $this->storeNewFinancialTransactionForThisAppointment($show_all_appointments_on_this_date , $admin_id_from_users_table , $request_validated['appointment_id'] , $money_receive_header_console ) ;
             }
+            ActivityLog::record('appointment.send' , (int) $request_validated['appointment_id']) ;
             return Responses::success( 'back_to_previous_page' , '' , 'The Patient Successfully Sent to Doctors Room' ) ;
         }
         catch(\Exception $exception)

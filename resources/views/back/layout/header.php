@@ -295,6 +295,14 @@ label
                                                     Users Management
                                                 </a>
                                             </span>
+                                        </li>
+                                        <li>
+                                            <span style="float:left;margin-top:15px;margin-left:15px;" >
+                                                <a href="'.route('users.show.logs').'">
+                                                    <span class="glyphicon glyphicon-list-alt" aria-hidden="true" style="float:left;font-size:24px;margin-left:0px;"></span>
+                                                    Activity Log
+                                                </a>
+                                            </span>
                                         </li>' ;
                                     }
 

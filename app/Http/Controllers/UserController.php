@@ -5,6 +5,7 @@ use App\Http\Requests\UsersStoreRequest;
 use App\Http\Requests\UsersUpdateGroupRequest;
 use App\Http\Requests\UsersUpdatePasswordRequest;
 use App\Http\Requests\UsersUpdateRequest;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
@@ -25,8 +26,9 @@ class UserController extends Controller
 
         try
         {
-            User::createStaffOfThisClinic($request_validated['name'] , $request_validated['email'] , $request_validated['phone'] , $request_validated['level_of_user'] , Hash::make($request_validated['password']));
+            $staff = User::createStaffOfThisClinic($request_validated['name'] , $request_validated['email'] , $request_validated['phone'] , $request_validated['level_of_user'] , Hash::make($request_validated['password']));
 
+            ActivityLog::record('staff.create' , $staff->id) ;
             return Responses::success('users.edit.group' , '' , 'The New Staff Member '.$request_validated['name']." Successfully Added\nThis person can now sign in with the email and the password you typed, and should then change the password" ) ;
         }
         catch (UniqueConstraintViolationException $exception)
@@ -65,6 +67,7 @@ class UserController extends Controller
             {
                 return Responses::failed('users.edit.group' , '' , $failed_message ) ;
             }
+            ActivityLog::record('staff.update' , (int) $decrypted_id_of_user) ;
             return Responses::success('users.edit.group' , '' , $success_message.$extra_message ) ;
         }
         catch (\Exception $exception)
@@ -106,6 +109,7 @@ class UserController extends Controller
             {
                 return Responses::failed('users.edit' , '' , $failed_message ) ;
             }
+            ActivityLog::record('settings.update' , Auth::id()) ;
             return Responses::success('users.edit' , '' , $success_message ) ;
         }
         catch (\Exception $exception)
@@ -116,8 +120,15 @@ class UserController extends Controller
 
     public function showLogs()
     {
-        // laravel.log belongs to the whole server and not to one clinic, so never show it here
-        return Responses::forbidden( 'The Users Activities Logs page is disabled' ) ;
+        try
+        {
+            // Never show laravel.log here, because it belongs to the whole server and not to one clinic
+            return Responses::view('back.users_activities_logs' , [ 'title_of_page' => 'Activity Log' , 'activity_logs' => ActivityLog::newestOfThisClinic() ]);
+        }
+        catch (\Exception $exception)
+        {
+            return Responses::failedWithException('home' , '' , 'We have an error to show the activity log' , $exception) ;
+        }
     }
 
     public function editPassword()
@@ -136,6 +147,7 @@ class UserController extends Controller
             {
                 return Responses::failed('users.edit.password' , '' , $response_message_failed ) ;
             }
+            ActivityLog::record('password.change' , Auth::id()) ;
             return Responses::success('users.edit.password' , '' , $response_message_success ) ;
         }
         catch (\Exception $exception)

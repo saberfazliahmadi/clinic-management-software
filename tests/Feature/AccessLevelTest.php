@@ -30,6 +30,8 @@ class AccessLevelTest extends TestCase
             'admin opens staff settings' => [ 'global.admin_level' , 'users.edit.group' ] ,
             'user adds staff'            => [ 'global.user_level'  , 'users.create' ] ,
             'admin adds staff'           => [ 'global.admin_level' , 'users.create' ] ,
+            'user opens activity log'    => [ 'global.user_level'  , 'users.show.logs' ] ,
+            'admin opens activity log'   => [ 'global.admin_level' , 'users.show.logs' ] ,
         ];
     }
 

@@ -2,6 +2,7 @@
 namespace AppEHR\Http\Controller ;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Responses\Responses;
 use AppEHR\Http\Requests\PatientsEHRDocumentStoreRequest;
 use AppEHR\Services\PatientsEHRDocumentsService;
@@ -34,6 +35,7 @@ class PatientsEHRDocumentController extends Controller
             $decrypted_request_patient_id    = encryptDecrypt('decrypt',$request->encrypted_patient_id) ;
             $result_of_patients_photo        = $this->PatientsEHRDocumentsService->resultOfPatientsEHRPhoto($decrypted_request_patient_id)    ;
             $result_of_patients_ehr_document = $this->PatientsEHRDocumentsService->resultOfPatientsEHRDocument($decrypted_request_patient_id) ;
+            ActivityLog::record('ehr.open' , (int) $decrypted_request_patient_id) ;
 
             return Responses::view('EHR::ehr_create' ,
             [
@@ -73,6 +75,8 @@ class PatientsEHRDocumentController extends Controller
                 return Responses::Failed( 'home' , '' , "New EHR document information and Photo of patient DID NOT save!\nBut New personal information of patient UPDATED successfully!" ) ;
             }
 
+            ActivityLog::record('ehr.create' , $result_store_new_ehr_doc->EHR_document_id) ;
+
             $is_photo_uploaded = '';
             // If an image was sent from the user's form
             if ( $request->hasFile('image') )
@@ -99,6 +103,7 @@ class PatientsEHRDocumentController extends Controller
         try
         {
             $result_show_new_saved_ehr = $this->PatientsEHRDocumentsService->resultOfShowNewSavedEHR($request->encrypted_ehr_id) ;
+            ActivityLog::record('ehr.view' , $result_show_new_saved_ehr->EHR_document_id) ;
             /** Use Facade and Strategy Design Pattern to switch between different drivers
             driver->('Telegram') or driver->('SMS') or driver->('Email') to send message to patient **/
             // Strategy Design Pattern with Facade
