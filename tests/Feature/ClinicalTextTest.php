@@ -131,7 +131,7 @@ class ClinicalTextTest extends TestCase
 
     public function test_the_settings_keep_the_typed_text()
     {
-        $typed = [ 'clinic_doctors_name' => 'Dr "James" <Jr>' , 'common_diet' => 'Salt <2g & no sugar' , 'contact_address' => 'Floor >2, "B"' , 'financial_management' => 'Visit <30 min & "short": 5000' ];
+        $typed = [ 'clinic_doctors_name' => 'Dr "James" <Jr>' , 'common_drug' => 'Vitamin D,B. Complex,Folic_Acid' , 'common_diet' => 'Salt <2g & no sugar' , 'contact_address' => 'Floor >2, "B"' , 'financial_management' => 'Visit <30 min & "short": 5000' ];
 
         $this->put('/users/update' , $typed + $this->settingsForm())->assertSessionHasNoErrors();
 

@@ -41,11 +41,11 @@ class PatientsEHRDocumentsService
         ) ;
     }
 
-    public function storeNewEHRDoc($request_all , $decrypted_request_patient_id , $request_all_for_medications_picker )
+    public function storeNewEHRDoc($request_all , $decrypted_request_patient_id)
     {
         return
         $this->EHRRepository->storeNewEhrDoc(
-            $this->PrepareData->prepareCommonDrugVariable($request_all,$request_all_for_medications_picker),
+            $this->PrepareData->prepareCommonDrugVariable($request_all)      ,
             $this->PrepareData->prepareCommonDietVariable($request_all)      ,
             $this->PrepareData->prepareCommonReturnDateVariable($request_all),
             $decrypted_request_patient_id                                    ,

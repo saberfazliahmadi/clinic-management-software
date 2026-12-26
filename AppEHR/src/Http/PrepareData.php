@@ -1,7 +1,6 @@
 <?php
 namespace AppEHR\Http;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use phpDocumentor\Reflection\Types\Null_;
 
 class PrepareData
@@ -53,24 +52,15 @@ class PrepareData
         return $patient_more_description ;
     }
 
-    public function prepareCommonDrugVariable($request_all,$request_all_for_medications_picker)
+    public function prepareCommonDrugVariable($request_all)
     {
         $common_drug = NULL ;
-        // Explode and make an array of Auth::user()->common_drug
-        $defined_common_drugs = explode("," , Auth::user()->common_drug ) ;
-        // Estimate how many drugs this variable has to use on for loop
-        $end                  = count($defined_common_drugs) ;
-        // Make a for loop to check all selected drugs by doctors which should be defined on settings of software page
-        for( $start='0' ; $start < $end ; $start++ )
+        // The form sends the name of every predefined drug, but only the selected drugs have a usage
+        foreach( $request_all['common_drug'] ?? [] as $drug )
         {
-            // An accepted drug should be existed on defined drugs of ADMIN AND selected by user $request_all_for_medications_picker->$defined_common_drugs[$start]
-            if( strlen($defined_common_drugs[$start]) > 0 && strlen(isset($request_all_for_medications_picker[$defined_common_drugs[$start]])) > 0 )
+            if( isset($drug['name'] , $drug['usage']) )
             {
-                $common_drug     .= $defined_common_drugs[$start].' = '.$request_all_for_medications_picker[$defined_common_drugs[$start]] ;
-                if( $start < $end - 1 )
-                {
-                    $common_drug .= ',' ;
-                }
+                $common_drug .= $drug['name'].' = '.$drug['usage'].',' ;
             }
         }
 

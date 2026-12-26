@@ -29,11 +29,11 @@ class UserController extends Controller
         $request_validated    = $this->prepareEmptySettings($request->validated());
         $decrypted_id_of_user = encryptDecrypt('decrypt' , $request_validated['id_of_user']);
         $extra_message        = ' for '.$request_validated['name_of_user'] ;
-        [$options_for_user,$financial_management,$gap_time_between_appointments,$cms_menu_title,$common_drug,$success_message,$failed_message] = $this->prepareVariableOfUpdate($request_validated);
+        [$options_for_user,$financial_management,$gap_time_between_appointments,$cms_menu_title,$success_message,$failed_message] = $this->prepareVariableOfUpdate($request_validated);
 
         try
         {
-            if(! User::updateMainSettingsOfSoftwareFormForSuperAdmin($decrypted_id_of_user , $request_validated['name_of_user'] , $common_drug , $request_validated['common_diet'] , $request_validated['common_return_date'] , $request_validated['phone_number'] , $request_validated['college_branch'] , $request_validated['contact_address'] , $request_validated['common_hypersensitivity'] , $options_for_user, $cms_menu_title, $gap_time_between_appointments, $request_validated['clinic_doctors_name'] , $request_validated['status_of_user'] , $request_validated['level_of_user'] , $financial_management ))
+            if(! User::updateMainSettingsOfSoftwareFormForSuperAdmin($decrypted_id_of_user , $request_validated['name_of_user'] , $request_validated['common_drug'] , $request_validated['common_diet'] , $request_validated['common_return_date'] , $request_validated['phone_number'] , $request_validated['college_branch'] , $request_validated['contact_address'] , $request_validated['common_hypersensitivity'] , $options_for_user, $cms_menu_title, $gap_time_between_appointments, $request_validated['clinic_doctors_name'] , $request_validated['status_of_user'] , $request_validated['level_of_user'] , $financial_management ))
             {
                 return Responses::failed('users.edit.group' , '' , $failed_message ) ;
             }
@@ -70,11 +70,11 @@ class UserController extends Controller
     public function update(UsersUpdateRequest $request)
     {
         $request_validated = $this->prepareEmptySettings($request->validated());
-        [$options_for_user,$financial_management,$gap_time_between_appointments,$cms_menu_title,$common_drug,$success_message,$failed_message] = $this->prepareVariableOfUpdate($request_validated);
+        [$options_for_user,$financial_management,$gap_time_between_appointments,$cms_menu_title,$success_message,$failed_message] = $this->prepareVariableOfUpdate($request_validated);
 
         try
         {
-            if(! User::updateMainSettingsOfSoftwareForm( $common_drug , $request_validated['common_diet'] , $request_validated['common_return_date'] , $request_validated['phone_number'] , $request_validated['college_branch'] , $request_validated['contact_address'] , $request_validated['common_hypersensitivity'] , $options_for_user, $cms_menu_title, $gap_time_between_appointments, $request_validated['clinic_doctors_name'] , $financial_management ))
+            if(! User::updateMainSettingsOfSoftwareForm( $request_validated['common_drug'] , $request_validated['common_diet'] , $request_validated['common_return_date'] , $request_validated['phone_number'] , $request_validated['college_branch'] , $request_validated['contact_address'] , $request_validated['common_hypersensitivity'] , $options_for_user, $cms_menu_title, $gap_time_between_appointments, $request_validated['clinic_doctors_name'] , $financial_management ))
             {
                 return Responses::failed('users.edit' , '' , $failed_message ) ;
             }
@@ -208,9 +208,8 @@ class UserController extends Controller
         $financial_management          = $this->removeExtraWordsFromFinancialManagementVariable($request_validated['financial_management']) ;
         $gap_time_between_appointments = $this->prepareVariableOfGapTimeBetweenAppointments($request_validated['gap_time_between_appointments']) ;
         $cms_menu_title                = $this->prepareCmsMenuTitle($request_validated) ;
-        $common_drug                   = str_replace(" ", "_", $request_validated['common_drug']);
         $success_message               = 'The New Settings of Software Successfully Updated' ;
         $failed_message                = 'We have an error to update New Settings of Software' ;
-        return [$options_for_user,$financial_management,$gap_time_between_appointments,$cms_menu_title,$common_drug,$success_message,$failed_message] ;
+        return [$options_for_user,$financial_management,$gap_time_between_appointments,$cms_menu_title,$success_message,$failed_message] ;
     }
 }

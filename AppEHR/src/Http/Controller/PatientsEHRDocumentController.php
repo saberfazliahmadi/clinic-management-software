@@ -67,7 +67,7 @@ class PatientsEHRDocumentController extends Controller
                 return Responses::failed( 'home', '' , "New personal information of patient DOES NOT updated!\nSo, the New Photo and new EHR document information of patient DID NOT save!" ) ;
             }
 
-            $result_store_new_ehr_doc = $this->PatientsEHRDocumentsService->storeNewEHRDoc($request_validated , $decrypted_request_patient_id , $request->all() ) ;
+            $result_store_new_ehr_doc = $this->PatientsEHRDocumentsService->storeNewEHRDoc($request_validated , $decrypted_request_patient_id) ;
             if ( ! $result_store_new_ehr_doc->exists() )
             {
                 return Responses::Failed( 'home' , '' , "New EHR document information and Photo of patient DID NOT save!\nBut New personal information of patient UPDATED successfully!" ) ;

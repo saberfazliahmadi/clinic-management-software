@@ -476,6 +476,10 @@ echo '
 
 // Call the footer include.
 include 'layout/footer.php' ;
+
+// The canvases of the charts are only on the page when there is a report
+if( strlen($num_of_pay_transactions) > 0 || strlen($num_of_receive_transactions) > 0 )
+{
 ?>
 
 <!-- Chart.js -->
@@ -532,4 +536,7 @@ data: {
 });
 </script>
 <!-- Chart.js -->
+<?php
+}
+?>
 

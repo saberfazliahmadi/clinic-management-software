@@ -296,102 +296,103 @@ echo '
                                     {
                                         if(strlen($common_drug_1[$start])>'0')
                                         {
-                                            $common_drug_tr = $common_drug_1[$start] ;
+                                            // The name of the drug is sent as a value, because PHP changes spaces and dots in the name of a field to "_"
                                             echo '
                                              <div class="form-group col-md-12 col-sm-12 col-xs-12" >
                                                 <span type="button" data-toggle="collapse" data-target="#'.$start.'" class="btn-primary control-label col-md-12 col-sm-12 col-xs-12" style="font-size:27px;font-weight:normal;text-align:center;cursor:pointer;color:gray;background-color:white;border:1px solid #bfbdbd;">
                                                     '.e($common_drug_1[$start]).'
                                                 </span>
+                                                <input type="hidden" name="common_drug['.$start.'][name]" value="'.e($common_drug_1[$start]).'" >
                                                 <div class="col-md-12 col-sm-12 col-xs-12 collapse" id="'.$start.'" style="font-family:Tahoma!important;" >
                                                   <div class="btn-group btn-group-justified" data-toggle="buttons" style="height:60px;" >
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="روزانه یک عدد" > Daily
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="روزانه یک عدد" > Daily
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هر شب یک عدد" > Qhs
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="هر شب یک عدد" > Qhs
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="مصرف موضعی سه بار در روز" > TOP.TDS
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="مصرف موضعی سه بار در روز" > TOP.TDS
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="مصرف موضعی دو بار در روز" > TOP.BD
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="مصرف موضعی دو بار در روز" > TOP.BD
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هم اکنون همین یک بار" > Stat
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="هم اکنون همین یک بار" > Stat
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="صبح ها قبل از صبحانه" > Fasting
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="صبح ها قبل از صبحانه" > Fasting
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="بعد از نهار" > Lunch
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="بعد از نهار" > Lunch
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="بعد از شام" > Dinner
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="بعد از شام" > Dinner
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="بعد صبحانه و بعد از شام" > BD
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="بعد صبحانه و بعد از شام" > BD
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="بعد از صبحانه بعد از نهار بعد از شام" > TDS
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="بعد از صبحانه بعد از نهار بعد از شام" > TDS
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هر چهار ساعت" > Q4H
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="هر چهار ساعت" > Q4H
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هر شش ساعت" > Q6H
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="هر شش ساعت" > Q6H
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="بعد از صبحانه و بعد از نهار" > F/L
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="بعد از صبحانه و بعد از نهار" > F/L
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="به هنگام نیاز یا به هنگام درد" > PRN
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="به هنگام نیاز یا به هنگام درد" > PRN
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="یک روز در میان" > qod
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="یک روز در میان" > qod
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="سه بار در هفته" >
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="سه بار در هفته" >
                                                       3tw
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هفتگی" >
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="هفتگی" >
                                                       Weekly
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="ماهانه" >
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="ماهانه" >
                                                       Monthly
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هر شش ماه" >
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="هر شش ماه" >
                                                       6m
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="45 روز یک بار" >
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="45 روز یک بار" >
                                                       45d
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هر دو ماه یک بار" >
+                                                      <input type="radio" name="common_drug['.$start.'][usage]" value="هر دو ماه یک بار" >
                                                       2m
                                                     </label>
                                     

@@ -204,7 +204,7 @@ class EhrDocumentTest extends TestCase
         $this->assertSame([] , array_diff_key($typed_fields , $fields) , 'The form does not have these fields');
         $this->assertSame([] , array_intersect_key($fields , array_flip($missing_field_names)) , 'The form still has these fields');
 
-        return $this->post($address , $typed_fields + $fields);
+        return $this->post($address , $this->asPhpReceives($typed_fields + $fields));
     }
 
     /**

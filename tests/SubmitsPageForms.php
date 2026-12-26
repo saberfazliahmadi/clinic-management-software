@@ -50,8 +50,19 @@ trait SubmitsPageForms
         return $this->from($this->app['url']->full())->call(
             strtoupper($form->getAttribute('method')) ,
             $button->getAttribute('formaction') ?: $form->getAttribute('action') ,
-            $fields + $body
+            $this->asPhpReceives($fields + $body)
         );
+    }
+
+    /**
+     * The fields as PHP passes them to the application: "a[b]" becomes an array, and a space or a dot in a name becomes "_".
+     * Without this, a test gets the names as they are in the form.
+     */
+    protected function asPhpReceives(array $fields): array
+    {
+        parse_str(http_build_query($fields) , $received);
+
+        return $received;
     }
 
     /**
@@ -79,7 +90,8 @@ trait SubmitsPageForms
         $document = new DOMDocument();
         // The parser does not know HTML 5 tags and reports them
         $previous = libxml_use_internal_errors(true);
-        $document->loadHTML($page->assertOk()->getContent());
+        // The layout with the charset is only in the first page of a process
+        $document->loadHTML('<?xml encoding="utf-8"?>'.$page->assertOk()->getContent());
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
 
