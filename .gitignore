@@ -3,6 +3,7 @@
 /public/storage
 /storage/*.key
 /vendor
+/bootstrap/cache/*.php
 .env
 .env.backup
 .phpunit.result.cache
@@ -13,3 +14,4 @@ npm-debug.log
 yarn-error.log
 /.idea
 /.vscode
+/.vs

@@ -30,4 +30,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'bale' => [
+        'bot_token' => env('BALE_BOT_TOKEN'),
+        'admin_chat_id' => env('BALE_ADMIN_CHAT_ID'),
+    ],
+
 ];

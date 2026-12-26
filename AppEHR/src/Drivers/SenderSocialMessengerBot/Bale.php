@@ -6,14 +6,14 @@ class Bale
     {
         echo 'The message send by Bale bot'.$message.$detail ;
 
-        //// https://iamamir.ir/%d8%b1%d8%a8%d8%a7%d8%aa-%d8%a8%d9%84%d9%87-%d8%a8%d8%a7-php?unapproved=95&moderation-hash=***REMOVED***#comment-95
+        //// https://iamamir.ir/%d8%b1%d8%a8%d8%a7%d8%aa-%d8%a8%d9%84%d9%87-%d8%a8%d8%a7-php
         //// https://github.com/Eleirbag89/TelegramBotPHP
         //include 'Telegram.php';
         //
-        //$bot_token = '***REMOVED***';
+        //$bot_token = config('services.bale.bot_token');
         //$telegram = new Telegram($bot_token);
         //
-        //$admin_chat_id = '***REMOVED***';
+        //$admin_chat_id = config('services.bale.admin_chat_id');
         //
         //$text       = $telegram->Text();
         //$username   = $telegram->Username();
