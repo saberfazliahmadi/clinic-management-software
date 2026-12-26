@@ -16,7 +16,7 @@ class HeaderController extends Controller
         $request_validated = $request->validated();
         try
         {
-            $show_all_appointments_on_this_date  = date('Y-m-d');
+            $show_all_appointments_on_this_date  = now()->toDateString();
             $admin_id_from_users_table           = findAdminIdFromUsersTable();
             $money_receive_header_console        = $this->prepareMoneyReceivedVariable($request_validated);
 
@@ -39,7 +39,7 @@ class HeaderController extends Controller
 
     public function provideHeaderDataAndShareItOnView()
     {
-        $show_all_appointments_on_this_date  = date('Y-m-d');
+        $show_all_appointments_on_this_date  = now()->toDateString();
         try
         {
             $admin_id_from_users_table  = findAdminIdFromUsersTable();
@@ -96,7 +96,7 @@ class HeaderController extends Controller
         $appointment->appointment_patient_related_id,
         $request_appointment_id,
         $show_all_appointments_on_this_date,
-        date('H:i:s'),
+        now()->toTimeString(),
         $appointment->appointment_service_type ?? '',
         $money_receive_header_console,
         $appointment->appointment_child_dr_related_name ?? '') ;

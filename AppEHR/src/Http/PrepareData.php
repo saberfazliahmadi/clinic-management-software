@@ -56,31 +56,28 @@ class PrepareData
     public function prepareCommonDrugVariable($request_all,$request_all_for_medications_picker)
     {
         $common_drug = NULL ;
-        if( Auth::user()->common_drug !== '' )
+        // Explode and make an array of Auth::user()->common_drug
+        $defined_common_drugs = explode("," , Auth::user()->common_drug ) ;
+        // Estimate how many drugs this variable has to use on for loop
+        $end                  = count($defined_common_drugs) ;
+        // Make a for loop to check all selected drugs by doctors which should be defined on settings of software page
+        for( $start='0' ; $start < $end ; $start++ )
         {
-            // Explode and make an array of Auth::user()->common_drug
-            $defined_common_drugs = explode("," , Auth::user()->common_drug ) ;
-            // Estimate how many drugs this variable has to use on for loop
-            $end                  = count($defined_common_drugs) ;
-            // Make a for loop to check all selected drugs by doctors which should be defined on settings of software page
-            for( $start='0' ; $start < $end ; $start++ )
+            // An accepted drug should be existed on defined drugs of ADMIN AND selected by user $request_all_for_medications_picker->$defined_common_drugs[$start]
+            if( strlen($defined_common_drugs[$start]) > 0 && strlen(isset($request_all_for_medications_picker[$defined_common_drugs[$start]])) > 0 )
             {
-                // An accepted drug should be existed on defined drugs of ADMIN AND selected by user $request_all_for_medications_picker->$defined_common_drugs[$start]
-                if( strlen($defined_common_drugs[$start]) > 0 && strlen(isset($request_all_for_medications_picker[$defined_common_drugs[$start]])) > 0 )
+                $common_drug     .= $defined_common_drugs[$start].' = '.$request_all_for_medications_picker[$defined_common_drugs[$start]] ;
+                if( $start < $end - 1 )
                 {
-                    $common_drug     .= $defined_common_drugs[$start].' = '.$request_all_for_medications_picker[$defined_common_drugs[$start]] ;
-                    if( $start < $end - 1 )
-                    {
-                        $common_drug .= ',' ;
-                    }
+                    $common_drug .= ',' ;
                 }
             }
+        }
 
-            // Get keyboard_medications_picker if exist and concatenate it with $common_drug
-            if( isset($request_all['keyboard_medications_picker']) )
-            {
-                $common_drug .= $request_all['keyboard_medications_picker'].',' ;
-            }
+        // Get keyboard_medications_picker if exist and concatenate it with $common_drug
+        if( isset($request_all['keyboard_medications_picker']) )
+        {
+            $common_drug .= $request_all['keyboard_medications_picker'].',' ;
         }
         return $common_drug ;
     }
@@ -88,21 +85,18 @@ class PrepareData
     public function prepareCommonDietVariable($request_all)
     {
         $common_diet = NULL ;
-        if( Auth::user()->common_diet !== "" )
+        if(isset($request_all['common_diet']) && is_array($request_all['common_diet']))
         {
-            if(isset($request_all['common_diet']) && is_array($request_all['common_diet']))
+            foreach ($request_all['common_diet'] as $item)
             {
-                foreach ($request_all['common_diet'] as $item)
-                {
-                    $common_diet .= $item.',' ;
-                }
+                $common_diet .= $item.',' ;
             }
+        }
 
-            // Get keyboard_common_diet if exist and concatenate it with $common_diet
-            if( isset($request_all['keyboard_common_diet']) )
-            {
-                $common_diet .= $request_all['keyboard_common_diet'].',' ;
-            }
+        // Get keyboard_common_diet if exist and concatenate it with $common_diet
+        if( isset($request_all['keyboard_common_diet']) )
+        {
+            $common_diet .= $request_all['keyboard_common_diet'].',' ;
         }
         return $common_diet ;
     }
@@ -110,21 +104,18 @@ class PrepareData
     public function prepareCommonReturnDateVariable($request_all)
     {
         $common_return_date = NULL ;
-        if( Auth::user()->common_return_date !== "" )
+        if(isset($request_all['common_return_date']) && is_array($request_all['common_return_date']))
         {
-            if(isset($request_all['common_return_date']) && is_array($request_all['common_return_date']))
+            foreach ($request_all['common_return_date'] as $item)
             {
-                foreach ($request_all['common_return_date'] as $item)
-                {
-                    $common_return_date .= $item.',' ;
-                }
+                $common_return_date .= $item.',' ;
             }
+        }
 
-            // Get keyboard_common_return_date if exist and concatenate it with $common_return_date
-            if( isset($request_all['keyboard_common_return_date']) )
-            {
-                $common_return_date .= $request_all['keyboard_common_return_date'].',' ;
-            }
+        // Get keyboard_common_return_date if exist and concatenate it with $common_return_date
+        if( isset($request_all['keyboard_common_return_date']) )
+        {
+            $common_return_date .= $request_all['keyboard_common_return_date'].',' ;
         }
         return $common_return_date ;
     }

@@ -50,7 +50,7 @@ class RegisterController extends Controller
     protected function validator(array $data)
     {
         return Validator::make($data, [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', 'unique:users,name'],
             'dob' => ['required'],
             'gender' => ['required'],
             'phone' => ['required', 'string', 'max:15', 'min:8'],

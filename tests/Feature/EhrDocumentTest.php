@@ -121,6 +121,21 @@ class EhrDocumentTest extends TestCase
         ];
     }
 
+    public function test_typed_text_is_saved_when_the_clinic_has_no_predefined_lists()
+    {
+        $this->clinic_owner->update([ 'common_drug' => '' , 'common_diet' => '' , 'common_return_date' => '' ]);
+
+        $response = $this->saveForm([
+            'keyboard_medications_picker' => 'Rebif 44' ,
+            'keyboard_common_diet'        => 'No salt' ,
+            'keyboard_common_return_date' => 'Two weeks' ,
+        ]);
+
+        $document = PatientsEHRDocument::firstOrFail();
+        $this->assertSame([ 'Rebif 44,' , 'No salt,' , 'Two weeks,' ] , [ $document->EHR_document_prescribed_common_drug , $document->EHR_document_prescribed_common_diet , $document->EHR_document_prescribed_next_appointment ]);
+        $this->get($response->headers->get('Location'))->assertOk()->assertSee('Rebif 44')->assertSee('No salt')->assertSee('Two weeks');
+    }
+
     public function test_only_the_sent_parts_of_the_history_are_changed()
     {
         $encrypted_patient_id = encryptDecrypt('encrypt' , $this->patient->patient_id);

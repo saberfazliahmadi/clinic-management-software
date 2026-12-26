@@ -178,15 +178,14 @@ class PatientsAppointmentController extends Controller
 
     public function prepareHTMLContentOfAppointmentTimeTable($date)
     {
-        $html_content = '';
-        $start_of_day = strtotime('00:00');
-        $end_end_day  = strtotime('24:00');
+        $html_content   = '';
+        $seconds_of_day = 24 * 60 * 60 ;
 
-        // Chunk a day to small pieces of minutes
-        for ( $index_counter = $start_of_day ; $index_counter <= $end_end_day ; $index_counter = $index_counter + Auth::user()->gap_time_between_appointments * 60 )
+        // Chunk a day to small pieces of minutes, from 00:00 to the last time before 24:00 (which would be 00:00 again)
+        for ( $index_counter = 0 ; $index_counter < $seconds_of_day ; $index_counter = $index_counter + Auth::user()->gap_time_between_appointments * 60 )
         {
-            // date() method change X minutes to HH:MM format
-            $time_of_appointment                                              = date('H:i', $index_counter) ;
+            // gmdate() method change X seconds of the day to HH:MM format, in the same way for every time zone
+            $time_of_appointment                                              = gmdate('H:i', (int) $index_counter) ;
             $appointments_of_patients_on_this_time_and_date                   = patients_appointment::resultAppointmentsOfPatientsOnThisTimeAndDate($date, $time_of_appointment) ;
             $number_of_appointments_on_this_time_and_date                     = $appointments_of_patients_on_this_time_and_date->count() ;
             $title_of_appointment_div                                         = $this->prepareTitleOfAppointmentDiv($appointments_of_patients_on_this_time_and_date) ;

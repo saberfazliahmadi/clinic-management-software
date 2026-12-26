@@ -72,12 +72,12 @@
                             <div class="col-md-12 col-sm-12 col-xs-12" style="font-size: 22px;text-align: left;" >
                                 <div class="col-md-6 col-sm-6 col-xs-12 form-radio col-sm">
                                     <div class="col-md-12 col-sm-12 col-xs-12" style="font-size: 22px;text-align: left;" >
-                                        <input type="radio" autofocus class="form-control @error('gender') is-invalid @enderror" name="gender" value="Male" checked> Female
+                                        <input type="radio" autofocus class="form-control @error('gender') is-invalid @enderror" name="gender" value="Male" {{ old('gender') === 'Female' ? '' : 'checked' }}> Male
                                     </div>
                                 </div>
                                 <div class="col-md-6 col-sm-6 col-xs-12 form-radio col-sm">
                                     <div class="col-md-12 col-sm-12 col-xs-12" style="font-size: 22px;text-align: left;" >
-                                        <input type="radio" autofocus class="form-control @error('gender') is-invalid @enderror" name="gender" value="Female"> Male
+                                        <input type="radio" autofocus class="form-control @error('gender') is-invalid @enderror" name="gender" value="Female" {{ old('gender') === 'Female' ? 'checked' : '' }}> Female
                                     </div>
                                 </div>
                                 @error('gender')

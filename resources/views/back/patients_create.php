@@ -123,7 +123,7 @@ echo '
             </label>
             
             <div class="col-md-6 col-sm-6 col-xs-12" >
-                <input type="text" name="patient_birth_day" value="' . e(old('patient_birth_day')) . '" class="form-control col-md-7 col-xs-12 has-feedback-right" id="" data-MdDateTimePicker="true"  autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" />
+                <input type="text" name="patient_birth_day" value="' . e(old('patient_birth_day')) . '" class="form-control col-md-7 col-xs-12 has-feedback-right" id="dateBirth" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#dateBirth" data-enabletimepicker="false" data-placement="bottom" data-isgregorian="true" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" />
                 <span class="glyphicon glyphicon-calendar form-control-feedback right" aria-hidden="true"></span>
             </div>
           </div>
@@ -488,7 +488,7 @@ echo '
                 </label>
                 
                 <div class="col-md-6 col-sm-6 col-xs-12" >
-                    <input type="text" name="patient_birth_day" value="' .e($result_edit_patient_form->patient_birth_day). '" class="form-control col-md-7 col-xs-12 has-feedback-right" id="" data-MdDateTimePicker="true"  autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" />
+                    <input type="text" name="patient_birth_day" value="' .e($result_edit_patient_form->patient_birth_day). '" class="form-control col-md-7 col-xs-12 has-feedback-right" id="dateBirth" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#dateBirth" data-enabletimepicker="false" data-placement="bottom" data-isgregorian="true" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" />
                     <span class="glyphicon glyphicon-calendar form-control-feedback right" aria-hidden="true"></span>
                 </div>
               </div>

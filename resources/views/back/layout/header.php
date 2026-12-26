@@ -334,7 +334,7 @@ label
 
                                     echo '
                                     <span style="font-weight:bolder;" >
-                                        '.date('Y-m-d').' ' . e($cms_menu_title_data_from_middleware[16]) . '
+                                        '.now()->toDateString().' ' . e($cms_menu_title_data_from_middleware[16]) . '
                                     </span>' ;
 
                                     if( $count_of_appointment_in_header_for_patients_on_waiting_situation !== 0 )
@@ -397,7 +397,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
         <h2 style="color:#73879C;font-size:13px;line-height: inherit;" >
             Today Date:
             <br>
-            '.date('Y-m-d').'
+            '.now()->toDateString().'
         </h2>
         <br>
     </div>';
@@ -679,7 +679,7 @@ else
     <center>
         <div class="col-md-12 col-sm-12 col-xs-12" style="text-align:center;margin-bottom:60px!important;" align="center">
             <h1 style="text-align:center;font-size:25pt;margin-top:40px;color:gray;" align="center">
-                There is not any appointment for today '.date('Y-m-d').'
+                There is not any appointment for today '.now()->toDateString().'
                 <br>
             </h1>
         </div>
