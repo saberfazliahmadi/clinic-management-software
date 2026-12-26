@@ -5,7 +5,9 @@ use App\Models\patients_general_info;
 use App\Models\patients_photo;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -32,7 +34,8 @@ class EhrPhotoTest extends TestCase
         parent::setUp();
 
         chdir(public_path());
-        Storage::fake('ehr_photos');
+        // With the settings of the real disk, because they decide whether a failure throws an exception
+        Storage::fake('ehr_photos' , config('filesystems.disks.ehr_photos'));
         // Shows whether an upload writes into the public folder, without touching the real one
         $this->folder = sys_get_temp_dir().DIRECTORY_SEPARATOR.uniqid('ehr-photo-' , true);
         File::makeDirectory($this->folder.'/public' , 0755 , true);
@@ -125,16 +128,50 @@ class EhrPhotoTest extends TestCase
         $this->assertSame([] , Storage::disk('ehr_photos')->allFiles());
     }
 
-    public function test_a_photo_that_can_not_be_stored_is_reported_and_leaves_no_entry()
+    /**
+     * @dataProvider failures
+     */
+    public function test_a_photo_that_can_not_be_stored_is_reported_and_leaves_no_entry(string $failure)
     {
-        // A file is in the place of the folder of the clinic
-        Storage::disk('ehr_photos')->put((string) $this->clinic_owner->id , '');
+        $disk = Storage::disk('ehr_photos');
+        $file = $this->fileOf(self::PNG , 'x-ray.png');
+        if( $failure === 'folder' )
+        {
+            // A file is in the place of the folder of the clinic
+            $disk->put((string) $this->clinic_owner->id , '');
+        }
+        else
+        {
+            // A folder is in the place of the file
+            $disk->makeDirectory($this->clinic_owner->id.'/'.$this->patient->patient_id.'/para/same-name.png');
+            $file = new class($file->getPathname() , 'x-ray.png' , null , null , true) extends UploadedFile
+            {
+                public function hashName($path = null)
+                {
+                    return 'same-name.png';
+                }
+            };
+        }
+        $logged_errors = 0;
+        Event::listen(MessageLogged::class , function (MessageLogged $log) use (&$logged_errors)
+        {
+            $logged_errors += $log->level === 'error' ? 1 : 0;
+        });
 
-        $this->saveEhrWith($this->fileOf(self::PNG , 'x-ray.png'));
+        $this->saveEhrWith($file);
 
         $this->assertStringContainsString('Photo of patient DID NOT save' , session('success_message'));
         $this->assertDatabaseCount('patients_photos' , 0);
         $this->assertDatabaseCount('patients_e_h_r_documents' , 1);
+        $this->assertSame(1 , $logged_errors);
+    }
+
+    public static function failures(): array
+    {
+        return [
+            'the folder can not be made'  => [ 'folder' ] ,
+            'the file can not be written' => [ 'file' ] ,
+        ];
     }
 
     /**

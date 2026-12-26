@@ -21,13 +21,7 @@ class Mailtrap
     {
         Mail::to('example@example.com')->send(new EHRDetialsSent($detail , $message));
 
-        if (Mail::failures())
-        {
-            LogTypes::runNormalLog('The Mailtrap Email was not sent') ;
-        }
-        else
-        {
-            LogTypes::runNormalLog('The Mailtrap Email was Successfully sent') ;
-        }
+        // An email that can not be sent throws an exception
+        LogTypes::runNormalLog('The Mailtrap Email was Successfully sent') ;
     }
 }

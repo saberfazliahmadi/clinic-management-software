@@ -39,6 +39,8 @@ return [
         'ehr_photos' => [
             'driver' => 'local',
             'root' => storage_path('app/private/ehr_photos'),
+            // A photo that can not be written has to be reported. Without this line the disk only returns false
+            'throw' => true,
         ],
 
         'public' => [
