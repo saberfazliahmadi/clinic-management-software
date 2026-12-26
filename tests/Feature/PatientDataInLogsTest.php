@@ -114,7 +114,7 @@ class PatientDataInLogsTest extends TestCase
 
     public function test_an_exception_nobody_catches_is_logged_without_its_message()
     {
-        $exception = new QueryException('select * from patients where mobile = ?' , [ self::MOBILE_NUMBER ] , new PDOException('Duplicate entry '.self::LAST_NAME));
+        $exception = new QueryException('sqlite' , 'select * from patients where mobile = ?' , [ self::MOBILE_NUMBER ] , new PDOException('Duplicate entry '.self::LAST_NAME));
 
         $this->app->make(ExceptionHandler::class)->report($exception);
 

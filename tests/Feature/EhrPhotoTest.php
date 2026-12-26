@@ -39,7 +39,7 @@ class EhrPhotoTest extends TestCase
         // Shows whether an upload writes into the public folder, without touching the real one
         $this->folder = sys_get_temp_dir().DIRECTORY_SEPARATOR.uniqid('ehr-photo-' , true);
         File::makeDirectory($this->folder.'/public' , 0755 , true);
-        $this->app->instance('path.public' , $this->folder.'/public');
+        $this->app->usePublicPath($this->folder.'/public');
 
         $this->clinic_owner = $this->createClinicOwner();
         $this->patient      = $this->createPatientOf($this->clinic_owner);
