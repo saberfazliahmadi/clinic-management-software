@@ -71,7 +71,7 @@ class financial_transaction extends Model
         ] ) ;
     }
 
-    public static function resultFetchReceiveOrPayTransactionsFromDateToDate($financial_transaction_type = '+' , $sign_trick_1 , $financial_transaction_child_dr_related_name_text_trick , $sign_trick_2 , $financial_transaction_title_text_trick , $financial_report_from_date , $financial_report_to_date )
+    public static function resultFetchReceiveOrPayTransactionsFromDateToDate($financial_transaction_type , $sign_trick_1 , $financial_transaction_child_dr_related_name_text_trick , $sign_trick_2 , $financial_transaction_title_text_trick , $financial_report_from_date , $financial_report_to_date )
     {
         return self::
         where( [ 'financial_dr_related_id'    => findAdminIdFromUsersTable() ,

@@ -7,8 +7,10 @@ if (!function_exists('encryptDecrypt'))
     {
         $output         = false;
         $encrypt_method = "AES-256-CBC";
-        $secret_key     = findAdminIdFromUsersTable();
-        $secret_iv      = findAdminIdFromUsersTable();
+        // A guest has no clinic id
+        $secret_key     = (string) findAdminIdFromUsersTable();
+        $secret_iv      = $secret_key;
+        $string         = (string) $string;
         // hash
         $key            = hash('sha256', $secret_key);
         // iv - encrypt method AES-256-CBC expects 16 bytes - else you will get a warning
@@ -33,7 +35,7 @@ if (!function_exists('findAdminIdFromUsersTable'))
         if(Auth::user() !== null)
         {
             // If the user has a parent_id so user_level = 'global.user_level' OR user_level = 'global.admin_level' ,So we return Auth::user()->parent_id
-            if (strlen(Auth::user()->parent_id) > 0)
+            if (strlen((string) Auth::user()->parent_id) > 0)
             {
                 return Auth::user()->parent_id;
             }

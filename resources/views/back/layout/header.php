@@ -403,7 +403,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
     </div>';
 
     // Create a variable to use on counting number of all appointments.
-    $count_trick = '' ;
+    $count_trick = 0 ;
 
     // START of foreach.
     foreach ($result_middleware_provide_header_appointments_data_on_today as $key_appointment)
@@ -466,7 +466,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                         '.e($key_appointment->appointment_time).'
                         <br>
                         <span title="'.e($key_appointment->appointment_service_type).'" style="font-size:12px;">' ;
-                            if(mb_strlen($key_appointment->appointment_service_type) > 30)
+                            if(mb_strlen((string) $key_appointment->appointment_service_type) > 30)
                             { echo e(mb_substr($key_appointment->appointment_service_type, 0, 30)).'...' ; }
                             else
                             { echo e($key_appointment->appointment_service_type) ; }
@@ -567,7 +567,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
             <div class="col-md-2" style="padding-right:0px;padding-left:0px;margin-right:0px;margin-left:0px;margin-top:10px;" >';
 
                 $trick_of_variable_appointment_child_dr_related_name = '' ;
-                if( strlen($key_appointment->appointment_child_dr_related_name) > 0 )
+                if( strlen((string) $key_appointment->appointment_child_dr_related_name) > 0 )
                 { $trick_of_variable_appointment_child_dr_related_name = $key_appointment->appointment_child_dr_related_name ; }
 
                 if( Auth::user()->user_level >= config('global.admin_level'))
@@ -584,7 +584,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                 echo '
                 <div style="'.$opacity_appointment_trick.';margin-top:12px;" >';
                     // If the patient has mobile number and active ROBOT then make link of send message by BOT.
-                    if( strlen($key_appointment->patient_mobile_number) > 0  && strlen($key_appointment->patient_from_external_platform_id) > 0)
+                    if( strlen($key_appointment->patient_mobile_number) > 0  && strlen((string) $key_appointment->patient_from_external_platform_id) > 0)
                     {
                         echo '
                         <a href="" class="uiuxtrick" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" >

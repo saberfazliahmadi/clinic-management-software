@@ -128,7 +128,7 @@ echo '
                 // START OF IF DR TELEGRAM ACTIVATED.
                 if (isset($key->telegram) && $key->telegram === 'true')
                 {
-                    if (strlen($key->patient_from_external_platform_id) > 0)
+                    if (strlen((string) $key->patient_from_external_platform_id) > 0)
                     {
                         echo '
                         <div style="float:left;font-size:13px;margin-left:10px;" class="col-md-12 col-sm-12 col-xs-12" >

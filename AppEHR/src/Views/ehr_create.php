@@ -173,7 +173,7 @@ echo '
                             {
                                 echo '
                                 <center>
-                                    <a href="setting.php" class="btn btn-default" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #CCC;" >
+                                    <a href="'.e(route('users.edit')).'" class="btn btn-default" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #CCC;" >
                                         <i class="fa fa-plus text-center col-md-12 col-sm-12 col-xs-12" style="font-size:46px;padding:19px;" ></i>
                                         <div class="col-md-12 col-sm-12 col-xs-12" style="padding-top:17px;padding-bottom:17px;" >
                                             Add predefined '.e($cms_menu_title[5]).'
@@ -188,7 +188,7 @@ echo '
                             </div>';
 
                             $trick_of_patient_more_description = '' ;
-                            if( strlen($result_of_patients_general_infos->patient_more_description) > 0 )
+                            if( strlen((string) $result_of_patients_general_infos->patient_more_description) > 0 )
                             {
                                 $trick_of_patient_more_description = $result_of_patients_general_infos->patient_more_description ;
                             }
@@ -401,7 +401,7 @@ echo '
                                 {
                                     echo '
                                     <center>
-                                        <a href="setting.php" class="btn btn-default" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #e3e3e3;" >
+                                        <a href="'.e(route('users.edit')).'" class="btn btn-default" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #e3e3e3;" >
                                             <i class="fa fa-medkit text-center col-md-12 col-sm-12 col-xs-12" style="font-size:46px;padding: 19px;" ></i>
                                             <div class="col-md-12 col-sm-12 col-xs-12" style="padding-top:17px;padding-bottom:17px;" >
                                               + Add predefined '.e($cms_menu_title[4]).' to patients 
@@ -466,7 +466,7 @@ echo '
                             {
                                 echo '
                                 <center>
-                                    <a href="setting.php" class="btn btn-default" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #e3e3e3;" >                      
+                                    <a href="'.e(route('users.edit')).'" class="btn btn-default" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #e3e3e3;" >                      
                                          <i class="fa fa-plus text-center col-md-12 col-sm-12 col-xs-12" style="font-size:46px;padding: 19px;" ></i>
                                          <div class="col-md-12 col-sm-12 col-md-12 col-sm-12 col-xs-12" style="padding-top:17px;padding-bottom:17px;" >
                                              + Add predefined '.e($cms_menu_title[3]).' to prescribe to patients 
@@ -538,7 +538,7 @@ echo '
                                 {
                                     echo '
                                     <center>
-                                        <a href="setting.php" class="btn btn-default text-center" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #e3e3e3;" >
+                                        <a href="'.e(route('users.edit')).'" class="btn btn-default text-center" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #e3e3e3;" >
                                              <i class="fa fa-clock-o text-center col-md-12" style="font-size:46px;padding: 19px;" ></i>
                                              <div class="col-md-12 col-sm-12 col-xs-12" style="padding-top:17px;padding-bottom:17px;" >
                                                  + Add '.e($cms_menu_title[2]).' time intervals Predefined to determine the next visit of patient
@@ -633,7 +633,7 @@ echo '
                                         foreach ( $result_of_patients_photo as $key_patient_photo )
                                         {
                                             // show file title in all situations
-                                            if( strlen($key_patient_photo->patients_photos_file_description) > 0 )
+                                            if( strlen((string) $key_patient_photo->patients_photos_file_description) > 0 )
                                             {
                                                 $patients_photos_file_description = $key_patient_photo->patients_photos_file_description ;
                                             }
@@ -719,8 +719,8 @@ echo '
                                                         // Make a trick to prevent from POST method error (post method should'nt have Space in him content)
                                                         // $EHR_document_prescribed_common_diet         = $key_ehr->EHR_document_prescribed_common_diet ;
                                                         // $EHR_document_prescribed_common_drug         = $key_ehr->EHR_document_prescribed_common_drug ;
-                                                        $EHR_document_prescribed_next_appointment       = str_replace("_", " ", $key_ehr->EHR_document_prescribed_next_appointment );
-                                                        $EHR_document_related_clinic_doctor_name_trick  = str_replace("_", " ", $key_ehr->EHR_document_related_clinic_doctor_name );
+                                                        $EHR_document_prescribed_next_appointment       = str_replace("_", " ", (string) $key_ehr->EHR_document_prescribed_next_appointment );
+                                                        $EHR_document_related_clinic_doctor_name_trick  = str_replace("_", " ", (string) $key_ehr->EHR_document_related_clinic_doctor_name );
 
                                                         echo '
                                                         <!-- Button trigger modal -->
@@ -915,14 +915,14 @@ if( isset($EHR_document_related_clinic_doctor_name) )
     echo '<div style="float:right;font-size:16px;margin-right:10px;" >Doctor: '.e($EHR_document_related_clinic_doctor_name).' | </div>' ;
 }
 
-if( strlen($result_of_patients_general_infos->patient_birth_day) > 0 )
+if( strlen((string) $result_of_patients_general_infos->patient_birth_day) > 0 )
 {
     echo '<div style="float:right;font-size:16px;margin-right:10px;" >Birthday: '.e($result_of_patients_general_infos->patient_birth_day).' | </div>' ;
 }
 
 if( Auth::user()->telegram === 'true' )
 {
-    if( strlen($result_of_patients_general_infos->patient_from_external_platform_id) > 0  )
+    if( strlen((string) $result_of_patients_general_infos->patient_from_external_platform_id) > 0  )
     {
         echo '<div style="float:right;font-size:16px;margin-right:10px;" ><span class="glyphicon glyphicon-ok" aria-hidden="true" ></span> Connected to Bot | </div>' ;
     }

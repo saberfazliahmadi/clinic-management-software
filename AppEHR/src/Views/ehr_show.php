@@ -63,17 +63,17 @@ require_once '../resources/views/back/layout/header.php' ;
 
 $cms_menu_title = explode("," , Auth::user()->cms_menu_title)  ;
 $telegram_text_content = '' ;
-if( strlen($EHR_document_prescribed_common_drug) > 0 )
+if( strlen((string) $EHR_document_prescribed_common_drug) > 0 )
 {
     $telegram_text_content .= $cms_menu_title[4].":\n".str_replace( "," , "\n" , $EHR_document_prescribed_common_drug ) ;
 }
 
-if( strlen($EHR_document_prescribed_common_diet) > 0 )
+if( strlen((string) $EHR_document_prescribed_common_diet) > 0 )
 {
     $telegram_text_content .= "\n".$cms_menu_title[3].":\n".str_replace( "," , "\n" , $EHR_document_prescribed_common_diet ) ;
 }
 
-if( strlen($EHR_document_prescribed_next_appointment) > 0 )
+if( strlen((string) $EHR_document_prescribed_next_appointment) > 0 )
 {
     $common_return_date_text = str_replace( "," , "\n" , $EHR_document_prescribed_next_appointment ) 			 ;
     $telegram_text_content  .= "\n".$cms_menu_title[2].":\n".$common_return_date_text ;

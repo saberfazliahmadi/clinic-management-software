@@ -112,7 +112,7 @@ class PlainMessagesTest extends TestCase
 
         $errors = $this->from('/home')->put('/users/update' , $fields)->assertRedirect('/home')->getSession()->get('errors')->getBag('default');
 
-        $this->assertSame("The services and prices were not saved.\nWrite every service like \"Visit: 5000\": a name with English letters, a colon and the price.\nThe price must be a whole number, without a currency, a sign or a decimal point.\nPlease correct:\nVisit" , $errors->first('financial_management'));
+        $this->assertSame("The services and prices were not saved.\nWrite every service like \"Visit: 5000\": a name with letters, a colon and the price.\nThe price must be a whole number, without a currency, a sign or a decimal point.\nPlease correct:\nVisit" , $errors->first('financial_management'));
     }
 
     public function test_a_banned_user_gets_a_plain_message_on_the_login_page()

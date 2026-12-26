@@ -124,7 +124,7 @@ echo '
                     <!-- END of login fancy console panel submit_send_sms_notification_turn_to_all_patient -->';
 
                     // Create a variable to use on counting number of all appointments.
-                    $count_trick = '' ;
+                    $count_trick = 0 ;
 
                     // START of foreach.
                     foreach ($result_show_form_of_appointments_on_specific_date as $key)
@@ -195,7 +195,7 @@ echo '
                                         '.e($key->appointment_time).'
                                         <br>
                                         <span title="'.e($key->appointment_service_type).'" style="font-size:12px;">' ;
-                                            if(mb_strlen($key->appointment_service_type) > 30 )
+                                            if(mb_strlen((string) $key->appointment_service_type) > 30 )
                                             {
                                                 echo e(mb_substr($key->appointment_service_type, 0, 30)).'...' ;
                                             }
@@ -218,7 +218,7 @@ echo '
 
                                         if( Auth::user()->telegram === 'true')
                                         {
-                                            if (strlen($key->patient_from_external_platform_id) > 0)
+                                            if (strlen((string) $key->patient_from_external_platform_id) > 0)
                                             {
                                                 echo '
                                                 <div style="float:left;font-size:13px;" class="col-md-12 col-sm-12 col-xs-12" >
@@ -263,7 +263,7 @@ echo '
                         <div class="col-md-2" style="padding-right:0px;padding-left:0px;margin-right:0px;margin-left:0px;margin-top:10px;" >';
 
                         $trick_of_variable_appointment_child_dr_related_name = '' ;
-                        if( strlen($key->appointment_child_dr_related_name) > 0 )
+                        if( strlen((string) $key->appointment_child_dr_related_name) > 0 )
                         { $trick_of_variable_appointment_child_dr_related_name = $key->appointment_child_dr_related_name ; }
 
                         if( Auth::user()->user_level >= config('global.admin_level'))
@@ -279,7 +279,7 @@ echo '
                             echo '
                             <div class="col-md-12" style="'.$opacity_appointment_trick.';" > ';
                                 // If the patient has mobile number and active ROBOT then make link of send message by BOT.
-                                if( strlen($key->patient_mobile_number) > 0  && strlen($key->patient_from_external_platform_id) > 0)
+                                if( strlen($key->patient_mobile_number) > 0  && strlen((string) $key->patient_from_external_platform_id) > 0)
                                 {
                                     echo '
                                     <a href="" class="uiuxtrick" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" >

@@ -265,7 +265,7 @@ echo '
                                         <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
                                             '.e($key_10_transaction->financial_transaction_id).'
                                             <br>' ;
-                                            if(strlen($key_10_transaction->financial_appointment_related_id) > 0)
+                                            if(strlen((string) $key_10_transaction->financial_appointment_related_id) > 0)
                                             {
                                               echo '<a href="'.e($key_10_transaction->financial_appointment_related_id).'" style="font-weight:bolder;font-size:22px;" ><span class="glyphicon glyphicon-file" aria-hidden="true"></span></a>' ;
                                             }

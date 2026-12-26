@@ -30,7 +30,7 @@ class FinancialTransactionFactory extends Factory
             'financial_transaction_time'                  => $this->faker->time('H:i'),
             'financial_transaction_title'                 => $this->faker->text(),
             'financial_transaction_amount'                => $this->faker->numerify('#####'),
-            'financial_transaction_child_dr_related_name' => $this->faker->name,
+            'financial_transaction_child_dr_related_name' => $this->faker->name(),
         ];
     }
 }

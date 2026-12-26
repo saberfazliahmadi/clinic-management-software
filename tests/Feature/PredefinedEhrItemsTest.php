@@ -143,6 +143,25 @@ class PredefinedEhrItemsTest extends TestCase
         ];
     }
 
+    public function test_the_four_empty_lists_link_to_the_settings_of_the_user()
+    {
+        $this->defineInEveryList('');
+
+        $dom   = $this->parsePage($this->formPage());
+        $links = [];
+        foreach ( [ 'patient_medical_records' , 'medications_picker' , 'rejim' , 'common_return_date' ] as $tab )
+        {
+            foreach ( $dom->query('//*[@id="'.$tab.'"]//a[contains(. , "predefined") or contains(. , "Predefined")]') as $link )
+            {
+                $links[] = [ $tab , $link->getAttribute('href') ];
+            }
+        }
+
+        $settings = route('users.edit');
+        $this->assertSame([ [ 'patient_medical_records' , $settings ] , [ 'medications_picker' , $settings ] , [ 'rejim' , $settings ] , [ 'common_return_date' , $settings ] ] , $links);
+        $this->get($settings)->assertOk()->assertSee('name="common_drug"' , false);
+    }
+
     public function test_a_drug_that_was_removed_from_the_settings_in_the_meantime_is_saved()
     {
         $this->defineInEveryList('Rebif,Vitamin D');

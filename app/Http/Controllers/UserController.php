@@ -156,10 +156,10 @@ class UserController extends Controller
         return serialize($options_for_user) ;
     }
 
-    // Remove some extra words from financial items
+    // Remove some extra signs from financial items, but keep the hyphen of names such as "X-Ray"
     public function removeExtraWordsFromFinancialManagementVariable($request_financial_management)
     {
-        return str_replace([".","/","|","+","-"], "", $request_financial_management );
+        return str_replace([".","/","|","+"], "", $request_financial_management );
     }
 
     public function prepareCmsMenuTitle($request_validated)

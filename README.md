@@ -212,7 +212,7 @@ Password reset by email also needs the `MAIL_*` settings. Leave `MAIL_SCHEME=nul
 php vendor/bin/phpunit
 ```
 
-The suite has 366 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times, time zones, EHR records and photos, and logging.
+The suite has 381 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times, time zones, EHR records and photos, and logging.
 
 ## Known Limitations
 

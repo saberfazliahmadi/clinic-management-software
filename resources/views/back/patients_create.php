@@ -366,7 +366,7 @@ echo '
                                     echo '
                                     <span>
                                         <br>';
-                                        if(strlen($key_2->appointment_child_dr_related_name) > 0)
+                                        if(strlen((string) $key_2->appointment_child_dr_related_name) > 0)
                                         {
                                             echo '<span title="Related Doctors Name">'.e($key_2->appointment_child_dr_related_name).'</span>' ;
                                         }

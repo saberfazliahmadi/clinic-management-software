@@ -21,7 +21,7 @@ class CheckValidityOfFinancialManagement implements Rule
     public function message()
     {
         return "The services and prices were not saved.\n"
-        ."Write every service like \"Visit: 5000\": a name with English letters, a colon and the price.\n"
+        ."Write every service like \"Visit: 5000\": a name with letters, a colon and the price.\n"
         ."The price must be a whole number, without a currency, a sign or a decimal point.\n"
         ."Please correct:\n"
         .implode("\n", array_map('trim', $this->wrong_services)) ;
@@ -32,9 +32,10 @@ class CheckValidityOfFinancialManagement implements Rule
         // The pages read the price after the first colon
         [$name, $price] = explode(':', $service, 2) + [1 => ''] ;
 
+        // The name needs a letter of any language, so that a price before its name is not accepted.
         // The price has to pass the "integer|min:0" rule of the payments, which uses the same filter.
-        // That filter accepts a sign, but the signs are removed when the settings are saved
-        return preg_match('/[A-Za-z]/', $name)
+        // That filter also accepts "+5000" and "-0", but a price has no sign
+        return preg_match('/\pL/u', $name)
             && filter_var($price, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) !== false
             && ! preg_match('/[+-]/', $price) ;
     }

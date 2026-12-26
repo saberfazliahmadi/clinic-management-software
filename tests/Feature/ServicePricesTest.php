@@ -70,6 +70,14 @@ class ServicePricesTest extends TestCase
             'price before the name'        => [ '5000: Visit' ] ,
             // The price starts after the first colon
             'colon in the name'            => [ 'Visit at 10:30: 5000' ] ,
+            'no name'                      => [ ': 5000' ] ,
+            'only signs as the name'       => [ '- -: 5000' ] ,
+            'only digits as the name'      => [ '123: 5000' ] ,
+            'negative, hyphen in the name' => [ 'X-Ray: -5000' ] ,
+            'minus zero'                   => [ 'X-Ray: -0' ] ,
+            'Persian name, no price'       => [ 'ویزیت:' ] ,
+            'Persian name and currency'    => [ 'ویزیت: 5000 تومان' ] ,
+            'Persian comma between two'    => [ 'ویزیت: 5000، لیزر: 40000' ] ,
         ];
     }
 
@@ -105,7 +113,27 @@ class ServicePricesTest extends TestCase
             'spaces around'          => [ 'Visit : 5000' , 5000 ] ,
             'free'                   => [ 'Visit Type 2: 0' , 0 ] ,
             'large'                  => [ 'Packages Treatment: 18000000' , 18000000 ] ,
+            'Persian name'           => [ 'ویزیت: 5000' , 5000 ] ,
+            'Persian half-space'     => [ 'عکس‌برداری از دندان 2: 70000' , 70000 ] ,
+            'accented letters'       => [ 'Échographie: 300' , 300 ] ,
+            'hyphen in the name'     => [ 'X-Ray: 7000' , 7000 ] ,
+            'hyphen, Persian name'   => [ 'سی-تی اسکن: 900' , 900 ] ,
         ];
+    }
+
+    public function test_the_settings_keep_the_hyphens_and_the_persian_text_of_the_clinic()
+    {
+        $staff    = $this->createStaffOf($this->clinic_owner , config('global.admin_level'));
+        $services = 'X-Ray: 7000,ویزیت: 5000';
+        $settings = [ 'common_drug' => 'Co-Trimoxazole,قرص-ب' , 'clinic_doctors_name' => 'Dr Al-Sayed' , 'college_branch' => 'Follow-up' ];
+
+        $this->save('/users/update' , $services , $settings)->assertSessionHasNoErrors();
+        $this->save('/users/update_group' , $services , $settings + [ 'name_of_user' => $staff->name , 'id_of_user' => encryptDecrypt('encrypt' , $staff->id) , 'status_of_user' => 'activated' , 'level_of_user' => '2' ])->assertSessionHasNoErrors();
+
+        foreach ( [ $this->clinic_owner , $staff ] as $user )
+        {
+            $this->assertEquals([ 'financial_management' => $services ] + $settings , $user->fresh()->only([ 'financial_management' , 'common_drug' , 'clinic_doctors_name' , 'college_branch' ]));
+        }
     }
 
     public function test_the_services_of_a_new_clinic_can_be_saved_without_a_change()
