@@ -24,7 +24,7 @@ echo '
     <div style="width: 100%;height: 80px;padding: 10px 0;" >
 	  <center>
 		 <h3 style="text-align:center;">
-			 '.$title_of_page.'
+			 '.e($title_of_page).'
 			 <br>
 		 </h3>
 	  </center>
@@ -55,7 +55,7 @@ echo '
                                 <div class="col-md-6 col-sm-6 col-xs-12" >
                                     <label style="font-size:27px;" >From Date</label>
                                     <div class="input-group date" style="float:none;" >
-                                        <input type="text" name="financial_report_from_date" value="'.old('financial_report_from_date').'" class="form-control col-md-7 col-xs-12" id="dateMiladi" placeholder="Choose a Date" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#dateMiladi" data-enabletimepicker="false"
+                                        <input type="text" name="financial_report_from_date" value="'.e(old('financial_report_from_date')).'" class="form-control col-md-7 col-xs-12" id="dateMiladi" placeholder="Choose a Date" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#dateMiladi" data-enabletimepicker="false"
         data-placement="bottom" data-disablebeforetoday="false" data-isgregorian="true" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" required />
                                         <span class="input-group-addon">
                                             <span class="glyphicon glyphicon-calendar" style="opacity: 0.5;" ></span>
@@ -66,7 +66,7 @@ echo '
                                 <div class="col-md-6 col-sm-6 col-xs-12" >
                                     <label style="font-size:27px;" >To Date</label>
                                     <div class="input-group date" style="float:none;" >
-                                        <input type="text" name="financial_report_to_date" value="'.old('financial_report_to_date').'" class="form-control col-md-7 col-xs-12" id="dateMiladi_2" placeholder="Choose a Date" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#dateMiladi_2" data-enabletimepicker="false"
+                                        <input type="text" name="financial_report_to_date" value="'.e(old('financial_report_to_date')).'" class="form-control col-md-7 col-xs-12" id="dateMiladi_2" placeholder="Choose a Date" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#dateMiladi_2" data-enabletimepicker="false"
         data-placement="bottom" data-disablebeforetoday="false" data-isgregorian="true" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" required />
                                         <span class="input-group-addon">
                                             <span class="glyphicon glyphicon-calendar" style="opacity: 0.5;" ></span>
@@ -96,7 +96,7 @@ echo '
                                                 {
                                                     echo '
                                                     <label class="btn btn-default well" data-toggle-class="btn-primary" style="font-size:20px;background-color:white;border: 1px solid #ccc;border-radius: 4px!important;" >
-                                                        <input type="radio" name="financial_transaction_child_dr_related_name" value="' . $common_cilinic_dr_1[$start] . '"  > ' . $common_cilinic_dr_1[$start] . '
+                                                        <input type="radio" name="financial_transaction_child_dr_related_name" value="' . e($common_cilinic_dr_1[$start]) . '"  > ' . e($common_cilinic_dr_1[$start]) . '
                                                     </label>' ;
                                                 }
                                             }
@@ -129,7 +129,7 @@ echo '
                                             {
                                                 echo '
                                                 <label class="btn btn-default well" data-toggle-class="btn-primary" style="font-size:20px;background-color:white;border: 1px solid #ccc;border-radius: 4px!important;margin-top:5px;margin-bottom:5px;" >
-                                                    <input type="radio" name="financial_transaction_title" value="' . $financial_management_array[$start] . '"  > ' . $financial_management_array[$start] . '
+                                                    <input type="radio" name="financial_transaction_title" value="' . e($financial_management_array[$start]) . '"  > ' . e($financial_management_array[$start]) . '
                                                 </label>';
                                             }
                                         }
@@ -154,10 +154,10 @@ echo '
                 {
                     $num_of_pay_transactions     = '';
                     $num_of_receive_transactions = '';
-                    $label_chart_money_receive   = '';
-                    $label_chart_money_paid      = '';
-                    $data_chart_money_receive    = '';
-                    $data_chart_money_paid       = '';
+                    $label_chart_money_receive   = [];
+                    $label_chart_money_paid      = [];
+                    $data_chart_money_receive    = [];
+                    $data_chart_money_paid       = [];
                 }
 
                 if( strlen($num_of_pay_transactions) > 0 || strlen($num_of_receive_transactions) > 0 )
@@ -167,18 +167,22 @@ echo '
                     <div class="x_panel">
                         <font size="+2" class="col-md-12 col-sm-12 col-xs-12 text-center" style="margin-top:0px;" > 
                             Report of Financial Transactions 
-                            <br>'
-                            .$name_of_financial_transaction_child_dr_related_name
-                            .$name_of_financial_transaction_title ;
+                            <br>' ;
+
+                            // The filters of the report, each one on its own line
+                            foreach (array_filter([ $name_of_financial_transaction_child_dr_related_name , $name_of_financial_transaction_title ] , 'strlen') as $name_of_filter)
+                            {
+                                echo e($name_of_filter).'<br>' ;
+                            }
 
                             if (isset($financial_report_from_date))
                             {
-                                echo 'From ' . $financial_report_from_date;
+                                echo 'From ' . e($financial_report_from_date);
                             }
 
                             if (isset($financial_report_to_date))
                             {
-                                echo ' To ' . $financial_report_to_date;
+                                echo ' To ' . e($financial_report_to_date);
                             }
                         echo '
                         </font>
@@ -218,8 +222,8 @@ echo '
                             <br>';
 
                     $sum_of_received_transactions = '0';
-                    $label_chart_money_receive = '';
-                    $data_chart_money_receive = '';
+                    $label_chart_money_receive = [];
+                    $data_chart_money_receive = [];
 
                     if (isset($num_of_receive_transactions))
                     {
@@ -228,54 +232,54 @@ echo '
                             echo '
                             <div class="col-md-12 col-sm-12 col-xs-12" style="margin-top:35px;" >
                                 <font size="+2" class="col-md-12 col-sm-12 col-xs-12 text-center" style="margin-top:0px;border:1px solid gray;border-radius:50px;" > 
-                                    Report of ' . $num_of_receive_transactions . ' Received Financial Transactions 
+                                    Report of ' . e($num_of_receive_transactions) . ' Received Financial Transactions 
                                     <br>
                                 </font>
                             </div>';
 
                             foreach ($result_fetch_receive_transactions_from_date_to_date as $key_receive_transaction) {
                                 $sum_of_received_transactions += $key_receive_transaction->financial_transaction_amount;
-                                // make label chart string variable to use on charts.
-                                $label_chart_money_receive .= '"' . $key_receive_transaction->financial_transaction_date . '" ,';
-                                // make data chart string variable to use on charts.
-                                $data_chart_money_receive .= $key_receive_transaction->financial_transaction_amount . ' ,';
+                                // make label chart array variable to use on charts.
+                                $label_chart_money_receive[] = $key_receive_transaction->financial_transaction_date;
+                                // make data chart array variable to use on charts.
+                                $data_chart_money_receive[] = (int) $key_receive_transaction->financial_transaction_amount;
 
                                 echo '
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="padding-bottom:15px;border-bottom:1px solid gray;" >
                                 
                                     <hr style="width:1px;">
                                     <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                        ' . $key_receive_transaction->financial_transaction_id . '
+                                        ' . e($key_receive_transaction->financial_transaction_id) . '
                                         <br>';
                                 if (strlen($key_receive_transaction->financial_appointment_related_id) > 0) {
                                     echo '
-                                    <a href="' . $key_receive_transaction->financial_appointment_related_id . '" style="font-weight:bolder;font-size:22px;" >
+                                    <a href="' . e($key_receive_transaction->financial_appointment_related_id) . '" style="font-weight:bolder;font-size:22px;" >
                                         <span class="glyphicon glyphicon-file" aria-hidden="true"></span>
                                     </a>';
                                 }
                                 echo '
                                 </div>
                                 <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                    ' . $key_receive_transaction->financial_patient_related_id . '
+                                    ' . e($key_receive_transaction->financial_patient_related_id) . '
                                     <br>
-                                    ' . $key_receive_transaction->patient_first_name . ' ' . $key_receive_transaction->patient_last_name . '
-                                    <br>
-                                </div>
-                                <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                    ' . $key_receive_transaction->financial_transaction_child_dr_related_name . '
+                                    ' . e($key_receive_transaction->patient_first_name) . ' ' . e($key_receive_transaction->patient_last_name) . '
                                     <br>
                                 </div>
                                 <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                     ' . $key_receive_transaction->financial_transaction_type . ' ' . $key_receive_transaction->financial_transaction_amount . '
+                                    ' . e($key_receive_transaction->financial_transaction_child_dr_related_name) . '
                                     <br>
                                 </div>
                                 <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                    ' . $key_receive_transaction->financial_transaction_title . '
+                                     ' . e($key_receive_transaction->financial_transaction_type) . ' ' . e($key_receive_transaction->financial_transaction_amount) . '
+                                    <br>
+                                </div>
+                                <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
+                                    ' . e($key_receive_transaction->financial_transaction_title) . '
                                     <br>
                                 </div>
                                 <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
                                     <center>
-                                        ' . $key_receive_transaction->financial_transaction_date . ' - ' . $key_receive_transaction->financial_transaction_time . '
+                                        ' . e($key_receive_transaction->financial_transaction_date) . ' - ' . e($key_receive_transaction->financial_transaction_time) . '
                                         <br>
                                         <button type="submit" form="delete_form" formaction="' . route('financial.destroy', $key_receive_transaction->financial_transaction_id) . '" style="margin-top:10px;float:none!important;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" onclick="return confirm(\'Are you sure to delete This Financial Transaction?\') " title="Delete This Financial Transaction">
                                             <i class="fa fa-trash-o" aria-hidden="true"></i>
@@ -290,7 +294,7 @@ echo '
                             <center>
                                 <div class="col-md-6 col-sm-12 col-xs-12" style="float:none;" >
                                     <font size="+2" class="col-md-12 col-sm-12 col-xs-12 text-center" style="margin-top:35px;border:2px solid green;border-radius:50px;" >
-                                        Total of Received Transactions: +' . $sum_of_received_transactions . '
+                                        Total of Received Transactions: +' . e($sum_of_received_transactions) . '
                                     </font>
                                 </div>
                             </center>';
@@ -310,8 +314,8 @@ echo '
 
 
                     $sum_of_paid_transactions = '0';
-                    $label_chart_money_paid = '';
-                    $data_chart_money_paid = '';
+                    $label_chart_money_paid = [];
+                    $data_chart_money_paid = [];
                     if (isset($num_of_pay_transactions))
                     {
                         if ($num_of_pay_transactions > 0)
@@ -319,7 +323,7 @@ echo '
                             echo '
                             <div class="col-md-12 col-sm-12 col-xs-12" style="margin-top:35px;" >
                                 <font size="+2" class="col-md-12 col-sm-12 col-xs-12 text-center" style="margin-top:0px;border:1px solid gray;border-radius:50px;" > 
-                                    Report of ' . $num_of_pay_transactions . ' Paid Financial Transactions 
+                                    Report of ' . e($num_of_pay_transactions) . ' Paid Financial Transactions 
                                     <br>
                                 </font>
                             </div>';
@@ -327,45 +331,45 @@ echo '
                             foreach ($result_fetch_pay_transactions_from_date_to_date as $key_pay_transaction)
                             {
                                 $sum_of_paid_transactions += $key_pay_transaction->financial_transaction_amount;
-                                // make label chart string variable to use on charts.
-                                $label_chart_money_paid .= '"' . $key_pay_transaction->financial_transaction_date . '" ,';
-                                // make data chart string variable to use on charts.
-                                $data_chart_money_paid .= $key_pay_transaction->financial_transaction_amount . ' ,';
+                                // make label chart array variable to use on charts.
+                                $label_chart_money_paid[] = $key_pay_transaction->financial_transaction_date;
+                                // make data chart array variable to use on charts.
+                                $data_chart_money_paid[] = (int) $key_pay_transaction->financial_transaction_amount;
 
                                 echo '
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="padding-bottom:15px;border-bottom:1px solid gray;" >     
                                     <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                        ' . $key_pay_transaction->financial_transaction_id . '
+                                        ' . e($key_pay_transaction->financial_transaction_id) . '
                                         <br>';
                                         if (strlen($key_pay_transaction->financial_appointment_related_id) > 0) {
                                             echo '
-                                            <a href="' . $key_pay_transaction->financial_appointment_related_id . '" style="font-weight:bolder;font-size:22px;" >
+                                            <a href="' . e($key_pay_transaction->financial_appointment_related_id) . '" style="font-weight:bolder;font-size:22px;" >
                                                 <span class="glyphicon glyphicon-file" aria-hidden="true"></span>
                                             </a>';
                                         }
                                     echo '
                                     </div>
                                     <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                        ' . $key_pay_transaction->financial_patient_related_id . '
+                                        ' . e($key_pay_transaction->financial_patient_related_id) . '
                                         <br>
-                                        ' . $key_pay_transaction->patient_first_name . ' ' . $key_pay_transaction->patient_last_name . '
-                                        <br>
-                                    </div>
-                                    <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                        ' . $key_pay_transaction->financial_transaction_child_dr_related_name . '
+                                        ' . e($key_pay_transaction->patient_first_name) . ' ' . e($key_pay_transaction->patient_last_name) . '
                                         <br>
                                     </div>
                                     <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                         ' . $key_pay_transaction->financial_transaction_type . ' ' . $key_pay_transaction->financial_transaction_amount . '
+                                        ' . e($key_pay_transaction->financial_transaction_child_dr_related_name) . '
                                         <br>
                                     </div>
                                     <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                        ' . $key_pay_transaction->financial_transaction_title . '
+                                         ' . e($key_pay_transaction->financial_transaction_type) . ' ' . e($key_pay_transaction->financial_transaction_amount) . '
+                                        <br>
+                                    </div>
+                                    <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
+                                        ' . e($key_pay_transaction->financial_transaction_title) . '
                                         <br>
                                     </div>
                                     <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
                                         <center>
-                                            ' . $key_pay_transaction->financial_transaction_date . ' - ' . $key_pay_transaction->financial_transaction_time . '
+                                            ' . e($key_pay_transaction->financial_transaction_date) . ' - ' . e($key_pay_transaction->financial_transaction_time) . '
                                             <br>
                                             <button type="submit" form="delete_form" formaction="' . route('financial.destroy', $key_pay_transaction->financial_transaction_id) . '" style="margin-top:10px;float:none!important;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" onclick="return confirm(\'Are you sure to delete This Financial Transaction?\') " title="Delete This Financial Transaction">
                                                 <i class="fa fa-trash-o" aria-hidden="true"></i>
@@ -380,7 +384,7 @@ echo '
                             <center>
                                 <div class="col-md-6 col-sm-12 col-xs-12" style="float:none;" >
                                     <font size="+2" class="col-md-12 col-sm-12 col-xs-12 text-center" style="margin-top:35px;border:2px solid red;border-radius:50px;" >
-                                        Total of Paid Transactions: -' . $sum_of_paid_transactions . '
+                                        Total of Paid Transactions: -' . e($sum_of_paid_transactions) . '
                                     </font>
                                 </div>
                             </center>';
@@ -408,17 +412,17 @@ echo '
                                         Net Income <br> ';
                                             if (isset($financial_report_from_date))
                                             {
-                                                echo 'from ' . $financial_report_from_date;
+                                                echo 'from ' . e($financial_report_from_date);
                                             }
 
                                             if (isset($financial_report_to_date))
                                             {
-                                                echo ' to ' . $financial_report_to_date;
+                                                echo ' to ' . e($financial_report_to_date);
                                             }
                                         echo '
                                         <br>
                                         <font size="+4" style="color:blue" >
-                                            ' . $net_income . '
+                                            ' . e($net_income) . '
                                         </font>
                                     </font>
                                 </div>
@@ -431,7 +435,7 @@ echo '
                             <div class="col-md-6 col-sm-12 col-xs-12" style="margin-top:40px;" >
                                 <center>
                                     <font size="+2" class="text-center" style="float:none;" >
-                                        <span> Chart of ' . $num_of_pay_transactions . ' Paid Financial Transactions </span> 
+                                        <span> Chart of ' . e($num_of_pay_transactions) . ' Paid Financial Transactions </span> 
                                     </font>
                                 </center>
                                 <div class="x_panel">
@@ -444,7 +448,7 @@ echo '
                             <div class="col-md-6 col-sm-12 col-xs-12" style="margin-top:40px;" >
                                 <center>
                                     <font size="+2" class="text-center" style="float:none;" >
-                                        <span> Chart of ' . $num_of_receive_transactions . ' Received Financial Transactions </span> 
+                                        <span> Chart of ' . e($num_of_receive_transactions) . ' Received Financial Transactions </span> 
                                     </font>
                                 </center>
                                 <div class="x_panel">
@@ -485,7 +489,7 @@ var ctx = document.getElementById("lineChartreceive");
 var lineChart = new Chart(ctx, {
 type: 'line',
 data: {
-  labels: [<?php echo $label_chart_money_receive ; ?>],
+  labels: <?php echo jsonForScript($label_chart_money_receive) ; ?>,
   datasets:
   [
       {
@@ -497,7 +501,7 @@ data: {
         pointHoverBackgroundColor: "#fff",
         pointHoverBorderColor: "rgba(220,220,220,1)",
         pointBorderWidth: 1,
-        data: [<?php echo $data_chart_money_receive ; ?>]
+        data: <?php echo jsonForScript($data_chart_money_receive) ; ?>
       }
   ]
 },
@@ -509,7 +513,7 @@ var ctx = document.getElementById("lineChartpaid");
 var lineChart = new Chart(ctx, {
 type: 'line',
 data: {
-  labels: [<?php echo $label_chart_money_paid ; ?>],
+  labels: <?php echo jsonForScript($label_chart_money_paid) ; ?>,
   datasets:
   [
       {
@@ -521,7 +525,7 @@ data: {
         pointHoverBackgroundColor: "#fff",
         pointHoverBorderColor: "rgba(151,187,205,1)",
         pointBorderWidth: 1,
-        data: [<?php echo $data_chart_money_paid ; ?>]
+        data: <?php echo jsonForScript($data_chart_money_paid) ; ?>
       }
   ]
 },

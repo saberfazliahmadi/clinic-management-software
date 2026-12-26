@@ -1,0 +1,306 @@
+<?php
+namespace Tests\Feature;
+
+use AppEHR\Models\PatientsEHRDocument;
+use App\Models\financial_transaction;
+use App\Models\patients_appointment;
+use App\Models\patients_general_info;
+use App\Models\patients_photo;
+use App\Models\User;
+use DOMXPath;
+use Illuminate\Testing\TestResponse;
+use Tests\SubmitsPageForms;
+use Tests\TestCase;
+
+/**
+ * Every value is saved straight in the database, so these tests do not depend on any cleaning of the input.
+ */
+class OutputEscapingTest extends TestCase
+{
+    use SubmitsPageForms;
+
+    /** @var User */
+    private $clinic_owner ;
+    /** @var patients_general_info */
+    private $patient ;
+    /** @var patients_appointment */
+    private $appointment ;
+    /** @var PatientsEHRDocument */
+    private $ehr_document ;
+    /** @var string */
+    private $working_directory ;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        // The EHR views include the layout with a path relative to the public folder
+        $this->working_directory = getcwd();
+        chdir(public_path());
+
+        $settings = [
+            'phone_number'            => $this->attackIn('phone_number') ,
+            'college_branch'          => $this->attackIn('college_branch') ,
+            'contact_address'         => $this->attackIn('contact_address') ,
+            'clinic_doctors_name'     => $this->attackIn('clinic_doctor') ,
+            'common_hypersensitivity' => $this->attackIn('hypersensitivity_1').','.$this->attackIn('hypersensitivity_2') ,
+            'common_drug'             => $this->attackIn('common_drug') ,
+            'common_diet'             => $this->attackIn('common_diet') ,
+            'common_return_date'      => $this->attackIn('common_return_date') ,
+            'financial_management'    => $this->attackIn('service').': '.$this->attackIn('price') ,
+            'cms_menu_title'          => implode(',' , array_map(function ($position) { return $this->attackIn('menu_'.$position); } , range(0 , 28))) ,
+            // Shows the parts of the pages about the messenger bot too
+            'telegram'                => 'true' ,
+        ];
+        $this->clinic_owner = $this->createClinicOwner([ 'name' => $this->attackIn('Owner_name') ] + $settings);
+        $this->createClinicOwner([
+            'name'           => $this->attackIn('Staff_name') ,
+            'parent_id'      => $this->clinic_owner->id ,
+            'user_level'     => config('global.admin_level') ,
+            'remember_token' => $this->attackIn('token') ,
+        ] + $settings);
+
+        $this->patient = $this->createPatientOf($this->clinic_owner , [
+            'patient_first_name'            => $this->attackIn('first_name') ,
+            'patient_last_name'             => $this->attackIn('last_name') ,
+            'patient_last_appointment_date' => $this->attackIn('last_date') ,
+            'patient_birth_day'             => $this->attackIn('birth_day') ,
+            'patient_nationality_number'    => $this->attackIn('nationality_number') ,
+            'patient_address'               => $this->attackIn('address') ,
+            'patient_phone_number'          => $this->attackIn('patient_phone') ,
+            'patient_mobile_number'         => $this->attackIn('mobile_number') ,
+            'patient_email_address'         => $this->attackIn('email_address') ,
+            'patient_surgery_history'       => $this->attackIn('surgery_history') ,
+            'patient_disease_background'    => $this->attackIn('disease_background') ,
+            'patient_medication_history'    => $this->attackIn('medication_history') ,
+            'patient_allergies_history'     => $this->attackIn('allergies_history') ,
+            'patient_more_description'      => $this->attackIn('more_description') ,
+        ]);
+        $this->appointment = $this->createAppointmentOf($this->patient , [
+            'appointment_time'                      => $this->attackIn('10:00') ,
+            'appointment_service_type'              => $this->attackIn('service_type') ,
+            'appointment_child_dr_related_name'     => $this->attackIn('doctor_of_appointment') ,
+            'appointment_received_financial_status' => '1'.$this->attackIn('received') ,
+        ]);
+        // The table of free times shows the names of the patients of this time
+        $this->createAppointmentOf($this->patient , [ 'appointment_date' => '2027-01-15' , 'appointment_time' => '10:00' ]);
+
+        foreach ( [ '+' => 'received' , '-' => 'paid' ] as $type => $name )
+        {
+            financial_transaction::create([
+                'financial_dr_related_id'                     => $this->clinic_owner->id ,
+                'financial_patient_related_id'                => $this->patient->patient_id ,
+                'financial_transaction_type'                  => $type ,
+                'financial_transaction_date'                  => date('Y-m-d').$this->attackIn($name.'_date') ,
+                'financial_transaction_time'                  => $this->attackIn($name.'_time') ,
+                'financial_transaction_title'                 => $this->attackIn($name.'_title') ,
+                'financial_transaction_amount'                => 5000 ,
+                'financial_transaction_child_dr_related_name' => $this->attackIn($name.'_doctor') ,
+            ]);
+        }
+
+        $this->actingAs($this->clinic_owner);
+        patients_photo::create([
+            'patients_photos_file_name'          => $this->attackIn('photo_name') ,
+            'patients_photos_file_description'   => $this->attackIn('photo_description') ,
+            'patients_photos_patient_related_id' => $this->patient->patient_id ,
+            'patients_photos_dr_related_id'      => $this->clinic_owner->id ,
+        ]);
+        $this->ehr_document = PatientsEHRDocument::create([
+            'EHR_document_patient_related_id'          => $this->patient->patient_id ,
+            'EHR_document_dr_related_id'               => $this->clinic_owner->id ,
+            'EHR_document_prescribed_common_drug'      => $this->attackIn('prescribed_drug') ,
+            'EHR_document_prescribed_common_diet'      => $this->attackIn('prescribed_diet') ,
+            'EHR_document_prescribed_next_appointment' => $this->attackIn('prescribed') ,
+            'EHR_document_related_clinic_doctor_name'  => $this->attackIn('Doctor') ,
+        ]);
+    }
+
+    public function tearDown(): void
+    {
+        chdir($this->working_directory);
+        parent::tearDown();
+    }
+
+    /**
+     * @dataProvider pages
+     * @param array $shown_values the page has to show these values exactly as they are saved
+     */
+    public function test_a_page_shows_saved_values_only_as_text(string $address , array $shown_values)
+    {
+        $dom = $this->openPage($address);
+
+        $this->assertNothingInjected($dom);
+        $this->assertShown($shown_values , $dom);
+    }
+
+    public function pages(): array
+    {
+        $report   = '/financial/show?financial_report_from_date=2000-01-01&financial_report_to_date=2100-01-01&financial_transaction_child_dr_related_name=&financial_transaction_title=' ;
+        $settings = [ 'phone_number' , 'college_branch' , 'contact_address' , 'clinic_doctor' , 'hypersensitivity_1' , 'common_drug' , 'common_diet' , 'common_return_date' , 'service' , 'price' , 'menu_0' , 'menu_5' , 'menu_13' , 'menu_14' , 'menu_28' ] ;
+
+        return [
+            'home, with the layout'     => [ '/home' , [ 'Owner_name' , 'menu_14' , 'menu_15' , 'menu_16' , 'menu_20' , 'menu_24' , 'menu_25' , 'menu_28' , 'first_name' , 'last_name' , 'mobile_number' , '10:00' , 'service_type' , 'doctor_of_appointment' , 'service' , 'price' , 'received' ] ] ,
+            'patient search'            => [ '/patients' , [] ] ,
+            'patient search, results'   => [ '/patients/show?search_text=0912' , [ 'found_first_name' , 'found_last_name' , 'found_nationality_number' ] ] ,
+            'new patient'               => [ '/patients/create' , [] ] ,
+            'patient'                   => [ '/patients/{patient}/edit' , [ 'first_name' , 'last_name' , 'last_date' , 'birth_day' , 'nationality_number' , 'address' , 'patient_phone' , 'mobile_number' , 'email_address' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' , '10:00' , 'doctor_of_appointment' , 'received' ] ] ,
+            'appointments'              => [ '/appointments' , [] ] ,
+            'appointments of a date'    => [ '/appointments/show?show_all_appointments_on_this_date='.date('Y-m-d') , [ 'first_name' , 'last_name' , 'mobile_number' , '10:00' , 'service_type' , 'doctor_of_appointment' , 'service' , 'price' , 'received' ] ] ,
+            'free times'                => [ '/appointments/create/{patient}/2027-01-15' , [ 'clinic_doctor' , 'service' , 'first_name' , 'last_name' , 'mobile_number' ] ] ,
+            'financial main page'       => [ '/financial/main_page' , [ 'menu_21' , 'menu_22' ] ] ,
+            'financial report, form'    => [ '/financial' , [ 'clinic_doctor' , 'service' ] ] ,
+            'financial report'          => [ $report , [ 'received_date' , 'received_time' , 'received_title' , 'received_doctor' , 'paid_date' , 'paid_time' , 'paid_title' , 'paid_doctor' ] ] ,
+            'new financial transaction' => [ '/financial/create' , [ 'clinic_doctor' , 'service' , 'received_title' , 'received_doctor' , 'paid_date' , 'paid_time' , 'paid_title' , 'paid_doctor' ] ] ,
+            'settings'                  => [ '/users/edit' , $settings ] ,
+            'settings of the staff'     => [ '/users/edit_group' , array_merge([ 'Staff_name' , 'token' ] , $settings) ] ,
+            'password'                  => [ '/users/edit_password' , [] ] ,
+            'EHR form'                  => [ '/ehr/create/{patient}' , [ 'first_name' , 'last_name' , 'birth_day' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' , 'hypersensitivity_1' , 'common_drug' , 'common_diet' , 'common_return_date' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'Doctor' , 'photo_description' , 'menu_0' , 'menu_1' , 'menu_2' , 'menu_3' , 'menu_4' , 'menu_5' , 'menu_9' , 'menu_10' , 'menu_13' ] ] ,
+            'saved EHR'                 => [ '/ehr/{ehr}/{name}' , [ 'name_in_the_address' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'menu_2' , 'menu_3' , 'menu_4' ] ] ,
+        ];
+    }
+
+    /**
+     * After a failed validation the form is filled with what the user typed.
+     *
+     * @dataProvider formsWithTypedValues
+     */
+    public function test_a_form_shows_typed_values_only_as_text(string $address , array $typed_fields)
+    {
+        $this->withSession([ '_old_input' => array_combine($typed_fields , array_map([ $this , 'attackIn' ] , $typed_fields)) ]);
+
+        $dom = $this->openPage($address);
+
+        $this->assertNothingInjected($dom);
+        $this->assertShown($typed_fields , $dom);
+    }
+
+    public function formsWithTypedValues(): array
+    {
+        return [
+            'new patient'               => [ '/patients/create' , [ 'patient_first_name' , 'patient_last_name' , 'patient_mobile_number' , 'patient_nationality_number' , 'patient_last_appointment_date' , 'patient_birth_day' , 'patient_address' , 'patient_phone_number' , 'patient_email_address' , 'patient_surgery_history' , 'patient_disease_background' , 'patient_medication_history' , 'patient_allergies_history' , 'patient_more_description' ] ] ,
+            'new financial transaction' => [ '/financial/create' , [ 'amount_of_payment' , 'financial_transaction_date' , 'medical_document_number' , 'financial_transaction_time' ] ] ,
+            'financial report'          => [ '/financial' , [ 'financial_report_from_date' , 'financial_report_to_date' ] ] ,
+        ];
+    }
+
+    /**
+     * @dataProvider pagesWithMessages
+     */
+    public function test_a_message_is_shown_only_as_text(string $address , bool $logged_in)
+    {
+        $logged_in ?: auth()->logout();
+        $this->withSession([
+            'success_message' => $this->attackIn('message') ,
+            'errors'          => (new \Illuminate\Support\ViewErrorBag())->put('default' , new \Illuminate\Support\MessageBag([ 'field' => [ $this->attackIn('error') ] ])) ,
+        ]);
+
+        $dom = $this->openPage($address);
+
+        $this->assertNothingInjected($dom);
+        $this->assertShown([ 'message' , 'error' ] , $dom);
+    }
+
+    public function pagesWithMessages(): array
+    {
+        return [
+            'layout' => [ '/home' , true ] ,
+            'login'  => [ '/login' , false ] ,
+        ];
+    }
+
+    public function test_the_name_of_the_doctor_in_the_address_is_shown_only_as_text()
+    {
+        // Only these characters are accepted in this part of the address
+        $name = '<b onfocus=x>Dr James' ;
+
+        $dom = $this->openPage('/ehr/create/{patient}/{appointment}/'.rawurlencode($name));
+
+        $this->assertNothingInjected($dom);
+        $this->assertSame($name , $dom->query('//input[@name="EHR_document_related_clinic_doctor_name"]')->item(0)->getAttribute('value'));
+    }
+
+    public function test_the_charts_of_the_financial_report_get_the_saved_values()
+    {
+        $scripts = $this->get('/financial/show?financial_report_from_date=2000-01-01&financial_report_to_date=2100-01-01&financial_transaction_child_dr_related_name=&financial_transaction_title=')->getContent();
+
+        preg_match_all('/labels: (\[.*?\]),/' , $scripts , $labels);
+        preg_match_all('/data: (\[[^\]]*\])/' , $scripts , $amounts);
+
+        $this->assertSame([ [ date('Y-m-d').$this->attackIn('received_date') ] , [ date('Y-m-d').$this->attackIn('paid_date') ] ] , array_map('json_decode' , $labels[1]));
+        $this->assertSame([ [ 5000 ] , [ 5000 ] ] , array_map('json_decode' , $amounts[1]));
+    }
+
+    /**
+     * @dataProvider pagesWithShortServiceNames
+     */
+    public function test_a_long_persian_service_name_is_cut_between_letters(string $address)
+    {
+        $this->appointment->update([ 'appointment_service_type' => 'a'.str_repeat('پ' , 40) ]);
+
+        $names = $this->openPage($address)->query('//span[starts-with(@title , "a")]');
+
+        $this->assertGreaterThan(0 , $names->length);
+        foreach ( $names as $name )
+        {
+            $this->assertSame('a'.str_repeat('پ' , 29).'...' , trim($name->textContent));
+        }
+    }
+
+    public function pagesWithShortServiceNames(): array
+    {
+        return [
+            'layout'                 => [ '/home' ] ,
+            'appointments of a date' => [ '/appointments/show?show_all_appointments_on_this_date='.date('Y-m-d') ] ,
+        ];
+    }
+
+    /**
+     * Leaves the attribute it is written in, and also adds an element when it is written between two tags.
+     */
+    private function attackIn(string $field): string
+    {
+        return $field.'" onfocus="alert(1)"><script>alert(1)</script>&lt;\'' ;
+    }
+
+    private function openPage(string $address): DOMXPath
+    {
+        if( strpos($address , 'search_text') !== false )
+        {
+            // The search accepts only letters and numbers, so the other values of the found patient carry the attack
+            $this->createPatientOf($this->clinic_owner , [
+                'patient_first_name'         => $this->attackIn('found_first_name') ,
+                'patient_last_name'          => $this->attackIn('found_last_name') ,
+                'patient_nationality_number' => $this->attackIn('found_nationality_number') ,
+                'patient_mobile_number'      => '0912' ,
+            ]);
+        }
+
+        return $this->parsePage($this->get(strtr($address , [
+            '{patient}'     => encryptDecrypt('encrypt' , $this->patient->patient_id) ,
+            '{appointment}' => $this->appointment->appointment_id ,
+            '{ehr}'         => encryptDecrypt('encrypt' , $this->ehr_document->EHR_document_id) ,
+            '{name}'        => encryptDecrypt('encrypt' , $this->attackIn('name_in_the_address')) ,
+        ])));
+    }
+
+    private function assertNothingInjected(DOMXPath $dom): void
+    {
+        $this->assertSame(0 , $dom->query('//*[@onfocus]')->length , 'A value added an attribute to the page');
+        $this->assertSame(0 , $dom->query('//script[normalize-space(.)="alert(1)"]')->length , 'A value added a script to the page');
+    }
+
+    private function assertShown(array $fields , DOMXPath $dom): void
+    {
+        $shown = '' ;
+        foreach ( $dom->query('//text()[not(parent::script)] | //@*') as $node )
+        {
+            $shown .= $node->nodeValue."\n" ;
+        }
+        foreach ( $fields as $field )
+        {
+            // Without regard to case, because the layout capitalizes the name of the user
+            $this->assertNotFalse(stripos($shown , $this->attackIn($field)) , 'Not shown as it is saved: '.$field);
+        }
+    }
+}

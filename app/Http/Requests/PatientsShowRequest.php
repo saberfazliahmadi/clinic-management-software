@@ -20,10 +20,11 @@ class PatientsShowRequest extends FormRequest
 
     public function messages()
     {
+        $suggestion = "\nSuggestion: You can search based on the patient's mobile number,\nwhich should be more than 2 letters\nPlease re-enter the correct type of information and press the Search button again" ;
         return [
-            'search_text.required'  => '<span style="color:blue;" >The word you entered to search for patient should be more than 2 letter</span> <br>Suggestion: You can search based on the patient\'s mobile number,<br> <span style="font-weight:bolder;" > which should be more than 2 letters</span> <br>Please re-enter the correct type of information and press the Search button again',
-            'search_text.min'       => '<span style="color:blue;" >The word you entered to search for patient should be more than 2 letter</span> <br>Suggestion: You can search based on the patient\'s mobile number,<br> <span style="font-weight:bolder;" > which should be more than 2 letters</span> <br>Please re-enter the correct type of information and press the Search button again',
-            'search_text.regex'     => '<span style="color:blue;" >The word you entered to search for patient can only contain letters, numbers, spaces, hyphens and apostrophes</span> <br>Suggestion: You can search based on the patient\'s mobile number,<br> <span style="font-weight:bolder;" > which should be more than 2 letters</span> <br>Please re-enter the correct type of information and press the Search button again',
+            'search_text.required'  => 'The word you entered to search for patient should be more than 2 letter'.$suggestion,
+            'search_text.min'       => 'The word you entered to search for patient should be more than 2 letter'.$suggestion,
+            'search_text.regex'     => 'The word you entered to search for patient can only contain letters, numbers, spaces, hyphens and apostrophes'.$suggestion,
         ];
     }
 

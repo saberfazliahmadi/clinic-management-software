@@ -71,7 +71,7 @@ echo '
     <div style="width: 100%;height: 80px;padding: 10px 0;" >
 	  <center>
 		 <h3 style="text-align:center;">
-			 '.$title_of_page.'
+			 '.e($title_of_page).'
 			 <br>
 		 </h3>
 	  </center>
@@ -81,8 +81,8 @@ echo '
         <form method="post" action="'.route('appointments.store').'" id="medical-file-form" data-parsley-validate >
             <input type="hidden" name="_token" value="'.csrf_token().'" >
             <input type="hidden" name="_method" value="post" >
-            <input type="hidden" name="choose_time_for_this_patient_id" value="'.$choose_time_for_this_patient_id.'" >
-            <input type="hidden" name="choose_time_for_this_date" value="'.$choose_time_for_this_date.'" >' ;
+            <input type="hidden" name="choose_time_for_this_patient_id" value="'.e($choose_time_for_this_patient_id).'" >
+            <input type="hidden" name="choose_time_for_this_date" value="'.e($choose_time_for_this_date).'" >' ;
 
             $clinic_doctors_name = Auth::user()->clinic_doctors_name;
 
@@ -114,7 +114,7 @@ echo '
                                     {
                                         echo '
                                         <label class="btn btn-default well" data-toggle-class="btn-primary" style="font-size:20px;background-color:white;" >
-                                            <input type="radio" name="appointment_child_dr_related_name" value="'.$common_clinic_dr_1[$start].'" > '.$common_clinic_dr_1[$start].'
+                                            <input type="radio" name="appointment_child_dr_related_name" value="'.e($common_clinic_dr_1[$start]).'" > '.e($common_clinic_dr_1[$start]).'
                                         </label>';
                                     }
                                 }
@@ -152,7 +152,7 @@ echo '
                             {
                                 echo '
                                 <label class="btn btn-default well" data-toggle-class="btn-primary" style="font-size:20px;background-color:white;border: 1px solid #ccc;border-radius: 4px!important;margin-top:5px;margin-bottom:5px;" >
-                                    <input type="radio" name="appointment_service_type" value="' . $appointment_service_type[$start] . '" > ' . $appointment_service_type[$start] . '
+                                    <input type="radio" name="appointment_service_type" value="' . e($appointment_service_type[$start]) . '" > ' . e($appointment_service_type[$start]) . '
                                 </label>';
                             }
                         }
@@ -168,7 +168,7 @@ echo '
             </center>
 
             <button type="submit" name="submit" class="btn btn-success btn-group-justified uiuxtrick" style="font-size:28px;position: fixed;bottom: 0px;right: 0px;z-index: 1;margin-bottom:0px;margin-right:0px;" >
-               <i class="fa fa-clock-o" aria-hidden="true"></i> Book This Appointment Time on Date '.$choose_time_for_this_date.'
+               <i class="fa fa-clock-o" aria-hidden="true"></i> Book This Appointment Time on Date '.e($choose_time_for_this_date).'
             </button>
         </form>
     </div>

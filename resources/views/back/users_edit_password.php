@@ -16,7 +16,7 @@ echo '
     <div style="width: 100%;height: 80px;padding: 10px 0;margin-bottom:100px;" >
       <center>
          <h3 style="text-align:center;">
-             '.$title_of_page.'
+             '.e($title_of_page).'
              <br>
          </h3>
       </center>

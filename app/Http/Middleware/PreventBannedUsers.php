@@ -13,6 +13,6 @@ class PreventBannedUsers
         {
             return $next($request);
         }
-        return Responses::FailedAndLogout( '<b style="color:blue">You Are Banned! So you can not access to this page <br>Please, call to Administer to solve this problem</b>');
+        return Responses::FailedAndLogout( "You Are Banned! So you can not access to this page\nPlease, call to Administer to solve this problem");
     }
 }

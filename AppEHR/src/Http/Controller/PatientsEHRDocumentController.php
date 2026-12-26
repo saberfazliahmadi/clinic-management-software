@@ -51,7 +51,7 @@ class PatientsEHRDocumentController extends Controller
         }
         catch (QueryException $exception)
         {
-            return Responses::failedWithException( 'home' , '' , '<br><span style="color:blue;">Can not display this EHR!</span>' , $exception ) ;
+            return Responses::failedWithException( 'home' , '' , 'Can not display this EHR!' , $exception ) ;
         }
     }
 
@@ -64,13 +64,13 @@ class PatientsEHRDocumentController extends Controller
 
             if ( ! $this->PatientsEHRDocumentsService->updateThisPatientGeneralInfoFromEHRPage($decrypted_request_patient_id , $request_validated) )
             {
-                return Responses::failed( 'home', '' , '<b style="color:blue;">New personal information of patient DOES NOT updated!<br>So, the New Photo and new EHR document information of patient DID NOT save!</b>' ) ;
+                return Responses::failed( 'home', '' , "New personal information of patient DOES NOT updated!\nSo, the New Photo and new EHR document information of patient DID NOT save!" ) ;
             }
 
             $result_store_new_ehr_doc = $this->PatientsEHRDocumentsService->storeNewEHRDoc($request_validated , $decrypted_request_patient_id , $request->all() ) ;
             if ( ! $result_store_new_ehr_doc->exists() )
             {
-                return Responses::Failed( 'home' , '' , '<b style="color:blue;">New EHR document information and Photo of patient DID NOT save!<br>But New personal information of patient UPDATED successfully!</b>' ) ;
+                return Responses::Failed( 'home' , '' , "New EHR document information and Photo of patient DID NOT save!\nBut New personal information of patient UPDATED successfully!" ) ;
             }
 
             $is_photo_uploaded = '';
@@ -83,14 +83,14 @@ class PatientsEHRDocumentController extends Controller
                 }
                 else
                 {
-                    return Responses::Failed('home', '', '<b style="color:blue;">New Photo of patient DID NOT save!<br>But the new EHR document information and New personal information have been saved successfully!</b>');
+                    return Responses::Failed('home', '', "New Photo of patient DID NOT save!\nBut the new EHR document information and New personal information have been saved successfully!");
                 }
             }
             return Responses::Success('ehr.show' , [ 'encrypted_ehr_id' => encryptDecrypt('encrypt', $result_store_new_ehr_doc->EHR_document_id ) , 'encrypted_patient_name' => $request_validated['encrypted_patient_name'] , 'is_photo_uploaded' => $is_photo_uploaded ] , '' ) ;
         }
         catch (QueryException $exception)
         {
-            return Responses::failedWithException('home', '' , '<b style="color:blue;">Because of an error, we CAN NOT save :<br>the new EHR information<br> and new personal information<br> and new photo of this patient!</b>' , $exception) ;
+            return Responses::failedWithException('home', '' , "Because of an error, we CAN NOT save :\nthe new EHR information\nand new personal information\nand new photo of this patient!" , $exception) ;
         }
     }
 
@@ -121,7 +121,7 @@ class PatientsEHRDocumentController extends Controller
             
             return Responses::view('EHR::ehr_show' ,
             [
-                'title_of_page'                            => 'The new EHR information for <b>'.encryptDecrypt('decrypt', $request->encrypted_patient_name).'</b><br>was successfully saved on the date '.date("Y/m/d") ,
+                'title_of_page'                            => 'The new EHR information for '.encryptDecrypt('decrypt', $request->encrypted_patient_name)."\nwas successfully saved on the date ".date("Y/m/d") ,
                 'EHR_document_patient_related_id'          => $result_show_new_saved_ehr->EHR_document_patient_related_id ,
                 'EHR_document_prescribed_common_drug'      => $result_show_new_saved_ehr->EHR_document_prescribed_common_drug ,
                 'EHR_document_prescribed_common_diet'      => $result_show_new_saved_ehr->EHR_document_prescribed_common_diet ,
@@ -133,7 +133,7 @@ class PatientsEHRDocumentController extends Controller
         }
         catch (QueryException $exception)
         {
-            return Responses::failedWithException( 'home' , '' , '<span style="color:blue;">Can not show new saved EHR!</span>' , $exception);
+            return Responses::failedWithException( 'home' , '' , 'Can not show new saved EHR!' , $exception);
         }
     }
 }

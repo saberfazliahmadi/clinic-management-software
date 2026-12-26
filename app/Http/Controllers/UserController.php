@@ -20,15 +20,15 @@ class UserController extends Controller
         }
         catch (\Exception $exception)
         {
-            return Responses::failedWithException('home' , '' , '<b style="color:blue;" >We have an error to show Management Users of Software From</b>' , $exception)  ;
+            return Responses::failedWithException('home' , '' , 'We have an error to show Management Users of Software From' , $exception)  ;
         }
     }
 
     public function updateGroup(UsersUpdateGroupRequest $request)
     {
-        $request_validated    = $request->validated();
+        $request_validated    = $this->prepareEmptySettings($request->validated());
         $decrypted_id_of_user = encryptDecrypt('decrypt' , $request_validated['id_of_user']);
-        $extra_message        = ' for <b style="color:blue;" >'.$request_validated['name_of_user'].'</b>' ;
+        $extra_message        = ' for '.$request_validated['name_of_user'] ;
         [$options_for_user,$financial_management,$gap_time_between_appointments,$cms_menu_title,$common_drug,$success_message,$failed_message] = $this->prepareVariableOfUpdate($request_validated);
 
         try
@@ -52,7 +52,7 @@ class UserController extends Controller
             $result_fetch_main_settings_of_software_form = User::fetchMainSettingsOfSoftwareFormData() ;
             if(!$result_fetch_main_settings_of_software_form)
             {
-                return Responses::failed('home', '' , '<b style="color:blue;">We have an error to show main settings of software</b>' ) ;
+                return Responses::failed('home', '' , 'We have an error to show main settings of software' ) ;
             }
 
             return view('back.users_edit' ,
@@ -63,13 +63,13 @@ class UserController extends Controller
         }
         catch (\Exception $exception)
         {
-            return Responses::failedWithException('home', '' , '<b style="color:blue;" >We have an error to show main settings of software</b>' , $exception ) ;
+            return Responses::failedWithException('home', '' , 'We have an error to show main settings of software' , $exception ) ;
         }
     }
 
     public function update(UsersUpdateRequest $request)
     {
-        $request_validated = $request->validated();
+        $request_validated = $this->prepareEmptySettings($request->validated());
         [$options_for_user,$financial_management,$gap_time_between_appointments,$cms_menu_title,$common_drug,$success_message,$failed_message] = $this->prepareVariableOfUpdate($request_validated);
 
         try
@@ -100,7 +100,7 @@ class UserController extends Controller
     public function updatePassword(UsersUpdatePasswordRequest $request)
     {
         $request_validated        = $request->validated() ;
-        $response_message_failed  = '<b style="color:blue;">We have an error to update this password<br>Try it again</b>' ;
+        $response_message_failed  = "We have an error to update this password\nTry it again" ;
         $response_message_success = 'Your Password Successfully Updated' ;
         try
         {
@@ -195,6 +195,13 @@ class UserController extends Controller
         . ',' . $request_validated['cms_menu_title_28'] ;
     }
 
+    public function prepareEmptySettings($request_validated)
+    {
+        // An empty field arrives as NULL, but the columns of the settings DO NOT accept NULL.
+        // The browser does not send money_console_status when its box is not checked
+        return array_map('strval' , $request_validated) + [ 'money_console_status' => '' ] ;
+    }
+
     public function prepareVariableOfUpdate($request_validated)
     {
         $options_for_user              = $this->prepareVariableOfOptionsForUser($request_validated['money_console_status']) ;
@@ -203,7 +210,7 @@ class UserController extends Controller
         $cms_menu_title                = $this->prepareCmsMenuTitle($request_validated) ;
         $common_drug                   = str_replace(" ", "_", $request_validated['common_drug']);
         $success_message               = 'The New Settings of Software Successfully Updated' ;
-        $failed_message                = '<b style="color:blue;" >We have an error to update New Settings of Software</b>' ;
+        $failed_message                = 'We have an error to update New Settings of Software' ;
         return [$options_for_user,$financial_management,$gap_time_between_appointments,$cms_menu_title,$common_drug,$success_message,$failed_message] ;
     }
 }

@@ -25,7 +25,7 @@ echo '
     <div style="width: 100%;height: 80px;padding: 10px 0;" >
 	  <center>
 		 <h3 style="text-align:center;">
-			 '.$title_of_page.'
+			 '.e($title_of_page).'
 			 <br>
 		 </h3>
 	  </center>
@@ -54,7 +54,7 @@ echo '
                         </label>
                     </center>
                     <div class="col-md-12 col-sm-12 col-xs-12" >
-                      <input id="tags_00" type="text" name="clinic_doctors_name" class="tags form-control" value="' . $result_show_main_settings_of_software_form->clinic_doctors_name . '" > 
+                      <input id="tags_00" type="text" name="clinic_doctors_name" class="tags form-control" value="' . e($result_show_main_settings_of_software_form->clinic_doctors_name) . '" > 
                       <div id="suggestions-container" ></div>
                     </div>
                   </div>
@@ -62,13 +62,13 @@ echo '
                   <div class="form-group col-md-12 col-sm-12 col-xs-12" style="border-bottom:1px solid #aba5a5;padding-bottom:50px;" >
                     <center>
                         <label class="control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:5px;margin-top:5px;font-size:19px;font-weight:normal;" >
-                            ' . $cms_menu_title_trick[5] . ' 
+                            ' . e($cms_menu_title_trick[5]) . ' 
                             <br>
                             Predefined medications, predefined allergies and predefined surgeries of patients that doctor will need to add to the patient previous records
                         </label>
                     </center>
                     <div class="col-md-12 col-sm-12 col-xs-12" >
-                      <input id="tags_0" type="text" name="common_hypersensitivity" class="tags form-control" value="' . $result_show_main_settings_of_software_form->common_hypersensitivity . '" > 
+                      <input id="tags_0" type="text" name="common_hypersensitivity" class="tags form-control" value="' . e($result_show_main_settings_of_software_form->common_hypersensitivity) . '" > 
                       <div id="suggestions-container" ></div>
                     </div>
                   </div>
@@ -76,13 +76,13 @@ echo '
                   <div class="form-group col-md-12 col-sm-12 col-xs-12" style="border-bottom:1px solid #aba5a5;padding-bottom:50px;" >
                     <center>
                         <label class="control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:5px;margin-top:5px;font-size:19px;font-weight:normal;" >
-                            ' . $cms_menu_title_trick[4] . '
+                            ' . e($cms_menu_title_trick[4]) . '
                             <br>
                             Default Predefined Medicines that the doctor prescribes to her patients
                         </label>
                     </center>
                     <div class="col-md-12 col-sm-12 col-xs-12"  >
-                      <input id="tags_1" type="text" name="common_drug" class="tags form-control" value="' . $result_show_main_settings_of_software_form->common_drug . '" > 
+                      <input id="tags_1" type="text" name="common_drug" class="tags form-control" value="' . e($result_show_main_settings_of_software_form->common_drug) . '" > 
                       <div id="suggestions-container" ></div>
                     </div>
                   </div>
@@ -90,13 +90,13 @@ echo '
                   <div class="form-group col-md-12 col-sm-12 col-xs-12" style="border-bottom:1px solid #aba5a5;padding-bottom:50px;" >
                     <center>
                         <label class="control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:5px;margin-top:5px;font-size:19px;font-weight:normal;" >
-                            ' . $cms_menu_title_trick[3] . '
+                            ' . e($cms_menu_title_trick[3]) . '
                             <br>
                             Common predefined recommendations that doctor will prescribing to patient
                         </label>
                     </center>
                     <div class="col-md-12 col-sm-12 col-xs-12" >
-                      <input id="tags_2" type="text" name="common_diet" class="tags form-control" value="' . $result_show_main_settings_of_software_form->common_diet . '" > 
+                      <input id="tags_2" type="text" name="common_diet" class="tags form-control" value="' . e($result_show_main_settings_of_software_form->common_diet) . '" > 
                       <div id="suggestions-container" ></div>
                     </div>
                   </div>
@@ -104,12 +104,12 @@ echo '
                   <div class="form-group col-md-12 col-sm-12 col-xs-12" style="border-bottom:1px solid #aba5a5;padding-bottom:50px;" >
                     <center>
                         <label class="control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:5px;margin-top:5px;font-size:19px;font-weight:normal;" >
-                             ' . $cms_menu_title_trick[2] . '
+                             ' . e($cms_menu_title_trick[2]) . '
                              <br>
                              Predefined time periods for the patient\'s next visit
                         </label></center>
                     <div class="col-md-12 col-sm-12 col-xs-12">
-                      <input id="tags_3" type="text" name="common_return_date" class="tags form-control" value="' . $result_show_main_settings_of_software_form->common_return_date . '" > 
+                      <input id="tags_3" type="text" name="common_return_date" class="tags form-control" value="' . e($result_show_main_settings_of_software_form->common_return_date) . '" > 
                       <div id="suggestions-container" ></div>
                     </div>
                   </div>
@@ -121,7 +121,7 @@ echo '
                         </label>
                     </center>
                     <div class="col-md-12 col-sm-12 col-xs-12">
-                      <input type="text" name="gap_time_between_appointments" class="form-control col-md-7 col-xs-12" value="' . $result_show_main_settings_of_software_form->gap_time_between_appointments . '" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                      <input type="text" name="gap_time_between_appointments" class="form-control col-md-7 col-xs-12" value="' . e($result_show_main_settings_of_software_form->gap_time_between_appointments) . '" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                     </div>
                   </div>
     
@@ -132,7 +132,7 @@ echo '
                         </label>
                     </center>
                     <div class="col-md-12 col-sm-12 col-xs-12">
-                      <input type="text" name="phone_number" class="form-control col-md-7 col-xs-12 has-feedback-right" value="' . $result_show_main_settings_of_software_form->phone_number . '" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                      <input type="text" name="phone_number" class="form-control col-md-7 col-xs-12 has-feedback-right" value="' . e($result_show_main_settings_of_software_form->phone_number) . '" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                       <span class="fa fa-phone form-control-feedback right" aria-hidden="true"></span>
                     </div>
                   </div>
@@ -144,7 +144,7 @@ echo '
                         </label>
                     </center>
                     <div lass="col-md-12 col-sm-12 col-xs-12">
-                      <input type="text" name="college_branch" class="form-control col-md-7 col-xs-12" value="' . $result_show_main_settings_of_software_form->college_branch . '" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                      <input type="text" name="college_branch" class="form-control col-md-7 col-xs-12" value="' . e($result_show_main_settings_of_software_form->college_branch) . '" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                     </div>
                   </div>
                   
@@ -155,7 +155,7 @@ echo '
                         </label>
                     </center>
                     <div lass="col-md-12 col-sm-12 col-xs-12">
-                      <input type="text" name="contact_address" class="form-control col-md-7 col-xs-12" value="' . $result_show_main_settings_of_software_form->contact_address . '" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                      <input type="text" name="contact_address" class="form-control col-md-7 col-xs-12" value="' . e($result_show_main_settings_of_software_form->contact_address) . '" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                     </div>
                   </div>';
 
@@ -212,7 +212,7 @@ echo '
 							</label>
 									
                             <div class="col-md-12 col-sm-12 col-xs-12" style="font-size:22px!important;"  >
-                               <textarea id="tags_financial" type="text" name="financial_management" class="tags form-control" >'.Auth::user()->financial_management.'</textarea>
+                               <textarea id="tags_financial" type="text" name="financial_management" class="tags form-control" >'.e(Auth::user()->financial_management).'</textarea>
                               <div id="suggestions-container" ></div>
                             </div>
                             
@@ -252,7 +252,7 @@ echo '
                                         Patient Previous Records
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_5" class="form-control" value="' . $cms_menu_title[5] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                                <input type="text" name="cms_menu_title_5" class="form-control" value="' . e($cms_menu_title[5]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                             </div>
                             <div class="col-md-4 col-sm-6 col-xs-12">
                                 <center>
@@ -260,7 +260,7 @@ echo '
                                         Default Predefined Medicines
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_4" class="form-control" value="' . $cms_menu_title[4] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                                <input type="text" name="cms_menu_title_4" class="form-control" value="' . e($cms_menu_title[4]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                             </div>
                             <div class="col-md-4 col-sm-6 col-xs-12">
                                 <center>
@@ -268,7 +268,7 @@ echo '
                                         Default Predefined Recommendations
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_3" class="form-control" value="' . $cms_menu_title[3] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                                <input type="text" name="cms_menu_title_3" class="form-control" value="' . e($cms_menu_title[3]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                             </div>
                         </div>
                         
@@ -279,7 +279,7 @@ echo '
                                         Default Predefined Next Appointments
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_2" class="form-control" value="' . $cms_menu_title[2] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                                <input type="text" name="cms_menu_title_2" class="form-control" value="' . e($cms_menu_title[2]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                             </div>
                             <div class="col-md-4 col-sm-6 col-xs-12">
                                 <center>
@@ -287,7 +287,7 @@ echo '
                                         Para Clinic Section
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_1" class="form-control" value="' . $cms_menu_title[1] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                                <input type="text" name="cms_menu_title_1" class="form-control" value="' . e($cms_menu_title[1]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                             </div>
                             <div class="col-md-4 col-sm-6 col-xs-12">
                                 <center>
@@ -295,7 +295,7 @@ echo '
                                         Previous Medical EHR of Patient	
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_0" class="form-control" value="' . $cms_menu_title[0] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                                <input type="text" name="cms_menu_title_0" class="form-control" value="' . e($cms_menu_title[0]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                             </div>
                         </div>
                         
@@ -307,7 +307,7 @@ echo '
                                         Charts	
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_9" class="form-control" value="' . $cms_menu_title_trick[9] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                                <input type="text" name="cms_menu_title_9" class="form-control" value="' . e($cms_menu_title_trick[9]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                             </div>
         
                             <div class="col-md-3 col-sm-6 col-xs-12">
@@ -316,7 +316,7 @@ echo '
                                         Chart 1	
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_10" class="form-control" value="' . $cms_menu_title_trick[10] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                <input type="text" name="cms_menu_title_10" class="form-control" value="' . e($cms_menu_title_trick[10]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                             </div>
         
                             <div class="col-md-3 col-sm-6 col-xs-12">
@@ -325,7 +325,7 @@ echo '
                                         Chart 2	
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_11" class="form-control" value="' . $cms_menu_title_trick[11] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                <input type="text" name="cms_menu_title_11" class="form-control" value="' . e($cms_menu_title_trick[11]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                             </div>
         
                             <div class="col-md-3 col-sm-6 col-xs-12">
@@ -334,7 +334,7 @@ echo '
                                        Chart 3	
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_12" class="form-control" value="' . $cms_menu_title_trick[12] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                <input type="text" name="cms_menu_title_12" class="form-control" value="' . e($cms_menu_title_trick[12]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                             </div>
         
                             <div class="col-md-3 col-sm-6 col-xs-12">
@@ -343,7 +343,7 @@ echo '
                                         Chart 4	
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_13" class="form-control" value="' . $cms_menu_title_trick[13] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
+                                <input type="text" name="cms_menu_title_13" class="form-control" value="' . e($cms_menu_title_trick[13]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false"  >
                             </div>
                         
                         </div>
@@ -358,7 +358,7 @@ echo '
                                         The patient\'s first fixed sheet
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_7" class="form-control" value="' . $cms_menu_title[7] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                <input type="text" name="cms_menu_title_7" class="form-control" value="' . e($cms_menu_title[7]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                             </div>
                         </div>
                         <hr style="width:1px;" >
@@ -369,7 +369,7 @@ echo '
                                         The patient\'s second fixed sheet	
                                     </h2>
                                 </center>
-                                <input type="text" name="cms_menu_title_8" class="form-control" value="' . $cms_menu_title[8] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                <input type="text" name="cms_menu_title_8" class="form-control" value="' . e($cms_menu_title[8]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                             </div>
                         </div>
                         
@@ -385,7 +385,7 @@ echo '
                                            Search Patients
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_14" class="form-control" value="' . $cms_menu_title_trick[14] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_14" class="form-control" value="' . e($cms_menu_title_trick[14]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
                                 
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -394,7 +394,7 @@ echo '
                                            Submit New Patient
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_15" class="form-control" value="' . $cms_menu_title_trick[15] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_15" class="form-control" value="' . e($cms_menu_title_trick[15]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
                             </div>
                             
@@ -405,7 +405,7 @@ echo '
                                             Appointments
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_16" class="form-control" value="' . $cms_menu_title_trick[16] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_16" class="form-control" value="' . e($cms_menu_title_trick[16]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
                             </div>
         
@@ -417,7 +417,7 @@ echo '
                                             Welcome
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_17" class="form-control" value="' . $cms_menu_title_trick[17] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_17" class="form-control" value="' . e($cms_menu_title_trick[17]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
             
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -426,7 +426,7 @@ echo '
                                            Appointment on a Specific Date
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_18" class="form-control" value="' . $cms_menu_title_trick[18] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_18" class="form-control" value="' . e($cms_menu_title_trick[18]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
         
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -435,7 +435,7 @@ echo '
                                             Appointments Reminder by Bot
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_19" class="form-control" value="' . $cms_menu_title_trick[19] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_19" class="form-control" value="' . e($cms_menu_title_trick[19]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
             
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -444,7 +444,7 @@ echo '
                                             Financial Management
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_20" class="form-control" value="' . $cms_menu_title_trick[20] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_20" class="form-control" value="' . e($cms_menu_title_trick[20]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
             
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -453,7 +453,7 @@ echo '
                                             Submit a Financial Transaction
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_21" class="form-control" value="' . $cms_menu_title_trick[21] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_21" class="form-control" value="' . e($cms_menu_title_trick[21]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
             
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -462,7 +462,7 @@ echo '
                                            Financial Transactions Report
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_22" class="form-control" value="' . $cms_menu_title_trick[22] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_22" class="form-control" value="' . e($cms_menu_title_trick[22]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
             
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -471,7 +471,7 @@ echo '
                                             Financial Settings of Receiving Money (Just Accessible for Admin)
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_23" class="form-control" value="' . $cms_menu_title_trick[23] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_23" class="form-control" value="' . e($cms_menu_title_trick[23]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
             
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -480,7 +480,7 @@ echo '
                                              Change Password
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_24" class="form-control" value="' . $cms_menu_title_trick[24] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_24" class="form-control" value="' . e($cms_menu_title_trick[24]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
                                 
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -489,7 +489,7 @@ echo '
                                              Settings Of Software
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_25" class="form-control" value="' . $cms_menu_title_trick[25] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_25" class="form-control" value="' . e($cms_menu_title_trick[25]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
             
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -498,7 +498,7 @@ echo '
                                            Supporting 
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_26" class="form-control" value="' . $cms_menu_title_trick[26] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_26" class="form-control" value="' . e($cms_menu_title_trick[26]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
                                 
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -507,7 +507,7 @@ echo '
                                             Help
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_27" class="form-control" value="' . $cms_menu_title_trick[27] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_27" class="form-control" value="' . e($cms_menu_title_trick[27]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
                                 
                                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -516,7 +516,7 @@ echo '
                                             Logout
                                         </h2>
                                     </center>
-                                    <input type="text" name="cms_menu_title_28" class="form-control" value="' . $cms_menu_title_trick[28] . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
+                                    <input type="text" name="cms_menu_title_28" class="form-control" value="' . e($cms_menu_title_trick[28]) . '" autocomplete="off" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" >
                                 </div>
                                 
                                 
@@ -529,7 +529,7 @@ echo '
     
                         <center>
                             <label class="control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:5px;margin-top:5px;font-size:19px;font-weight:normal;" >
-                                 Remaining SMS credit: ' . $result_show_main_settings_of_software_form->notif_sms_credit . '
+                                 Remaining SMS credit: ' . e($result_show_main_settings_of_software_form->notif_sms_credit) . '
                             </label>
                         </center>
                       </div>

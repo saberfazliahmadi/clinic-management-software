@@ -22,18 +22,18 @@ class HeaderController extends Controller
 
             if( !patients_appointment::updateThisAppointmentFromWatingStatusToDoneStatus($request_validated['appointment_id'] , $admin_id_from_users_table , $money_receive_header_console ) )
             {
-                return Responses::failed( 'back_to_previous_page' , '' , '<b>This Patient Was Already Sent to Doctors Room, So Nothing Was Recorded Again</b>' ) ;
+                return Responses::failed( 'back_to_previous_page' , '' , 'This Patient Was Already Sent to Doctors Room, So Nothing Was Recorded Again' ) ;
             }
 
             if( $money_receive_header_console !== '' )
             {
                 $this->storeNewFinancialTransactionForThisAppointment($show_all_appointments_on_this_date , $admin_id_from_users_table , $request_validated['appointment_id'] , $money_receive_header_console ) ;
             }
-            return Responses::success( 'back_to_previous_page' , '' , '<b>The Patient Successfully Sent to Doctors Room' ) ;
+            return Responses::success( 'back_to_previous_page' , '' , 'The Patient Successfully Sent to Doctors Room' ) ;
         }
         catch(\Exception $exception)
         {
-            return Responses::failedWithException( 'home' , '' , '<span style="color:blue;">We have an error to send this patient to doctors room</span>' , $exception ) ;
+            return Responses::failedWithException( 'home' , '' , 'We have an error to send this patient to doctors room' , $exception ) ;
         }
     }
 
@@ -64,7 +64,7 @@ class HeaderController extends Controller
         }
         catch(\Exception $exception)
         {
-            return Responses::FailedAndLogout( '<span style="color:blue;">We have an error to show List of Appointments time on Date '.$show_all_appointments_on_this_date.'</span>' ) ;
+            return Responses::FailedAndLogout( 'We have an error to show List of Appointments time on Date '.$show_all_appointments_on_this_date ) ;
         }
     }
 

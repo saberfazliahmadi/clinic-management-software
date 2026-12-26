@@ -13,7 +13,7 @@ echo '
     <div style="width: 100%;height: 80px;padding: 10px 0;" >
 	  <center>
 		 <h3 style="text-align:center;">
-			 '.$title_of_page.'
+			 '.e($title_of_page).'
 			 <br>
 		 </h3>
 	  </center>
@@ -30,13 +30,13 @@ echo '
 				
 				<div class="col-md-12 col-sm-12 col-xs-12" style="margin-bottom:30px;" >
 			  		<a href="'.route('financial.create').'" class="btn btn-success btn-group-justified" style="font-size:21px;" >
-                        ' . $cms_menu_title_data_from_middleware[21] . '
+                        ' . e($cms_menu_title_data_from_middleware[21]) . '
  					</a>
 				</div>
 				
 				<div class="col-md-12 col-sm-12 col-xs-12" style="margin-bottom:30px;" >
 			  		<a href="'.route('financial.index').'" class="btn btn-success btn-group-justified" style="font-size:21px;" >
-  						' . $cms_menu_title_data_from_middleware[22] . '
+  						' . e($cms_menu_title_data_from_middleware[22]) . '
 					</a>
 				</div>
 				

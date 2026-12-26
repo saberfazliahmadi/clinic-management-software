@@ -13,7 +13,7 @@ class CheckValidityOfEHRID
         $trick_of_ehr_id = $request->encrypted_ehr_id ?? '';
         if( ($trick_of_ehr_id !== '') && !(PatientsEHRDocument::checkValidityOfEHRID(encryptDecrypt('decrypt' , $trick_of_ehr_id ))) )
         {
-            return Responses::failed( 'home' , '' , '<span style="color:blue;">The Requested EHR Document Does Not Exist!</span>' ) ;
+            return Responses::failed( 'home' , '' , 'The Requested EHR Document Does Not Exist!' ) ;
         }
         return $next($request);
     }

@@ -28,7 +28,7 @@ class FinancialTransactionController extends Controller
         }
         catch (\Exception $exception)
         {
-            return Responses::failedWithException( 'back_to_previous_page' , '' ,'<b style="color:blue;" >We have an error to show submit financial transaction form</b>' , $exception ) ;
+            return Responses::failedWithException( 'back_to_previous_page' , '' ,'We have an error to show submit financial transaction form' , $exception ) ;
         }
     }
 
@@ -38,13 +38,13 @@ class FinancialTransactionController extends Controller
         $amount_of_payment                           = $this->removeExtraWordsAmountOfPayment($request_validated['amount_of_payment']) ;
         $medical_document_number_of_patient          = $this->prepareMedicalDocumentNumberOfPatient($request_validated['medical_document_number']) ;
         $financial_transaction_child_dr_related_name = $this->prepareFinancialTransactionChildDrRelatedName($request_validated['financial_transaction_child_dr_related_name']) ;
-        $response_message                            = '<b style="color:blue;" >We Have an Error To Save This New Financial Financial Transaction</b>' ;
+        $response_message                            = 'We Have an Error To Save This New Financial Transaction' ;
         try
         {
             $result_store_show_submit_financial_transaction_form = financial_transaction::storeShowSubmitFinancialTransactionForm($medical_document_number_of_patient, $request_validated['financial_transaction_type'], $request_validated['financial_transaction_date'], $request_validated['financial_transaction_time'], $request_validated['title_of_payment'] , $amount_of_payment, $financial_transaction_child_dr_related_name ) ;
             if($result_store_show_submit_financial_transaction_form->exists)
             {
-                $response_message = 'The New Financial Transaction with <br>Date: <b>'.$request_validated['financial_transaction_date'].'</b> <br>Title: <b>'.$request_validated['title_of_payment'].'</b><br>Amount: <b>'.$amount_of_payment.'</b><br>Successfully Submitted' ;
+                $response_message = "The New Financial Transaction with\nDate: ".$request_validated['financial_transaction_date']."\nTitle: ".$request_validated['title_of_payment']."\nAmount: ".$amount_of_payment."\nSuccessfully Submitted" ;
             }
             return Responses::success( 'back_to_previous_page' , '' , $response_message ) ;
         }
@@ -78,7 +78,7 @@ class FinancialTransactionController extends Controller
         }
         catch (\Exception $exception)
         {
-            return Responses::failedWithException( 'financial.show' , '' , '<b style="color:blue;" >We have an error to run financial transaction reporting form</b>' , $exception) ;
+            return Responses::failedWithException( 'financial.show' , '' , 'We have an error to run financial transaction reporting form' , $exception) ;
         }
     }
 
@@ -88,13 +88,13 @@ class FinancialTransactionController extends Controller
         {
             if( !(financial_transaction::destroyThisFinancialTransaction($request->financial_id)) )
             {
-                return Responses::success( 'home' , '' , '<b style="color:blue;" >The selected financial transaction that you want to destroy Does Not Exist!</b>' ) ;
+                return Responses::success( 'home' , '' , 'The selected financial transaction that you want to destroy Does Not Exist!' ) ;
             }
-            return Responses::success( 'back_to_previous_page' , '' , '<span>The selected financial transaction is Successfully Deleted</span>' ) ;
+            return Responses::success( 'back_to_previous_page' , '' , 'The selected financial transaction is Successfully Deleted' ) ;
         }
         catch (\Exception $exception)
         {
-            return Responses::failedWithException( 'home' , '' , '<b style="color:blue;" >We have an error to destroy this Financial Transaction</b>' , $exception ) ;
+            return Responses::failedWithException( 'home' , '' , 'We have an error to destroy this Financial Transaction' , $exception ) ;
         }
     }
 
@@ -112,7 +112,7 @@ class FinancialTransactionController extends Controller
         {
             $sign_trick_1                                           = "=" ;
             $financial_transaction_child_dr_related_name_text_trick = "$request_financial_transaction_child_dr_related_name" ;
-            $name_of_financial_transaction_child_dr_related_name    = $request_financial_transaction_child_dr_related_name.'<br>' ;
+            $name_of_financial_transaction_child_dr_related_name    = $request_financial_transaction_child_dr_related_name ;
         }
 
         $sign_trick_2                           = "!=" ;
@@ -122,7 +122,7 @@ class FinancialTransactionController extends Controller
         {
             $sign_trick_2                           = "=" ;
             $financial_transaction_title_text_trick = "$request_financial_transaction_title" ;
-            $name_of_financial_transaction_title    = $request_financial_transaction_title.'<br>' ;
+            $name_of_financial_transaction_title    = $request_financial_transaction_title ;
         }
 
         return [

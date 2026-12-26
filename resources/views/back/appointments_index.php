@@ -21,7 +21,7 @@ echo '
     <div style="width: 100%;height: 80px;padding: 10px 0;" >
 	  <center>
 		 <h3 style="text-align:center;">
-			 '.$title_of_page.'
+			 '.e($title_of_page).'
 			 <br>
 		 </h3>
 	  </center>
@@ -139,7 +139,7 @@ echo '
                             $appointment_status_div_color_trick = 'green;' ;
 
                             if( Auth::user()->telegram === 'true')
-                            { $trick_of_show_check_box            = 'Approved <input type="radio" name="appointment_id" value="'.$key->appointment_id.'" class="flat" required  >' ;}
+                            { $trick_of_show_check_box            = 'Approved <input type="radio" name="appointment_id" value="'.e($key->appointment_id).'" class="flat" required  >' ;}
                             else{ $trick_of_show_check_box        = '<div style="width:20px;">&nbsp;</div>' ; }
 
                             $opacity_appointment_trick 	        = '' ;
@@ -149,7 +149,7 @@ echo '
                             $appointment_status_div_color_trick = '#orange;' ;
 
                             if( Auth::user()->telegram === 'true')
-                            { $trick_of_show_check_box            = 'Not Defined <input type="radio" name="appointment_id" value="'.$key->appointment_id.'" class="flat" required >' ;}
+                            { $trick_of_show_check_box            = 'Not Defined <input type="radio" name="appointment_id" value="'.e($key->appointment_id).'" class="flat" required >' ;}
                             else{ $trick_of_show_check_box        = '<div style="width:20px;">&nbsp;</div>' ; }
 
                             $opacity_appointment_trick 	        = '' ;
@@ -159,7 +159,7 @@ echo '
                             $appointment_status_div_color_trick = 'red;' ;
 
                             if( Auth::user()->telegram === 'true')
-                            { $trick_of_show_check_box            = 'Canceled <input type="radio" name="appointment_id" value="'.$key->appointment_id.'" class="flat" required >' ; }
+                            { $trick_of_show_check_box            = 'Canceled <input type="radio" name="appointment_id" value="'.e($key->appointment_id).'" class="flat" required >' ; }
                             else{ $trick_of_show_check_box        = '<div style="width:20px;">&nbsp;</div>' ; }
 
                             $opacity_appointment_trick          = 'opacity: 0.5;' ;
@@ -181,7 +181,7 @@ echo '
                                 </div>
                                 <div style="float:right;border:0px;background-color:#F7F7F7;box-shadow: none!important;color:'.$appointment_status_div_color_trick.'" class="well" >
                                     '.$trick_of_show_check_box.'
-                                    <input type="hidden" name="current_date" value="'.$show_all_appointments_on_this_date.'" >
+                                    <input type="hidden" name="current_date" value="'.e($show_all_appointments_on_this_date).'" >
                                 </div>
                                 <br>
                             </label>
@@ -192,16 +192,16 @@ echo '
                                     <center>
                                     <div style="float:right;margin-top:14px;font-size:15pt;color:'.$appointment_status_div_color_trick.$opacity_appointment_trick.'" >
                                         
-                                        '.$key->appointment_time.'
+                                        '.e($key->appointment_time).'
                                         <br>
-                                        <span title="'.$key->appointment_service_type.'" style="font-size:12px;">' ;
-                                            if(strlen($key->appointment_service_type) > 30 )
+                                        <span title="'.e($key->appointment_service_type).'" style="font-size:12px;">' ;
+                                            if(mb_strlen($key->appointment_service_type) > 30 )
                                             {
-                                                echo substr($key->appointment_service_type, 0, 30).'...' ;
+                                                echo e(mb_substr($key->appointment_service_type, 0, 30)).'...' ;
                                             }
                                             else
                                             {
-                                                echo $key->appointment_service_type ;
+                                                echo e($key->appointment_service_type) ;
                                             }
                                         echo '
                                         </span>
@@ -212,9 +212,9 @@ echo '
 
                                 <div class="col-md-5 col-sm-5 col-xs-5" style="font-size:15pt;float:right;color:'.$appointment_status_div_color_trick.$opacity_appointment_trick.'" >
                                     <div style="float:right;margin-top:12px;text-align:left;" >
-                                        '.$key->patient_first_name.' '.$key->patient_last_name.'
+                                        '.e($key->patient_first_name).' '.e($key->patient_last_name).'
                                         <br>
-                                        '.$key->patient_mobile_number ;
+                                        '.e($key->patient_mobile_number) ;
 
                                         if( Auth::user()->telegram === 'true')
                                         {
@@ -243,7 +243,7 @@ echo '
 
                             <div class="col-md-5 col-sm-5 col-xs-5" style="font-size:15pt;float:right;color:'.$appointment_status_div_color_trick.$opacity_appointment_trick.'" >
                                 <div style="float:right;margin-top:12px;text-align:center;" class="col-md-12 col-sm-12 col-xs-12" >
-                                    '.$key->appointment_child_dr_related_name.'
+                                    '.e($key->appointment_child_dr_related_name).'
                                 </div>' ;
                                 // START of if doctor filled out financial data.
                                 if( strlen($financial_management_data) > 0 )
@@ -262,8 +262,8 @@ echo '
                                                 if( strlen($financial_management[$start]) > 0 )
                                                 {
                                                     echo '
-                                                    <option value="'.trim(substr($financial_management[$start], strpos($financial_management[$start], ":") + 1)).'" class="col-md-12" >
-                                                        '.$financial_management[$start].'
+                                                    <option value="'.e(trim(substr($financial_management[$start], strpos($financial_management[$start], ":") + 1))).'" class="col-md-12" >
+                                                        '.e($financial_management[$start]).'
                                                     </option>' ;
                                                 }
                                             }
@@ -275,7 +275,7 @@ echo '
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="float:right;text-align:center;font-size:14px;" >';
                                     if($key->appointment_received_financial_status > 0)
                                     {
-                                        echo '$'.$key->appointment_received_financial_status.'<span class="fa fa-money" aria-hidden="true" style="margin-left:5px;font-size:20px;" title="$'.$key->appointment_received_financial_status.' of This Appointment Received" ></span>' ;
+                                        echo '$'.e($key->appointment_received_financial_status).'<span class="fa fa-money" aria-hidden="true" style="margin-left:5px;font-size:20px;" title="$'.e($key->appointment_received_financial_status).' of This Appointment Received" ></span>' ;
                                     }
                                     else
                                     {
@@ -296,7 +296,7 @@ echo '
                             {
                                 echo '
                                 <div class="col-md-12" style="'.$opacity_appointment_trick.';" >
-                                    <a title="Display EHR Document" href="'.route('ehr.create', ['encrypted_patient_id' => $encrypted_patient_id, 'appointment_id' => $key->appointment_id, 'child_dr_related_name' => $trick_of_variable_appointment_child_dr_related_name]).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" >
+                                    <a title="Display EHR Document" href="'.e(route('ehr.create', ['encrypted_patient_id' => $encrypted_patient_id, 'appointment_id' => $key->appointment_id, 'child_dr_related_name' => $trick_of_variable_appointment_child_dr_related_name])).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" >
                                         <i class="fa fa-clone"></i>
                                         EHR Document
                                     </a>
@@ -329,39 +329,39 @@ echo '
                                     <div id="a'.$count_trick.'" style="overflow:scroll;width:900px;height:600px;overflow-x: hidden;padding-left:20px;padding-right:20px;padding-top:15px;" >
                                     
                                         <h3 style="line-height: inherit;" >
-                                            Full Name: '.$key->patient_first_name.' '.$key->patient_last_name.'
+                                            Full Name: '.e($key->patient_first_name).' '.e($key->patient_last_name).'
                                             <hr>
-                                            Mobile Number: '.$key->patient_mobile_number.'
+                                            Mobile Number: '.e($key->patient_mobile_number).'
                                             <hr>
-                                            Last Appointment Date & time: '.$key->patient_last_appointment_date.' '.$key->patient_last_appointment_time.'
+                                            Last Appointment Date & time: '.e($key->patient_last_appointment_date).' '.e($key->patient_last_appointment_time).'
                                             <hr>
-                                            Last Appointment Service Type: '.$key->appointment_service_type.'
+                                            Last Appointment Service Type: '.e($key->appointment_service_type).'
                                             <hr>
-                                            Birthday: '.$key->patient_birth_day.'
+                                            Birthday: '.e($key->patient_birth_day).'
                                             <hr>
-                                            Nationality Number: '.$key->patient_nationality_number.'
+                                            Nationality Number: '.e($key->patient_nationality_number).'
                                             <hr>
-                                            Address: '.$key->patient_address.'
+                                            Address: '.e($key->patient_address).'
                                             <hr>
-                                            Phone Number: '.$key->patient_phone_number.'
+                                            Phone Number: '.e($key->patient_phone_number).'
                                             <hr>
-                                            Phone Mobile number: '.$key->patient_mobile_number.'
+                                            Phone Mobile number: '.e($key->patient_mobile_number).'
                                             <hr>
-                                            Email Address: '.$key->patient_email_address.'
+                                            Email Address: '.e($key->patient_email_address).'
                                             <hr>
-                                            Relationship Status: '.$key->patient_relationship_status.'
+                                            Relationship Status: '.e($key->patient_relationship_status).'
                                             <hr>
-                                            Gender: '.$key->patient_gender.'
+                                            Gender: '.e($key->patient_gender).'
                                             <hr>
-                                            Submission Type: '.$key->patient_submit_type.'
+                                            Submission Type: '.e($key->patient_submit_type).'
                                             <hr>
-                                            Surgery History: '.$key->patient_surgery_history.'
+                                            Surgery History: '.e($key->patient_surgery_history).'
                                             <hr>
-                                            Disease Background: '.$key->patient_disease_background.'
+                                            Disease Background: '.e($key->patient_disease_background).'
                                             <hr>
-                                            Medication history: '.$key->patient_medication_history.'
+                                            Medication history: '.e($key->patient_medication_history).'
                                             <hr>
-                                            More Description: '.$key->patient_more_description.'
+                                            More Description: '.e($key->patient_more_description).'
                                         </h3>
                                      
                                     </div>

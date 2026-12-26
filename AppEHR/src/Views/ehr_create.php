@@ -133,7 +133,7 @@ echo '
                         echo '
                         <li role="presentation">
                             <a id="various222" href="#patient_medical_records" type="button" aria-controls="profile" role="tab" data-toggle="tab" >
-                                '.$cms_menu_title[5].'
+                                '.e($cms_menu_title[5]).'
                             </a>
                         </li>
                         
@@ -153,7 +153,7 @@ echo '
                                 echo '
                                 <center>
                                     <h2 class="justify-content-center control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:5px;margin-top:5px;text-align:center;" >
-                                        Common Predefined '.$cms_menu_title[5].'
+                                        Common Predefined '.e($cms_menu_title[5]).'
                                     </h2>
                                 </center>
                                 
@@ -164,8 +164,8 @@ echo '
                                         if( strlen($common_hypersensitivity[$start_hypersensitivity]) > 0 )
                                         {
                                             echo '
-                                            <option value="'.$common_hypersensitivity[$start_hypersensitivity].'" class="col-md-4 col-sm-12 col-xs-12" >
-                                                '.$common_hypersensitivity[$start_hypersensitivity].'
+                                            <option value="'.e($common_hypersensitivity[$start_hypersensitivity]).'" class="col-md-4 col-sm-12 col-xs-12" >
+                                                '.e($common_hypersensitivity[$start_hypersensitivity]).'
                                             </option>' ;
                                         }
                                     }
@@ -181,7 +181,7 @@ echo '
                                     <a href="setting.php" class="btn btn-default" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #CCC;" >
                                         <i class="fa fa-plus text-center col-md-12 col-sm-12 col-xs-12" style="font-size:46px;padding:19px;" ></i>
                                         <div class="col-md-12 col-sm-12 col-xs-12" style="padding-top:17px;padding-bottom:17px;" >
-                                            Add predefined '.$cms_menu_title[5].'
+                                            Add predefined '.e($cms_menu_title[5]).'
                                         </div>
                                     </a>
                                 </center>';
@@ -189,7 +189,7 @@ echo '
 
                             echo '
                             <div class="col-md-12 col-sm-12 col-xs-12" style="margin-top:20px;" >
-                                <input type="text" name="typed_keyboard_savabegh" style="width:100%;font-size:22px;height:40px;border: 1px solid #CCC;" placeholder="Type your favorite '.$cms_menu_title[5].'" >
+                                <input type="text" name="typed_keyboard_savabegh" style="width:100%;font-size:22px;height:40px;border: 1px solid #CCC;" placeholder="Type your favorite '.e($cms_menu_title[5]).'" >
                             </div>';
 
                             $trick_of_patient_more_description = '' ;
@@ -204,7 +204,7 @@ echo '
                                         More Description
                                     </span>
                                     <br>
-                                    <input type="text" name="patient_more_description" class="form-control" value="'.$trick_of_patient_more_description.'" >
+                                    <input type="text" name="patient_more_description" class="form-control" value="'.e($trick_of_patient_more_description).'" >
                                 </center>
                             </div>
                             
@@ -218,7 +218,7 @@ echo '
                                 </h2>
                             
                                 <div class="col-md-12 col-sm-12 col-xs-12" >
-                                    <input type="text" name="patient_surgery_history" class="form-control" value="'.$result_of_patients_general_infos->patient_surgery_history.'" >
+                                    <input type="text" name="patient_surgery_history" class="form-control" value="'.e($result_of_patients_general_infos->patient_surgery_history).'" >
                                 </div>
                             </center>
                           </div>
@@ -230,7 +230,7 @@ echo '
                                 </h2>
                             
                                 <div class="col-md-12 col-sm-12 col-xs-12" >
-                                    <input type="text" name="patient_disease_background" class="form-control" value="'.$result_of_patients_general_infos->patient_disease_background.'" >
+                                    <input type="text" name="patient_disease_background" class="form-control" value="'.e($result_of_patients_general_infos->patient_disease_background).'" >
                                 </div>
                             </center>
                           </div>
@@ -242,7 +242,7 @@ echo '
                                 </h2>
                             
                                 <div class="col-md-12 col-sm-12 col-xs-12" >
-                                    <input type="text" name="patient_medication_history" class="form-control" value="'.$result_of_patients_general_infos->patient_medication_history.'" >
+                                    <input type="text" name="patient_medication_history" class="form-control" value="'.e($result_of_patients_general_infos->patient_medication_history).'" >
                                 </div>
                             </center>
                           </div>
@@ -254,7 +254,7 @@ echo '
                                 </h2>
                             
                                 <div class="col-md-12 col-sm-12 col-xs-12" >
-                                    <input type="text" name="patient_allergies_history" class="form-control" value="'.$result_of_patients_general_infos->patient_allergies_history.'" >
+                                    <input type="text" name="patient_allergies_history" class="form-control" value="'.e($result_of_patients_general_infos->patient_allergies_history).'" >
                                 </div>
                             </center>
                           </div>
@@ -269,7 +269,7 @@ echo '
                         echo '
                         <li role="presentation">
                             <a id="various222" href="#medications_picker" type="button" aria-controls="profile" role="tab" data-toggle="tab" >
-                                '.$cms_menu_title[4].'
+                                '.e($cms_menu_title[4]).'
                             </a>
                         </li>
 
@@ -278,7 +278,7 @@ echo '
                             <div id="medications_picker" style="height:550px;width:980px!important;overflow-x: hidden!important;padding-bottom:30px;padding-top:35px;" >
                         
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="margin-bottom:20px;" >
-                                    <input type="text" name="keyboard_medications_picker" style="width:100%;text-align:right;font-size:22px;height:40px;border: 1px solid #CCC;" placeholder="Type your favorite '.$cms_menu_title[4].'" class="well" >
+                                    <input type="text" name="keyboard_medications_picker" style="width:100%;text-align:right;font-size:22px;height:40px;border: 1px solid #CCC;" placeholder="Type your favorite '.e($cms_menu_title[4]).'" class="well" >
                                 </div>';
 
                                 // START of common drug predefined
@@ -300,98 +300,98 @@ echo '
                                             echo '
                                              <div class="form-group col-md-12 col-sm-12 col-xs-12" >
                                                 <span type="button" data-toggle="collapse" data-target="#'.$start.'" class="btn-primary control-label col-md-12 col-sm-12 col-xs-12" style="font-size:27px;font-weight:normal;text-align:center;cursor:pointer;color:gray;background-color:white;border:1px solid #bfbdbd;">
-                                                    '.$common_drug_1[$start].'
+                                                    '.e($common_drug_1[$start]).'
                                                 </span>
                                                 <div class="col-md-12 col-sm-12 col-xs-12 collapse" id="'.$start.'" style="font-family:Tahoma!important;" >
                                                   <div class="btn-group btn-group-justified" data-toggle="buttons" style="height:60px;" >
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="روزانه یک عدد" > Daily
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="روزانه یک عدد" > Daily
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="هر شب یک عدد" > Qhs
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هر شب یک عدد" > Qhs
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="مصرف موضعی سه بار در روز" > TOP.TDS
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="مصرف موضعی سه بار در روز" > TOP.TDS
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="مصرف موضعی دو بار در روز" > TOP.BD
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="مصرف موضعی دو بار در روز" > TOP.BD
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="هم اکنون همین یک بار" > Stat
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هم اکنون همین یک بار" > Stat
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="صبح ها قبل از صبحانه" > Fasting
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="صبح ها قبل از صبحانه" > Fasting
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="بعد از نهار" > Lunch
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="بعد از نهار" > Lunch
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="بعد از شام" > Dinner
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="بعد از شام" > Dinner
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="بعد صبحانه و بعد از شام" > BD
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="بعد صبحانه و بعد از شام" > BD
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="بعد از صبحانه بعد از نهار بعد از شام" > TDS
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="بعد از صبحانه بعد از نهار بعد از شام" > TDS
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="هر چهار ساعت" > Q4H
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هر چهار ساعت" > Q4H
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="هر شش ساعت" > Q6H
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هر شش ساعت" > Q6H
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="بعد از صبحانه و بعد از نهار" > F/L
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="بعد از صبحانه و بعد از نهار" > F/L
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="به هنگام نیاز یا به هنگام درد" > PRN
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="به هنگام نیاز یا به هنگام درد" > PRN
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="یک روز در میان" > qod
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="یک روز در میان" > qod
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="سه بار در هفته" >
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="سه بار در هفته" >
                                                       3tw
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="هفتگی" >
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هفتگی" >
                                                       Weekly
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="ماهانه" >
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="ماهانه" >
                                                       Monthly
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="هر شش ماه" >
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هر شش ماه" >
                                                       6m
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="45 روز یک بار" >
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="45 روز یک بار" >
                                                       45d
                                                     </label>
                                     
                                                     <label class="btn btn-default" data-toggle-class="btn-primary" >
-                                                      <input type="radio" name="'.$common_drug_1[$start].'" value="هر دو ماه یک بار" >
+                                                      <input type="radio" name="'.e($common_drug_1[$start]).'" value="هر دو ماه یک بار" >
                                                       2m
                                                     </label>
                                     
@@ -408,7 +408,7 @@ echo '
                                         <a href="setting.php" class="btn btn-default" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #e3e3e3;" >
                                             <i class="fa fa-medkit text-center col-md-12 col-sm-12 col-xs-12" style="font-size:46px;padding: 19px;" ></i>
                                             <div class="col-md-12 col-sm-12 col-xs-12" style="padding-top:17px;padding-bottom:17px;" >
-                                              + Add predefined '.$cms_menu_title[4].' to patients 
+                                              + Add predefined '.e($cms_menu_title[4]).' to patients 
                                             </div>
                                         </a>
                                     </center>';
@@ -426,7 +426,7 @@ echo '
                         echo '
                         <li role="presentation">
                             <a id="various222" href="#rejim" type="button" aria-controls="profile" role="tab" data-toggle="tab" >
-                               '.$cms_menu_title[3].'
+                               '.e($cms_menu_title[3]).'
                             </a>
                         </li>
     
@@ -446,7 +446,7 @@ echo '
                                 echo '
                                 <center>
                                     <h2 class="control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:5px;margin-top:5px;text-align:center;" >
-                                        Common Predefined '.$cms_menu_title[3].' 
+                                        Common Predefined '.e($cms_menu_title[3]).' 
                                     </h2>
                                 </center>
 
@@ -457,8 +457,8 @@ echo '
                                             if(strlen($common_rejim_1[$start])>'0')
                                             {
                                                 echo '
-                                                <option value="'.$common_rejim_1[$start].'" class="col-md-4 col-sm-12 col-xs-12" >
-                                                    '.$common_rejim_1[$start].'
+                                                <option value="'.e($common_rejim_1[$start]).'" class="col-md-4 col-sm-12 col-xs-12" >
+                                                    '.e($common_rejim_1[$start]).'
                                                 </option>';
                                             }
                                         }
@@ -473,7 +473,7 @@ echo '
                                     <a href="setting.php" class="btn btn-default" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #e3e3e3;" >                      
                                          <i class="fa fa-plus text-center col-md-12 col-sm-12 col-xs-12" style="font-size:46px;padding: 19px;" ></i>
                                          <div class="col-md-12 col-sm-12 col-md-12 col-sm-12 col-xs-12" style="padding-top:17px;padding-bottom:17px;" >
-                                             + Add predefined '.$cms_menu_title[3].' to prescribe to patients 
+                                             + Add predefined '.e($cms_menu_title[3]).' to prescribe to patients 
                                          </div>
                                     </a>
                                 </center>';
@@ -481,7 +481,7 @@ echo '
 
                                 echo '
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="margin-top:20px;" >
-                                    <input type="text" name="keyboard_common_diet"  style="width:100%;text-align:right;font-size:22px;height:40px;border:1px solid #CCC;" placeholder="Type your favorite '.$cms_menu_title[3].'" >
+                                    <input type="text" name="keyboard_common_diet"  style="width:100%;text-align:right;font-size:22px;height:40px;border:1px solid #CCC;" placeholder="Type your favorite '.e($cms_menu_title[3]).'" >
                                 </div>
                             
                             </div>
@@ -495,7 +495,7 @@ echo '
                         echo '
                         <li role="presentation">
                             <a id="various222" href="#common_return_date" type="button" aria-controls="profile" role="tab" data-toggle="tab" >
-                                '.$cms_menu_title[2].'
+                                '.e($cms_menu_title[2]).'
                             </a>
                         </li>
                         
@@ -517,7 +517,7 @@ echo '
                                     echo '
                                     <center>
                                         <h2 class="control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:5px;margin-top:5px;text-align:center;" >
-                                            Common Predefined '.$cms_menu_title[2].'
+                                            Common Predefined '.e($cms_menu_title[2]).'
                                         </h2>
                                     </center>
                                     
@@ -529,8 +529,8 @@ echo '
                                             if(strlen($common_return_date_1[$start])>'0')
                                             {
                                                 echo '
-                                                <option value="'.$common_return_date_1[$start].'" class="col-md-4 col-sm-12 col-xs-12" >
-                                                    '.$common_return_date_1[$start].'
+                                                <option value="'.e($common_return_date_1[$start]).'" class="col-md-4 col-sm-12 col-xs-12" >
+                                                    '.e($common_return_date_1[$start]).'
                                                 </option>';
                                             }
                                         }
@@ -545,7 +545,7 @@ echo '
                                         <a href="setting.php" class="btn btn-default text-center" style="font-size:18px;margin-top:50px;border-radius: 4px 4px 0 0; border: 1px solid #e3e3e3;" >
                                              <i class="fa fa-clock-o text-center col-md-12" style="font-size:46px;padding: 19px;" ></i>
                                              <div class="col-md-12 col-sm-12 col-xs-12" style="padding-top:17px;padding-bottom:17px;" >
-                                                 + Add '.$cms_menu_title[2].' time intervals Predefined to determine the next visit of patient
+                                                 + Add '.e($cms_menu_title[2]).' time intervals Predefined to determine the next visit of patient
                                              </div>
                                         </a>
                                     </center>';
@@ -553,7 +553,7 @@ echo '
 
                                 echo '
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="margin-top:20px;" >
-                                    <input type="text" name="keyboard_common_return_date"  style="width:100%;text-align:right;font-size:22px;height:40px;border:1px solid #CCC;" placeholder="Type your favorite '.$cms_menu_title[2].'" >
+                                    <input type="text" name="keyboard_common_return_date"  style="width:100%;text-align:right;font-size:22px;height:40px;border:1px solid #CCC;" placeholder="Type your favorite '.e($cms_menu_title[2]).'" >
                                 </div>
                     
                             </div>
@@ -568,7 +568,7 @@ echo '
                         echo '
                         <li role="presentation" >
                             <a id="various222" href="#para-clinic" type="button" aria-controls="profile" type="button" role="tab" data-toggle="tab" >
-                                '.$cms_menu_title[1].'
+                                '.e($cms_menu_title[1]).'
                             </a>
                         </li>
                         
@@ -648,13 +648,13 @@ echo '
                                             }
 
                                             echo '
-                                            <a class="fancybox-buttons" href="'.url('storage/images/'.$admin_id_from_users_table.'/'.$key_patient_photo->patients_photos_patient_related_id.'/para/'.$key_patient_photo->patients_photos_file_name).'" data-fancybox-group="button" style="text-align:center;" >
+                                            <a class="fancybox-buttons" href="'.e(url('storage/images/'.$admin_id_from_users_table.'/'.$key_patient_photo->patients_photos_patient_related_id.'/para/'.$key_patient_photo->patients_photos_file_name)).'" data-fancybox-group="button" style="text-align:center;" >
                                                 <div class="col-md-3 col-sm-3 col-xs-3 well" >
                                                     <div class="block_content">
                                                       <h2 class="title" align="center" style="text-align:center;" >
                                                          <b>
                                                             <div style="float:left;font-size:17px;" class="col-md-12 col-sm-12 col-xs-12" >
-                                                                '.$patients_photos_file_description.'
+                                                                '.e($patients_photos_file_description).'
                                                             </div>
                                                             <i class="fa fa-picture-o col-md-12 col-sm-12 col-xs-12" style="padding:19px;" ></i>
                                                             <div style="float:right;margin-top:10px;font-size:18px;" class="col-md-12 col-sm-12 col-xs-12" >
@@ -676,7 +676,7 @@ echo '
                                                 <i class="fa fa fa-heartbeat" style="font-size:46px;padding: 19px;" ></i>
                                             </div>
                                             <div class="col-md-12 col-sm-12 col-xs-12" style="font-size:26px;margin-top:25px;" >
-                                                No '.$cms_menu_title[1].' information was stored for this patient
+                                                No '.e($cms_menu_title[1]).' information was stored for this patient
                                             </div>
                                         </div>';
                                     }
@@ -694,7 +694,7 @@ echo '
                         echo '
                         <li role="presentation">
                             <a id="various222" href="#previous_patient_history_category" type="button" aria-controls="profile" type="button" role="tab" data-toggle="tab" >
-                                '.$cms_menu_title[0].'
+                                '.e($cms_menu_title[0]).'
                             </a>
                         </li>
                         
@@ -729,7 +729,7 @@ echo '
                                                         echo '
                                                         <!-- Button trigger modal -->
                                                         <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#ehr_detail_'.$ehr_document_number_trick.'" style="margin:5px 5px 5px 5px;" >
-                                                          '.$ehr_document_number_trick.' => '.substr($key_ehr->created_at , '0' , '10').'
+                                                          '.$ehr_document_number_trick.' => '.e(substr($key_ehr->created_at , '0' , '10')).'
                                                         </button>
                                                         
                                                         <!-- START Modal -->
@@ -739,7 +739,7 @@ echo '
                                                               <div class="modal-header">
                                                                 <center>
                                                                     <h5 class="modal-title" id="exampleModalLabel" style="float:none;">
-                                                                        '.$ehr_document_number_trick.' => '.substr($key_ehr->created_at , '0' , '10').'
+                                                                        '.$ehr_document_number_trick.' => '.e(substr($key_ehr->created_at , '0' , '10')).'
                                                                     </h5>
                                                                 </center>
                                                                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
@@ -752,8 +752,8 @@ echo '
                                                                 {
                                                                     echo '
                                                                     <div class="well" style="background-color: inherit;border-bottom:0px;border-left:0px;font-size:17px;margin-bottom:0px;padding-bottom:0px;" >
-                                                                        ' . $cms_menu_title[4] . '
-                                                                        <p class="common-drug" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;">'.$key_ehr->EHR_document_prescribed_common_drug.'</p>
+                                                                        ' . e($cms_menu_title[4]) . '
+                                                                        <p class="common-drug" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;">'.e($key_ehr->EHR_document_prescribed_common_drug).'</p>
                                                                     </div>';
                                                                 }
 
@@ -761,8 +761,8 @@ echo '
                                                                 {
                                                                     echo '
                                                                     <div class="well" style="background-color: inherit;border-bottom:0px;border-left:0px;font-size:17px;margin-bottom:0px;padding-bottom:0px;" >
-                                                                         ' . $cms_menu_title[3] . '
-                                                                        <p class="common-rejim" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >'.$key_ehr->EHR_document_prescribed_common_diet.'</p>
+                                                                         ' . e($cms_menu_title[3]) . '
+                                                                        <p class="common-rejim" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >'.e($key_ehr->EHR_document_prescribed_common_diet).'</p>
                                                                     </div>';
                                                                 }
 
@@ -770,15 +770,15 @@ echo '
                                                                 {
                                                                     echo '
                                                                     <div class="well" style="background-color: inherit;border-bottom:0px;border-left:0px;font-size:17px;margin-bottom:0px;padding-bottom:0px;" >
-                                                                        '.$cms_menu_title[2] .'
-                                                                        <p class="common-return-date" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >'.$EHR_document_prescribed_next_appointment.'</p>
+                                                                        '.e($cms_menu_title[2]) .'
+                                                                        <p class="common-return-date" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >'.e($EHR_document_prescribed_next_appointment).'</p>
                                                                     </div>';
                                                                 }
 
                                                                 echo '
                                                                 <div class="well" style="background-color: inherit;border-bottom:0px;border-left:0px;font-size:17px;margin-bottom:0px;padding-bottom:0px;" >
                                                                     Doctor:
-                                                                    <p class="child-dr-name-rel-doc" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >'.$EHR_document_related_clinic_doctor_name_trick.'</p>
+                                                                    <p class="child-dr-name-rel-doc" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >'.e($EHR_document_related_clinic_doctor_name_trick).'</p>
                                                                 </div>
                                                                 
                                                               </div>
@@ -822,7 +822,7 @@ echo '
                         echo '
                         <li role="presentation" >
                             <a id="various222" href="#chart" type="button" aria-controls="profile" type="button" role="tab" data-toggle="tab" >
-                                '.$cms_menu_title[9].'
+                                '.e($cms_menu_title[9]).'
                             </a>
                         </li>
 
@@ -834,28 +834,28 @@ echo '
                         
                                     <div class="col-md-3 col-sm-3 col-xs-12" style="margin-top:20px;" >
                                         <div class="btn btn-group col-md-12 col-sm-12 col-xs-12" style="font-size: 18px!important;color:gray;" >
-                                            '.$cms_menu_title[10].'
+                                            '.e($cms_menu_title[10]).'
                                         </div>
                                         <input type="text" name="keyboard_chart_1" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
                                     </div>
                         
                                     <div class="col-md-3 col-sm-3 col-xs-12" style="margin-top:20px;" >
                                         <div class="btn btn-group col-md-12 col-sm-12 col-xs-12" style="font-size: 18px!important;color:gray;" >
-                                            '.$cms_menu_title[11].'
+                                            '.e($cms_menu_title[11]).'
                                         </div>
                                         <input type="text" name="keyboard_chart_2" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
                                     </div>
                         
                                     <div class="col-md-3 col-sm-3 col-xs-12" style="margin-top:20px;" >
                                         <div class="btn btn-group col-md-12 col-sm-12 col-xs-12" style="font-size: 18px!important;color:gray;" >
-                                            '.$cms_menu_title[12].'
+                                            '.e($cms_menu_title[12]).'
                                         </div>
                                         <input type="text" name="keyboard_chart_3" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
                                     </div>
                         
                                     <div class="col-md-3 col-sm-3 col-xs-12" style="margin-top:20px;" >
                                         <div class="btn btn-group col-md-12 col-sm-12 col-xs-12" style="font-size: 18px!important;color:gray;" >
-                                            '.$cms_menu_title[13].'
+                                            '.e($cms_menu_title[13]).'
                                         </div>
                                         <input type="text" name="keyboard_chart_4" style="width:100%;font-size:14px;height:40px;" placeholder="Type your favorite value" >
                                     </div>
@@ -884,7 +884,7 @@ echo '
 
 <div class="well col-md-12 col-sm-12 col-xs-12" style="min-height:52px;" >
 
-<div style="float:right;font-size:16px;margin-right:9px;" >Name: '.$result_of_patients_general_infos->patient_first_name.' '.$result_of_patients_general_infos->patient_last_name.'</div>
+<div style="float:right;font-size:16px;margin-right:9px;" >Name: '.e($result_of_patients_general_infos->patient_first_name).' '.e($result_of_patients_general_infos->patient_last_name).'</div>
 
 <div style="float:right;font-size:16px;margin-right:10px;" >' ;
     if($result_of_patients_general_infos->patient_relationship_status === 'single')
@@ -904,12 +904,12 @@ echo '
 
 if( isset($EHR_document_related_clinic_doctor_name) )
 {
-    echo '<div style="float:right;font-size:16px;margin-right:10px;" >Doctor: '.$EHR_document_related_clinic_doctor_name.' | </div>' ;
+    echo '<div style="float:right;font-size:16px;margin-right:10px;" >Doctor: '.e($EHR_document_related_clinic_doctor_name).' | </div>' ;
 }
 
 if( strlen($result_of_patients_general_infos->patient_birth_day) > 0 )
 {
-    echo '<div style="float:right;font-size:16px;margin-right:10px;" >Birthday: '.$result_of_patients_general_infos->patient_birth_day.' | </div>' ;
+    echo '<div style="float:right;font-size:16px;margin-right:10px;" >Birthday: '.e($result_of_patients_general_infos->patient_birth_day).' | </div>' ;
 }
 
 if( Auth::user()->telegram === 'true' )
@@ -935,10 +935,10 @@ echo '
     <span class="glyphicon glyphicon-arrow-down" aria-hidden="true"></span>
 </div>
 
-<input  type="hidden"  name="encrypted_patient_id"                    value="'.$EHR_document_patient_related_id_encrypted.'" >
+<input  type="hidden"  name="encrypted_patient_id"                    value="'.e($EHR_document_patient_related_id_encrypted).'" >
 <input  type="hidden"  name="encrypted_patient_name"                  value="'.encryptDecrypt('encrypt', $result_of_patients_general_infos->patient_first_name.' '.$result_of_patients_general_infos->patient_last_name).'" >
-<input  type="hidden"  name="EHR_document_related_appointment_id"     value="'.$EHR_document_related_appointment_id.'" >
-<input  type="hidden"  name="EHR_document_related_clinic_doctor_name" value="'.$EHR_document_related_clinic_doctor_name.'" >
+<input  type="hidden"  name="EHR_document_related_appointment_id"     value="'.e($EHR_document_related_appointment_id).'" >
+<input  type="hidden"  name="EHR_document_related_clinic_doctor_name" value="'.e($EHR_document_related_clinic_doctor_name).'" >
 
 <button type="submit"  name="final" class="btn btn-success btn-lg btn-block col-md-12 col-sm-12 col-xs-12 uiuxtrick" style="font-size:25px;position: fixed;bottom: 0px;right: 0px;z-index: 1;" onclick="this.disabled=true;this.form.submit();formSubmitting=true;" ><i class="fa fa-folder-open-o" aria-hidden="true"></i> Save</button>
 

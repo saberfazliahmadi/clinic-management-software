@@ -9,7 +9,7 @@ echo '
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>'.$title_of_page.'</title>
+    <title>'.e($title_of_page).'</title>
 
     <!-- Bootstrap -->
     <link href="'.url('back/vendors/bootstrap/dist/css/bootstrap.min.css').'" rel="stylesheet">
@@ -123,14 +123,14 @@ label
                                 <li>
                                     <a href="#patients_search_form" id="various222" style="font-size: 16px!important;font-weight:bolder;" >                              
                                         <span class="glyphicon glyphicon-search" aria-hidden="true" style="float:left;margin-top:15px;color: #E7E7E7;font-weight: bolder!important;margin-top:0px;" ></span>
-                                        &nbsp;&nbsp;' . $cms_menu_title_data_from_middleware[14] . '
+                                        &nbsp;&nbsp;' . e($cms_menu_title_data_from_middleware[14]) . '
                                     </a>
                                 </li>
                                 
                                 <li>
                                     <a href="'.route('patients.create').'" style="font-size: 16px!important;font-weight:bolder;" >
                                         <span class="glyphicon glyphicon-plus" aria-hidden="true" style="float:left;margin-top:15px;color: #E7E7E7;font-weight: bolder!important;margin-top:0px;" ></span>
-                                        &nbsp;&nbsp;' . $cms_menu_title_data_from_middleware[15] . '
+                                        &nbsp;&nbsp;' . e($cms_menu_title_data_from_middleware[15]) . '
                                     </a>
                                 </li>
                                 
@@ -223,7 +223,7 @@ label
                                         <span style="float:left;margin-top:15px;margin-left:15px;" >
                                             <a href="'.route('home').'" style="color:gray;" >
                                                 <span class="fa fa-user-md" aria-hidden="true" style="float:left;font-size:26px;margin-left:0px;"></span>
-                                                ' . $cms_menu_title_data_from_middleware[17] . ' '.ucwords(Auth::user()->name).'
+                                                ' . e($cms_menu_title_data_from_middleware[17]) . ' '.e(ucwords(Auth::user()->name)).'
                                             </a>
                                         </span>
                                     </li>
@@ -232,7 +232,7 @@ label
                                         <span style="float:left;margin-top:15px;margin-left:15px;" >
                                             <a href="'.route('appointments.index').'">
                                                 <span class="fa fa-list" aria-hidden="true" style="float:left;font-size:26px;margin-left:0px;"></span>
-                                                ' . $cms_menu_title_data_from_middleware[18] . '
+                                                ' . e($cms_menu_title_data_from_middleware[18]) . '
                                             </a>
                                         </span>
                                     </li>
@@ -241,7 +241,7 @@ label
                                         <span style="float:left;margin-top:15px;margin-left:15px;" >
                                             <a href="'.route('appointments.index').'">
                                                 <span class="glyphicon glyphicon-envelope" aria-hidden="true" style="float:left;font-size:26px;margin-left:0px;"></span>
-                                                ' . $cms_menu_title_data_from_middleware[19] . '
+                                                ' . e($cms_menu_title_data_from_middleware[19]) . '
                                             </a>
                                         </span>
                                     </li>
@@ -250,7 +250,7 @@ label
                                         <span style="float:left;margin-top:15px;margin-left:15px;" >
                                             <a href="'.route('financial.main.page').'">
                                                 <span class="fa fa-money" aria-hidden="true" style="float:left;font-size:26px;margin-left:0px;"></span>
-                                                ' . $cms_menu_title_data_from_middleware[20] . '
+                                                ' . e($cms_menu_title_data_from_middleware[20]) . '
                                             </a>
                                         </span>
                                     </li>
@@ -259,7 +259,7 @@ label
                                         <span style="float:left;margin-top:15px;margin-left:15px;" >
                                             <a href="'.route('users.edit.password').'" >
                                                 <span class="fa fa-lock" aria-hidden="true" style="float:left;font-size:26px;margin-left:0px;"></span>
-                                                &nbsp;&nbsp;' . $cms_menu_title_data_from_middleware[24] . '
+                                                &nbsp;&nbsp;' . e($cms_menu_title_data_from_middleware[24]) . '
                                             </a>
                                         </span>
                                     </li>' ;
@@ -272,7 +272,7 @@ label
                                             <span style="float:left;margin-top:15px;margin-left:15px;" >
                                                 <a href="'.route('users.edit').'">
                                                     <span class="fa fa-cog" aria-hidden="true" style="float:left;font-size:26px;margin-left:0px;"></span>
-                                                    &nbsp;' . $cms_menu_title_data_from_middleware[25] . '
+                                                    &nbsp;' . e($cms_menu_title_data_from_middleware[25]) . '
                                                 </a>
                                             </span>
                                         </li>' ;
@@ -297,7 +297,7 @@ label
                                         <span style="float:left;margin-top:15px;margin-left:15px;" >
                                             <a href="'.route('home').'">
                                                 <span class="fa fa-users" aria-hidden="true" style="float:left;font-size:26px;margin-left:0px;"></span>
-                                                ' . $cms_menu_title_data_from_middleware[26] . '
+                                                ' . e($cms_menu_title_data_from_middleware[26]) . '
                                             </a>
                                         </span>
                                     </li>
@@ -306,7 +306,7 @@ label
                                         <span style="float:left;margin-top:15px;margin-left:15px;" >
                                             <a href="'.route('home').'">
                                                 <span class="fa fa-question" aria-hidden="true" style="float:left;font-size:26px;margin-left:0px;"></span>
-                                                &nbsp;&nbsp;&nbsp;&nbsp;' . $cms_menu_title_data_from_middleware[27] . '
+                                                &nbsp;&nbsp;&nbsp;&nbsp;' . e($cms_menu_title_data_from_middleware[27]) . '
                                             </a>
                                         </span>
                                     </li>
@@ -317,7 +317,7 @@ label
                                         <form method="POST" action="'.route('logout').'" >
                                             <input type="hidden" name="_token" value="'.csrf_token().'" >
                                             <input type="hidden" name="_method" value="POST" >
-                                            <input type="submit" name="logout" value="' . $cms_menu_title_data_from_middleware[28] . '" class="btn btn-success" >
+                                            <input type="submit" name="logout" value="' . e($cms_menu_title_data_from_middleware[28]) . '" class="btn btn-success" >
                                         </form>
                                     </li>
                                     
@@ -334,14 +334,14 @@ label
 
                                     echo '
                                     <span style="font-weight:bolder;" >
-                                        '.date('Y-m-d').' ' . $cms_menu_title_data_from_middleware[16] . '
+                                        '.date('Y-m-d').' ' . e($cms_menu_title_data_from_middleware[16]) . '
                                     </span>' ;
 
                                     if( $count_of_appointment_in_header_for_patients_on_waiting_situation !== 0 )
                                     {
                                         echo '
                                         <span style="font-size:16px;" >
-                                            ('.$count_of_appointment_in_header_for_patients_on_waiting_situation.')
+                                            ('.e($count_of_appointment_in_header_for_patients_on_waiting_situation).')
                                         </span>' ;
                                     }
 
@@ -420,25 +420,25 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
         if( $key_appointment->appointment_status === '1' && $key_appointment->appointment_canceling_status == 'f' )
         {
             $appointment_status_div_color_trick = '#green;' ;
-            $trick_of_show_check_box = '<input type="radio" name="appointment_id" value="'.$key_appointment->appointment_id.'" class="flat" required >' ;
+            $trick_of_show_check_box = '<input type="radio" name="appointment_id" value="'.e($key_appointment->appointment_id).'" class="flat" required >' ;
             if( Auth::user()->telegram === 'true')
-            { $trick_of_show_check_box = 'Approved <input type="radio" name="appointment_id" value="'.$key_appointment->appointment_id.'" class="flat" required >' ; }
+            { $trick_of_show_check_box = 'Approved <input type="radio" name="appointment_id" value="'.e($key_appointment->appointment_id).'" class="flat" required >' ; }
             $opacity_appointment_trick = '' ;
         }
         elseif( $key_appointment->appointment_status === '1' && $key_appointment->appointment_canceling_status === NULL )
         {
             $appointment_status_div_color_trick = '#orange;' ;
-            $trick_of_show_check_box = '<input type="radio" name="appointment_id" value="'.$key_appointment->appointment_id.'" class="flat" required >' ;
+            $trick_of_show_check_box = '<input type="radio" name="appointment_id" value="'.e($key_appointment->appointment_id).'" class="flat" required >' ;
             if( Auth::user()->telegram === 'true')
-            { $trick_of_show_check_box = 'Not Defined <input type="radio" name="appointment_id" value="'.$key_appointment->appointment_id.'" class="flat" required >' ;}
+            { $trick_of_show_check_box = 'Not Defined <input type="radio" name="appointment_id" value="'.e($key_appointment->appointment_id).'" class="flat" required >' ;}
             $opacity_appointment_trick = '' ;
         }
         elseif( $key_appointment->appointment_canceling_status == 't' )
         {
             $appointment_status_div_color_trick = 'red;' ;
-            $trick_of_show_check_box = '<input type="radio" name="appointment_id" value="'.$key_appointment->appointment_id.'" class="flat" required >' ;
+            $trick_of_show_check_box = '<input type="radio" name="appointment_id" value="'.e($key_appointment->appointment_id).'" class="flat" required >' ;
             if( Auth::user()->telegram === 'true')
-            { $trick_of_show_check_box = 'Canceled <input type="radio" name="appointment_id" value="'.$key_appointment->appointment_id.'" class="flat" required >' ; }
+            { $trick_of_show_check_box = 'Canceled <input type="radio" name="appointment_id" value="'.e($key_appointment->appointment_id).'" class="flat" required >' ; }
             $opacity_appointment_trick = 'opacity: 0.5;' ;
         }
 
@@ -452,7 +452,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                 </div>
                 <div style="float:right;border:0px;background-color:#F7F7F7;box-shadow: none!important;color:'.$appointment_status_div_color_trick.'" class="well" >
                     '.$trick_of_show_check_box.'
-                    <input type="hidden" name="current_date" value="'.$key_appointment->appointment_date.'" >
+                    <input type="hidden" name="current_date" value="'.e($key_appointment->appointment_date).'" >
                 </div>
                 <br>
             </label>
@@ -463,13 +463,13 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                     <center>
                     <div style="float:right;margin-top:14px;font-size:15pt;color:'.$appointment_status_div_color_trick.$opacity_appointment_trick.'" >
                         
-                        '.$key_appointment->appointment_time.'
+                        '.e($key_appointment->appointment_time).'
                         <br>
-                        <span title="'.$key_appointment->appointment_service_type.'" style="font-size:12px;">' ;
-                            if(strlen($key_appointment->appointment_service_type) > 30)
-                            { echo substr($key_appointment->appointment_service_type, 0, 30).'...' ; }
+                        <span title="'.e($key_appointment->appointment_service_type).'" style="font-size:12px;">' ;
+                            if(mb_strlen($key_appointment->appointment_service_type) > 30)
+                            { echo e(mb_substr($key_appointment->appointment_service_type, 0, 30)).'...' ; }
                             else
-                            { echo $key_appointment->appointment_service_type ; }
+                            { echo e($key_appointment->appointment_service_type) ; }
                         echo '
                         </span>
                          
@@ -479,9 +479,9 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                 
                 <div class="col-md-5 col-sm-5 col-xs-5" style="font-size:15pt;float:right;color:'.$appointment_status_div_color_trick.$opacity_appointment_trick.'" >
                     <div style="float:right;margin-top:12px;" >
-                        '.$key_appointment->patient_first_name.' '.$key_appointment->patient_last_name.'
+                        '.e($key_appointment->patient_first_name).' '.e($key_appointment->patient_last_name).'
                         <br>
-                        '.$key_appointment->patient_mobile_number ;
+                        '.e($key_appointment->patient_mobile_number) ;
 
                         if( Auth::user()->telegram === 'true')
                         {
@@ -511,7 +511,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                 <div class="col-md-5 col-sm-5 col-xs-5" style="font-size:15pt;float:right;color:'.$appointment_status_div_color_trick.$opacity_appointment_trick.'" >
                     
                     <div class="col-md-12 col-sm-12 col-xs-12" style="float:right;margin-top:12px;text-align:center;" >
-                        '.$key_appointment->appointment_child_dr_related_name.'
+                        '.e($key_appointment->appointment_child_dr_related_name).'
                     </div>
                     <br>' ;
 
@@ -521,7 +521,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                         echo '
                         <center>
                         <div style="float:right;margin-right:15px;margin-top:12px;" class="col-md-12 col-sm-12 col-xs-12" >
-                            <select name="money_receive['.$key_appointment->appointment_id.'][]" id="dates-field2" class="multiselect-ui form-control" multiple="multiple" style="font-size:18px!important;" >';
+                            <select name="money_receive['.e($key_appointment->appointment_id).'][]" id="dates-field2" class="multiselect-ui form-control" multiple="multiple" style="font-size:18px!important;" >';
                                 // Explode and make array type variable
                                 $financial_management = explode(",",$financial_management_data_in_header) ;
                                 // Estimate how many index exist in this variable
@@ -533,8 +533,8 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                                     if( strlen($financial_management[$start]) > 0 )
                                     {
                                         echo '
-                                        <option value="'.trim(substr($financial_management[$start], strpos($financial_management[$start], ":") + 1)).'" class="col-md-12 col-sm-12 col-xs-12" >
-                                            '.$financial_management[$start].'
+                                        <option value="'.e(trim(substr($financial_management[$start], strpos($financial_management[$start], ":") + 1))).'" class="col-md-12 col-sm-12 col-xs-12" >
+                                            '.e($financial_management[$start]).'
                                         </option>' ;
                                     }
                                 }
@@ -548,7 +548,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                     <div class="col-md-12 col-sm-12 col-xs-12" style="float:right;text-align:center;font-size:14px;" >';
                         if($key_appointment->appointment_received_financial_status > 0)
                         {
-                            echo '$'.$key_appointment->appointment_received_financial_status.'<span class="fa fa-money" aria-hidden="true" style="margin-left:5px;font-size:20px;" title="$'.$key_appointment->appointment_received_financial_status.' of This Appointment Received" ></span>' ;
+                            echo '$'.e($key_appointment->appointment_received_financial_status).'<span class="fa fa-money" aria-hidden="true" style="margin-left:5px;font-size:20px;" title="$'.e($key_appointment->appointment_received_financial_status).' of This Appointment Received" ></span>' ;
                         }
                         elseif($key_appointment->appointment_status == '0' && !($key_appointment->appointment_received_financial_status > 0))
                         {
@@ -574,7 +574,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                 {
                     echo '
                     <div style="'.$opacity_appointment_trick.';margin-top:12px;" >
-                        <a title="Display EHR Document" href="'.route('ehr.create', [ 'encrypted_patient_id' => $encrypted_patient_id_header, 'appointment_id' => $key_appointment->appointment_id , 'child_dr_related_name' => $trick_of_variable_appointment_child_dr_related_name ]).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" >
+                        <a title="Display EHR Document" href="'.e(route('ehr.create', [ 'encrypted_patient_id' => $encrypted_patient_id_header, 'appointment_id' => $key_appointment->appointment_id , 'child_dr_related_name' => $trick_of_variable_appointment_child_dr_related_name ])).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" >
                             <i class="fa fa-clone"></i>
                             EHR Doc
                         </a>
@@ -609,39 +609,39 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                         
                         <h3 style="line-height: inherit;overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >
                             
-                            Full Name: '.$key_appointment->patient_first_name.' '.$key_appointment->patient_last_name.'
+                            Full Name: '.e($key_appointment->patient_first_name).' '.e($key_appointment->patient_last_name).'
                             <hr>
-                            Mobile Number: '.$key_appointment->patient_mobile_number.'
+                            Mobile Number: '.e($key_appointment->patient_mobile_number).'
                             <hr>
-                            Last Appointment Date & time: '.$key_appointment->patient_last_appointment_date.' '.$key_appointment->patient_last_appointment_time.'
+                            Last Appointment Date & time: '.e($key_appointment->patient_last_appointment_date).' '.e($key_appointment->patient_last_appointment_time).'
                             <hr>
-                            Last Appointment Service Type: '.$key_appointment->appointment_service_type.'
+                            Last Appointment Service Type: '.e($key_appointment->appointment_service_type).'
                             <hr>
-                            Birthday: '.$key_appointment->patient_birth_day.'
+                            Birthday: '.e($key_appointment->patient_birth_day).'
                             <hr>
-                            Nationality Number: '.$key_appointment->patient_nationality_number.'
+                            Nationality Number: '.e($key_appointment->patient_nationality_number).'
                             <hr>
-                            Address: '.$key_appointment->patient_address.'
+                            Address: '.e($key_appointment->patient_address).'
                             <hr>
-                            Phone Number: '.$key_appointment->patient_phone_number.'
+                            Phone Number: '.e($key_appointment->patient_phone_number).'
                             <hr>
-                            Phone Mobile number: '.$key_appointment->patient_mobile_number.'
+                            Phone Mobile number: '.e($key_appointment->patient_mobile_number).'
                             <hr>
-                            Email Address: '.$key_appointment->patient_email_address.'
+                            Email Address: '.e($key_appointment->patient_email_address).'
                             <hr>
-                            Relationship Status: '.$key_appointment->patient_relationship_status.'
+                            Relationship Status: '.e($key_appointment->patient_relationship_status).'
                             <hr>
-                            Gender: '.$key_appointment->patient_gender.'
+                            Gender: '.e($key_appointment->patient_gender).'
                             <hr>
-                            Submission Type: '.$key_appointment->patient_submit_type.'
+                            Submission Type: '.e($key_appointment->patient_submit_type).'
                             <hr>
-                            Surgery History: '.$key_appointment->patient_surgery_history.'
+                            Surgery History: '.e($key_appointment->patient_surgery_history).'
                             <hr>
-                            Disease Background: '.$key_appointment->patient_disease_background.'
+                            Disease Background: '.e($key_appointment->patient_disease_background).'
                             <hr>
-                            Medication history: '.$key_appointment->patient_medication_history.'
+                            Medication history: '.e($key_appointment->patient_medication_history).'
                             <hr>
-                            More Description: '.$key_appointment->patient_more_description.'
+                            More Description: '.e($key_appointment->patient_more_description).'
                         </h3>
                          
                         </div>
@@ -705,12 +705,12 @@ else
     if($errors->any())
     {
         foreach($errors->all() as $error)
-        { echo '<div class="col-md-10 col-sm-10 col-xs-10 alert alert-danger" role="alert" style="float:right;" > <button type="button" class="close" data-dismiss="alert" aria-label="Close"  ><span aria-hidden="true">&times;</span></button> <h4 style="font-size:25px;text-align:center!important;overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >'.$error.'</h4></div>' ;  }
+        { echo '<div class="col-md-10 col-sm-10 col-xs-10 alert alert-danger" role="alert" style="float:right;" > <button type="button" class="close" data-dismiss="alert" aria-label="Close"  ><span aria-hidden="true">&times;</span></button> <h4 style="font-size:25px;text-align:center!important;overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >'.nl2br(e($error)).'</h4></div>' ;  }
     }
 
     if( Session::get('success_message') !== '' && session()->has('success_message') )
     {
-        echo '<div class="col-md-12 col-sm-12 col-xs-12" style="float:right!important;" ><div class="col-md-10 col-sm-10 col-xs-10 alert alert-success" role="alert" style="text-align:center!important;overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;float:right!important;" > <button type="button" class="close" data-dismiss="alert" aria-label="Close" style="font-size:50px;margin-left:15px!important;" ><span aria-hidden="true">&times;</span></button><h3>'.Session::get('success_message').'</h3></div></div>' ;
+        echo '<div class="col-md-12 col-sm-12 col-xs-12" style="float:right!important;" ><div class="col-md-10 col-sm-10 col-xs-10 alert alert-success" role="alert" style="text-align:center!important;overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;float:right!important;" > <button type="button" class="close" data-dismiss="alert" aria-label="Close" style="font-size:50px;margin-left:15px!important;" ><span aria-hidden="true">&times;</span></button><h3>'.nl2br(e(Session::get('success_message'))).'</h3></div></div>' ;
         session()->pull('success_message') ;
     }
 ?>

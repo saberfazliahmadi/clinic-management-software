@@ -13,6 +13,6 @@ class CheckValidityOfAppointmentIDRule implements Rule
 
     public function message()
     {
-        return '<span style="color:blue;">The Requested :attribute of Patient Does Not Exist!</span>';
+        return 'The Requested :attribute of Patient Does Not Exist!';
     }
 }

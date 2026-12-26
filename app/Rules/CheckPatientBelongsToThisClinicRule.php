@@ -30,6 +30,6 @@ class CheckPatientBelongsToThisClinicRule implements Rule
     // The message is the same for a patient of another clinic and for a patient which does not exist, so it does not reveal which ids are in use
     public function message()
     {
-        return '<span style="color:blue;">The Requested Patient Does Not Exist!</span>' ;
+        return 'The Requested Patient Does Not Exist!' ;
     }
 }

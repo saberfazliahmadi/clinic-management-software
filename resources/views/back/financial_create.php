@@ -20,7 +20,7 @@ echo '
     <div style="width: 100%;height: 80px;padding: 10px 0;" >
 	  <center>
 		 <h3 style="text-align:center;">
-			 '.$title_of_page.'
+			 '.e($title_of_page).'
 			 <br>
 		 </h3>
 	  </center>
@@ -84,7 +84,7 @@ echo '
 							
 							    <div class="col-md-12 col-sm-12 col-xs-12" style="margin-top:20px;" >
                                     <div style="float:left;" > * Required: Amount of Transaction (JUST TYPE NUMBERS): </div>
-                                    <div > <input type="text" name="amount_of_payment" min="1" max="25" value="'.old('amount_of_payment').'" title="Amount of transaction * Required Field"  placeholder="Amount of transaction :" data-requiredmsg="Enter Title of transaction :" required="required" class="col-md-4 form-control" autocomplete="off" autocomplete="false" style="height:50px;" > </div>
+                                    <div > <input type="text" name="amount_of_payment" min="1" max="25" value="'.e(old('amount_of_payment')).'" title="Amount of transaction * Required Field"  placeholder="Amount of transaction :" data-requiredmsg="Enter Title of transaction :" required="required" class="col-md-4 form-control" autocomplete="off" autocomplete="false" style="height:50px;" > </div>
                                 </div>
                                     
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="margin-top:20px;" >
@@ -93,7 +93,7 @@ echo '
                                 
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="margin-top:20px;" >
                                     <div class="input-group date" style="float:left;" >
-                                        <input type="text" name="financial_transaction_date" value="'.old('financial_transaction_date').'" class="form-control col-md-7 col-xs-12" id="dateMiladi" placeholder="Choose a Date" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#dateMiladi" data-enabletimepicker="false"
+                                        <input type="text" name="financial_transaction_date" value="'.e(old('financial_transaction_date')).'" class="form-control col-md-7 col-xs-12" id="dateMiladi" placeholder="Choose a Date" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#dateMiladi" data-enabletimepicker="false"
     data-placement="bottom" data-disablebeforetoday="false" data-isgregorian="true" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" required />
                                         <span class="input-group-addon">
                                             <span class="glyphicon glyphicon-calendar" style="opacity: 0.5;" ></span>
@@ -142,7 +142,7 @@ echo '
                                                 {
                                                     echo '
                                                     <label class="btn btn-default well" data-toggle-class="btn-primary" style="font-size:20px;background-color:white;border: 1px solid #ccc;border-radius: 4px!important;margin-top:5px;margin-bottom:5px;" >
-                                                        <input type="radio" name="title_of_payment" value="' . $appointment_service_type[$start] . '" required="required"  > ' . $appointment_service_type[$start] . '
+                                                        <input type="radio" name="title_of_payment" value="' . e($appointment_service_type[$start]) . '" required="required"  > ' . e($appointment_service_type[$start]) . '
                                                     </label>';
                                                 }
                                             }
@@ -153,7 +153,7 @@ echo '
                                     
                                     <div class="col-md-12 col-sm-12 col-xs-12" >
                                        <div style="float:left;" > Patient Number of This Transaction (Optional): </div>
-                                       <div> <input type="text" name="medical_document_number" min="1" max="11" value="'.old('medical_document_number').'" title="Patient Number of This Transaction (Optional)" placeholder="Medical Document Number :"  data-requiredmsg="Enter Medical Document Number :" class="col-md-4 form-control" autocomplete="off" autocomplete="false" style="height:50px;" > </div>
+                                       <div> <input type="text" name="medical_document_number" min="1" max="11" value="'.e(old('medical_document_number')).'" title="Patient Number of This Transaction (Optional)" placeholder="Medical Document Number :"  data-requiredmsg="Enter Medical Document Number :" class="col-md-4 form-control" autocomplete="off" autocomplete="false" style="height:50px;" > </div>
                                     </div>
                                     
                                     <label class="control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:0px;font-size:19px;font-weight:normal;margin-top:20px;" >
@@ -181,7 +181,7 @@ echo '
                                             {
                                                 echo '
                                                 <label class="btn btn-default well" data-toggle-class="btn-primary" style="font-size:20px;background-color:white;border: 1px solid #ccc;border-radius: 4px!important;" >
-                                                    <input type="radio" name="financial_transaction_child_dr_related_name" value="' . $common_clinic_dr_1[$start] . '"  > ' . $common_clinic_dr_1[$start] . '
+                                                    <input type="radio" name="financial_transaction_child_dr_related_name" value="' . e($common_clinic_dr_1[$start]) . '"  > ' . e($common_clinic_dr_1[$start]) . '
                                                 </label>' ;
                                             }
                                         }
@@ -198,7 +198,7 @@ echo '
                                 <div class="col-md-12 col-sm-12 col-xs-12" style="float:none;" align="center" >
                                     <div class="col-md-12 col-sm-12 col-xs-12" style="margin-top:20px;" >
                                         <div style="float:left;" > Time of Transaction (Optional): </div>
-                                        <div > <input type="text" name="financial_transaction_time"  min="1" value="'.old('financial_transaction_time').'" title="Time of transaction"  placeholder="Time of transaction :" data-requiredmsg="Enter Time of transaction :" class="col-md-4 form-control" autocomplete="off" autocomplete="false" style="height:50px;" > </div>
+                                        <div > <input type="text" name="financial_transaction_time"  min="1" value="'.e(old('financial_transaction_time')).'" title="Time of transaction"  placeholder="Time of transaction :" data-requiredmsg="Enter Time of transaction :" class="col-md-4 form-control" autocomplete="off" autocomplete="false" style="height:50px;" > </div>
                                     </div>
                                     
                                 </div>
@@ -263,35 +263,35 @@ echo '
                                     echo '
                                     <div class="col-md-12 col-sm-12 col-xs-12" style="padding-bottom:5px;border-bottom:1px solid gray;" >
                                         <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                            '.$key_10_transaction->financial_transaction_id.'
+                                            '.e($key_10_transaction->financial_transaction_id).'
                                             <br>' ;
                                             if(strlen($key_10_transaction->financial_appointment_related_id) > 0)
                                             {
-                                              echo '<a href="'.$key_10_transaction->financial_appointment_related_id.'" style="font-weight:bolder;font-size:22px;" ><span class="glyphicon glyphicon-file" aria-hidden="true"></span></a>' ;
+                                              echo '<a href="'.e($key_10_transaction->financial_appointment_related_id).'" style="font-weight:bolder;font-size:22px;" ><span class="glyphicon glyphicon-file" aria-hidden="true"></span></a>' ;
                                             }
                                         echo '
                                         </div>
                                         <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                            '.$key_10_transaction->financial_patient_related_id.'
+                                            '.e($key_10_transaction->financial_patient_related_id).'
                                             <br>
-                                            '.$key_10_transaction->patient_first_name.' '.$key_10_transaction->patient_last_name.'
-                                            <br>
-                                        </div>
-                                        <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                            '.$key_10_transaction->financial_transaction_child_dr_related_name.'
+                                            '.e($key_10_transaction->patient_first_name).' '.e($key_10_transaction->patient_last_name).'
                                             <br>
                                         </div>
                                         <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                             '.$key_10_transaction->financial_transaction_type.' '.$key_10_transaction->financial_transaction_amount.'
+                                            '.e($key_10_transaction->financial_transaction_child_dr_related_name).'
                                             <br>
                                         </div>
                                         <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
-                                            '.$key_10_transaction->financial_transaction_title.'
+                                             '.e($key_10_transaction->financial_transaction_type).' '.e($key_10_transaction->financial_transaction_amount).'
+                                            <br>
+                                        </div>
+                                        <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
+                                            '.e($key_10_transaction->financial_transaction_title).'
                                             <br>
                                         </div>
                                         <div class="col-md-2 col-sm-2 col-xs-2" style="margin-top:25px;" >
                                             <center>
-                                                ' . $key_10_transaction->financial_transaction_date . ' - ' . $key_10_transaction->financial_transaction_time . '
+                                                ' . e($key_10_transaction->financial_transaction_date) . ' - ' . e($key_10_transaction->financial_transaction_time) . '
                                                 <br>
                                                 <button type="submit" form="delete_form" formaction="'.route('financial.destroy' , $key_10_transaction->financial_transaction_id ).'" style="margin-top:10px;float:none!important;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" onclick="return confirm(\'Are you sure to delete this appointment?\') " title="Delete This Financial Transaction">
                                                     <i class="fa fa-trash-o" aria-hidden="true"></i>

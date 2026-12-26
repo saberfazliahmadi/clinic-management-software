@@ -65,22 +65,19 @@ $cms_menu_title = explode("," , Auth::user()->cms_menu_title)  ;
 $telegram_text_content = '' ;
 if( strlen($EHR_document_prescribed_common_drug) > 0 )
 {
-    $telegram_text_content .= $cms_menu_title[4].':<br>'.str_replace( "," , "<br>" , $EHR_document_prescribed_common_drug ) ;
+    $telegram_text_content .= $cms_menu_title[4].":\n".str_replace( "," , "\n" , $EHR_document_prescribed_common_drug ) ;
 }
 
 if( strlen($EHR_document_prescribed_common_diet) > 0 )
 {
-    $telegram_text_content .= '<br>'.$cms_menu_title[3].':<br>'.str_replace( "," , "<br>" , $EHR_document_prescribed_common_diet ) ;
+    $telegram_text_content .= "\n".$cms_menu_title[3].":\n".str_replace( "," , "\n" , $EHR_document_prescribed_common_diet ) ;
 }
 
 if( strlen($EHR_document_prescribed_next_appointment) > 0 )
 {
-    $common_return_date_text = str_replace( "," , "<br>" , $EHR_document_prescribed_next_appointment ) 			 ;
-    $telegram_text_content  .= '<br>'.$cms_menu_title[2].':<br>'.$common_return_date_text ;
+    $common_return_date_text = str_replace( "," , "\n" , $EHR_document_prescribed_next_appointment ) 			 ;
+    $telegram_text_content  .= "\n".$cms_menu_title[2].":\n".$common_return_date_text ;
 }
-
-// Remove some characters to prevent GET conflicting or crashing error on SMS & TELEGRAM API services
-$telegram_text_content = str_replace( ["&" ,"=","#","~"]  , ""    , $telegram_text_content ) ;
 
 $trick_of_is_photo_uploaded = '';
 if( isset($is_photo_uploaded) && $is_photo_uploaded === 'true')
@@ -94,9 +91,9 @@ echo '
             <h1 style="text-align:center;font-size:17pt;margin-top:10px;" align="center" >
                 <div class="col-md-12 col-sm-12 col-xs-12" >
                     <span class="glyphicon glyphicon-ok" aria-hidden="true" style="color:green;"></span>
-                    '.$title_of_page.'
+                    '.nl2br(e($title_of_page)).'
                     <br>
-                    '.$trick_of_is_photo_uploaded.'
+                    '.e($trick_of_is_photo_uploaded).'
                 </div>
                 <br>
                 <br>
@@ -119,7 +116,7 @@ echo '
                         In the name of God
                         <br>
                         <br>
-                        '.$telegram_text_content.'
+                        '.nl2br(e($telegram_text_content)).'
                         <br>
                         Your health is our wish
                         <br>

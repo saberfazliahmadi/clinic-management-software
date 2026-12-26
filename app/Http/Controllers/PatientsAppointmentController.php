@@ -29,18 +29,17 @@ class PatientsAppointmentController extends Controller
         }
         catch (\Exception $exception)
         {
-            return Responses::failedWithException( 'home' , '' , '<span style="color:blue;">We Have an Error to Show List of Appointments Time on This Specific Date</span>' , $exception ) ;
+            return Responses::failedWithException( 'home' , '' , 'We Have an Error to Show List of Appointments Time on This Specific Date' , $exception ) ;
         }
     }
 
     public function store(AppointmentsStoreRequest $request)
     {
         $request_validated                         = $request->validated() ;
-        $encrypted_choose_time_for_this_patient_id = $request_validated['choose_time_for_this_patient_id'] ;
         $decrypted_choose_time_for_this_patient_id = encryptDecrypt('decrypt', $request_validated['choose_time_for_this_patient_id']) ;
-        $appointment_child_dr_related_name         = $this->prepareAppointmentChildDrRelatedName($request_validated['appointment_child_dr_related_name']) ;
-        $appointment_service_type                  = $this->prepareAppointmentServiceType($request_validated['appointment_service_type']) ;
-        $response_message                          = '<span style="color:blue;">The Time and Date Appointment Were NOT Successfully Submitted!</span>' ;
+        $appointment_child_dr_related_name         = $this->prepareAppointmentChildDrRelatedName($request_validated['appointment_child_dr_related_name'] ?? null) ;
+        $appointment_service_type                  = $this->prepareAppointmentServiceType($request_validated['appointment_service_type'] ?? null) ;
+        $response_message                          = 'The Time and Date Appointment Were NOT Successfully Submitted!' ;
         try
         {
             $result_store_new_patient_appointment_time              = patients_appointment::storeNewPatientAppointmentTime($decrypted_choose_time_for_this_patient_id, $request_validated['choose_time_for_this_date'], $request_validated['appointment_time'], $appointment_child_dr_related_name, $appointment_service_type) ;
@@ -49,7 +48,7 @@ class PatientsAppointmentController extends Controller
             // If the appointment successfully submitted make success response message
             if( $result_store_new_patient_appointment_time->exists && $update_patient_general_info_last_appointment_data_time )
             {
-                $response_message = 'The Appointment Time= '.$request_validated['appointment_time'].' On Date= '.$request_validated['choose_time_for_this_date'].' <br>of <a href="'.route('patients.edit', $encrypted_choose_time_for_this_patient_id ).'" ><b>Patient</b></a> Were Successfully Submitted' ;
+                $response_message = 'The Appointment Time= '.$request_validated['appointment_time'].' On Date= '.$request_validated['choose_time_for_this_date']."\nof Patient Were Successfully Submitted" ;
             }
             return Responses::success( 'patients.create' , '' , $response_message ) ;
         }
@@ -70,7 +69,7 @@ class PatientsAppointmentController extends Controller
 
             if( $count_of_appointment === 0 )
             {
-                return Responses::success( 'appointments.index' , '' , '<b style="color:blue">There is no appointment on date '.$date.'</b><br>Please, choose another date to show appointments' ) ;
+                return Responses::success( 'appointments.index' , '' , 'There is no appointment on date '.$date."\nPlease, choose another date to show appointments" ) ;
             }
 
             return view('back.appointments_index' ,
@@ -84,18 +83,18 @@ class PatientsAppointmentController extends Controller
         }
         catch (\Exception $exception )
         {
-            return Responses::failedWithException( 'appointments.index' , '' , '<b style="color:blue;" >We have an Error to show appointments on Date '.$date.'</b>' , $exception ) ;
+            return Responses::failedWithException( 'appointments.index' , '' , 'We have an Error to show appointments on Date '.$date , $exception ) ;
         }
     }
 
     public function destroy(Request $request)
     {
-        $response_message = '<b><span style="color:blue;">The Selected Appointment WAS NOT Deleted!</span></b>' ;
+        $response_message = 'The Selected Appointment WAS NOT Deleted!' ;
         try
         {
             if( patients_appointment::deleteThisAppointmentId($request->appointment_id) )
             {
-                $response_message = '<span>The Selected Appointment Successfully Deleted</span>' ;
+                $response_message = 'The Selected Appointment Successfully Deleted' ;
             }
             return Responses::success( 'back_to_previous_page' , '' , $response_message ) ;
         }
@@ -152,7 +151,7 @@ class PatientsAppointmentController extends Controller
         /** All of HTML codes will be concatenated to $html_content variable
         and at the end of this function, this variable will be return to share on a view page **/
         $html_content = '
-        <label title="'.$title_of_appointment_div.'" class="well col-md-2 col-sm-2 col-xs-2 form-group btn-default '.$class_name_of_appointment_div.'" style="text-align:center;font-weight:normal;cursor: pointer;font-size:14px;'.$color_style_of_appointment_div.'" >';
+        <label title="'.e($title_of_appointment_div).'" class="well col-md-2 col-sm-2 col-xs-2 form-group btn-default '.$class_name_of_appointment_div.'" style="text-align:center;font-weight:normal;cursor: pointer;font-size:14px;'.$color_style_of_appointment_div.'" >';
 
             // If number of appointments on this specific time is more than 0 , Show that number
             if ($number_of_appointments_on_this_time_and_date !== '0')
@@ -171,7 +170,7 @@ class PatientsAppointmentController extends Controller
             }
 
             $html_content .= '
-            <div title="'.$title_of_appointment_div.'" ><input type="radio" name="appointment_time" class="flat" value="' . $time_of_appointment . '" > ' . $time_of_appointment . '</div>
+            <div title="'.e($title_of_appointment_div).'" ><input type="radio" name="appointment_time" class="flat" value="' . $time_of_appointment . '" > ' . $time_of_appointment . '</div>
         </label>';
 
         return $html_content ;

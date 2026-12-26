@@ -10,7 +10,7 @@ class PrepareData
     {
         $patient_more_description  = '' ;
 
-        if( $request_validated['patient_more_description'] !== "" )
+        if( $request_validated['patient_more_description'] !== NULL )
         {
             $patient_more_description .= $request_validated['patient_more_description'] ;
         }
@@ -23,7 +23,7 @@ class PrepareData
             }
         }
 
-        if( $request_validated['typed_keyboard_savabegh'] !== "" )
+        if( $request_validated['typed_keyboard_savabegh'] !== NULL )
         {
             $patient_more_description .= ', '.$request_validated['typed_keyboard_savabegh'] ;
         }
@@ -55,7 +55,7 @@ class PrepareData
             }
 
             // Get keyboard_medications_picker if exist and concatenate it with $common_drug
-            if($request_all['keyboard_medications_picker'] !== '')
+            if( $request_all['keyboard_medications_picker'] !== NULL )
             {
                 $common_drug .= $request_all['keyboard_medications_picker'].',' ;
             }
@@ -77,7 +77,7 @@ class PrepareData
             }
 
             // Get keyboard_common_diet if exist and concatenate it with $common_diet
-            if( strlen($request_all['keyboard_common_diet']) > 0 )
+            if( $request_all['keyboard_common_diet'] !== NULL )
             {
                 $common_diet .= $request_all['keyboard_common_diet'].',' ;
             }
@@ -99,7 +99,7 @@ class PrepareData
             }
 
             // Get keyboard_common_return_date if exist and concatenate it with $common_return_date
-            if( strlen($request_all['keyboard_common_return_date']) > 0 )
+            if( $request_all['keyboard_common_return_date'] !== NULL )
             {
                 $common_return_date .= $request_all['keyboard_common_return_date'].',' ;
             }
@@ -110,7 +110,7 @@ class PrepareData
     public function prepareEHRDocumentRelatedAppointmentIdVariable($request_post_EHR_document_related_appointment_id)
     {
         $EHR_document_related_appointment_id_trick = NULL ;
-        if( strlen($request_post_EHR_document_related_appointment_id) > 0 )
+        if( $request_post_EHR_document_related_appointment_id !== NULL )
         {
             $EHR_document_related_appointment_id_trick = $request_post_EHR_document_related_appointment_id ;
         }
@@ -120,7 +120,7 @@ class PrepareData
     public function prepareEHRDocumentRelatedClinicDoctorName($request_post_EHR_document_related_clinic_doctor_name)
     {
         $EHR_document_related_clinic_doctor_name_trick = NULL ;
-        if( strlen($request_post_EHR_document_related_clinic_doctor_name) > 0 )
+        if( $request_post_EHR_document_related_clinic_doctor_name !== NULL )
         {
             $EHR_document_related_clinic_doctor_name_trick = $request_post_EHR_document_related_clinic_doctor_name ;
         }

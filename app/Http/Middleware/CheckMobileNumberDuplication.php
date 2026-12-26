@@ -16,7 +16,7 @@ class CheckMobileNumberDuplication
         If the Mobile Number was not unique then redirect him to route('back_to_previous_page') **/
         if ( patients_general_info::numberOfDuplicateMobileNumber($this->preparePatientId($request) , $request->patient_mobile_number ) !== 0 )
         {
-            return Responses::success( 'back_to_previous_page' , $request->encrypted_patient_id , 'The Mobile Number Should Be Unique <br>But, There Is Another Mobile Number Equal To <span style="color:blue;font-weight:bolder;" >' . $request->patient_mobile_number . '</span> in The Database, <br><span style="color:blue;font-weight:bolder;" > So Your New Patient Was NOT Submitted!</span><br>Please, Enter a Unique Mobile Number and Try This Process Again' ) ;
+            return Responses::success( 'back_to_previous_page' , $request->encrypted_patient_id , "The Mobile Number Should Be Unique\nBut, There Is Another Mobile Number Equal To ".$request->patient_mobile_number." in The Database,\nSo Your New Patient Was NOT Submitted!\nPlease, Enter a Unique Mobile Number and Try This Process Again" ) ;
         }
         return $next($request);
     }

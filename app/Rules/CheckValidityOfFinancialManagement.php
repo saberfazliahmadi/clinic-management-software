@@ -15,12 +15,11 @@ class CheckValidityOfFinancialManagement implements Rule
 
     public function message()
     {
-        return '
-        <b>Financial Type Error</b><br>
-        <b style="color:red;"> :attribute is wrong</b><br>
-        <b style="color:blue;" >At least type 3 characters followed by this type<br>
-        Service Name : Service Amount</b><br>
-        Remember, each service type should have this character <b style="color:blue;">:</b> and <b style="color:blue;">Digit Numbers</b>';
+        return "Financial Type Error\n"
+        .":attribute is wrong\n"
+        ."At least type 3 characters followed by this type\n"
+        ."Service Name : Service Amount\n"
+        .'Remember, each service type should have this character ":" and Digit Numbers';
     }
 
     public function validation_of_financial_management_variable($request_post_financial_management)

@@ -17,8 +17,8 @@ class AppointmentsStoreRequest extends FormRequest
         'choose_time_for_this_patient_id'   => [ 'required' , new CheckPatientBelongsToThisClinicRule(true) ] ,
         'choose_time_for_this_date'         => 'required|min:6|max:10|date_format:Y-m-d' ,
         'appointment_time'                  => 'required|min:4|max:6|date_format:H:i' ,
-        'appointment_child_dr_related_name' => 'sometimes|string' ,
-        'appointment_service_type'          => 'sometimes|string' ,
+        'appointment_child_dr_related_name' => 'sometimes|nullable|string' ,
+        'appointment_service_type'          => 'sometimes|nullable|string' ,
         ];
     }
 }

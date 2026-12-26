@@ -15,8 +15,8 @@ class FinancialTransactionsShowRequest extends FormRequest
         return [
         'financial_report_from_date'                  => 'required|min:6|max:10|date_format:Y-m-d' ,
         'financial_report_to_date'                    => 'required|min:6|max:10|date_format:Y-m-d' ,
-        'financial_transaction_title'                 => 'sometimes|max:100'                                 ,
-        'financial_transaction_child_dr_related_name' => 'sometimes|max:100'
+        'financial_transaction_title'                 => 'sometimes|nullable|max:100'                                 ,
+        'financial_transaction_child_dr_related_name' => 'sometimes|nullable|max:100'
         ];
     }
 }

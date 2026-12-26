@@ -42,9 +42,9 @@ class CheckMobileNumberDuplicationForUpdatePatientRule implements Rule
      */
     public function message()
     {
-        return 'The Mobile Number Should Be Unique<br>
-        But, There Is Another Mobile Number Equal To The <span style="color:blue;font-weight:bolder;" >Number You Entered</span> in The Database,<br>
-        <span style="color:blue;font-weight:bolder;" >So Information of Your Patient Was NOT Updated!</span><br>
-        Please, Enter a Unique Mobile Number and Try This Process Again' ;
+        return "The Mobile Number Should Be Unique\n"
+        ."But, There Is Another Mobile Number Equal To The Number You Entered in The Database,\n"
+        ."So Information of Your Patient Was NOT Updated!\n"
+        .'Please, Enter a Unique Mobile Number and Try This Process Again' ;
     }
 }

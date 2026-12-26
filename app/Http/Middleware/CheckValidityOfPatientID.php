@@ -13,7 +13,7 @@ class CheckValidityOfPatientID
         $trick_of_encrypted_patient_id = $request->encrypted_patient_id ?? '';
         if( ($trick_of_encrypted_patient_id !== '') && (patients_general_info::checkValidityOfPatientID(encryptDecrypt('decrypt' , $trick_of_encrypted_patient_id )) !== 1) )
         {
-            return Responses::failed( 'home' , '' , '<span style="color:blue;">The Requested Patient Does Not Exist!</span>' ) ;
+            return Responses::failed( 'home' , '' , 'The Requested Patient Does Not Exist!' ) ;
         }
         return $next($request);
     }

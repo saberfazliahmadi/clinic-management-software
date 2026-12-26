@@ -17,10 +17,10 @@ echo '
 
                 if(isset($success_message_of_search))
                 {
-                    echo '<div class="col-md-12 col-sm-12 col-xs-12">'.$success_message_of_search.'</div>' ;
+                    echo '<div class="col-md-12 col-sm-12 col-xs-12">'.e($success_message_of_search).'</div>' ;
                 }
                 echo
-                $title_of_page.'
+                e($title_of_page).'
                 <br>
             </h3>
         </center>
@@ -62,7 +62,7 @@ echo '
                 
                 <hr style="width:1px;" >
                 <div class="col-md-12 col-sm-12 col-xs-12" align="center" style="float:none;" >
-                    <input type="text" value="'.request()->post('search_text').'" name="search_text" style="font-weight:bolder;font-size:18px;" min="1" max="60" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" class="form-control" placeholder="Type your searching word based on ONE of these types: Name | Family | Mobile Number | Nationality Number" align="center" required >
+                    <input type="text" value="'.e(request()->post('search_text')).'" name="search_text" style="font-weight:bolder;font-size:18px;" min="1" max="60" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" role="combobox" spellcheck="false" class="form-control" placeholder="Type your searching word based on ONE of these types: Name | Family | Mobile Number | Nationality Number" align="center" required >
                 </div>
                 
             </center>
@@ -111,19 +111,19 @@ echo '
                 
                 <div class="col-md-4 col-sm-4 col-xs-4 btn-link">
                     <h3 style="color:gray;" >
-                        '.$key->patient_first_name.' '.$key->patient_last_name.'
+                        '.e($key->patient_first_name).' '.e($key->patient_last_name).'
                     </h3>
                 </div>
                 
                 <div class="col-md-4 col-sm-4 col-xs-4 btn-link">
                     <h3 style="color:gray;" >
-                        '.$key->patient_nationality_number.'
+                        '.e($key->patient_nationality_number).'
                     </h3>
                 </div>
                 
                 <div class="col-md-4 col-sm-4 col-xs-4 btn-link">
                     <h3 style="color:gray;" >
-                        '.$key->patient_mobile_number;
+                        '.e($key->patient_mobile_number);
 
                 // START OF IF DR TELEGRAM ACTIVATED.
                 if (isset($key->telegram) && $key->telegram === 'true')
