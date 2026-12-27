@@ -1,7 +1,9 @@
 """Tells if a photo of a clinic can be judged, and which part of it stands out.
 
-Fixed rules only: no language model gets the photo or anything about it. The photo stays in the memory for this one
-answer and is not saved here. The answer says nothing about a disease."""
+Fixed rules decide about the quality. After them a small shape model looks at the photo. It knows only four invented
+shapes, and for a picture that is not like its drawings it gives no name. No language model gets the photo or anything
+about it. The photo stays in the memory for this one answer and is not saved here. The answer says nothing about a
+disease."""
 
 import asyncio
 import base64
@@ -16,6 +18,7 @@ from matabe_ai.ingestion.document import RefusedDocumentError
 from matabe_ai.schemas.envelope import StrictModel
 from matabe_ai.tasks.base import Task, TaskContext
 from matabe_ai.vision.header import PhotoType
+from matabe_ai.vision.network import Shape
 from matabe_ai.vision.photo import MAX_PREVIEW_BYTES
 from matabe_ai.vision.policy import Disposition, Note, Reason, decide
 from matabe_ai.vision.process import look_in_own_process
@@ -85,11 +88,21 @@ class PhotoRegion(StrictModel):
     saved_permille: Annotated[int, Field(ge=0, lt=1000)]
 
 
+class PhotoShape(StrictModel):
+    model: Literal["shapes-v1"]
+    # 1 is the limit. Beyond it there is no name and there are no scores
+    distance: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    name: Shape | None
+    scores: dict[Shape, Share] | None
+
+
 class Previews(StrictModel):
     """JPEG as base64. The application makes its own address of them and takes none from here."""
 
     frame: Preview
     region: Preview
+    # Only together with the name of a shape
+    heatmap: Preview | None = None
 
 
 class PhotoCheckResult(StrictModel):
@@ -100,6 +113,7 @@ class PhotoCheckResult(StrictModel):
     reasons: list[Reason] = Field(default_factory=list)
     notes: list[Note] = Field(default_factory=list)
     region: PhotoRegion | None = None
+    shape: PhotoShape | None = None
     previews: Previews | None = None
 
 

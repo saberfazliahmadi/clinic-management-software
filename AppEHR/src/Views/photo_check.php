@@ -57,7 +57,7 @@ else
         </ul>' ;
     }
     echo '
-        <p>This check only looks at the quality of the picture. It says nothing about a disease or about what the photo shows. Its limits were chosen with invented pictures and never compared with real photos.</p>' ;
+        <p>This check only looks at the quality of the picture. It says nothing about a disease. Its limits were chosen with invented pictures and never compared with real photos.</p>' ;
 
     if( $report['region'] !== null )
     {
@@ -78,6 +78,28 @@ else
             </div>
             <p>The covered picture hides only what is outside of this part. It is not anonymous: nobody looked for faces or written names in it.</p>
             <p>A vision model would need about '.e($region['region_tokens']).' instead of '.e($region['frame_tokens']).' image tokens for this part ('.e(number_format($region['saved_permille'] / 10 , 1)).' % fewer). This is only an estimate, because no photo is sent to such a model.</p>
+        </div>' ;
+    }
+
+    if( ($report['shape']['name'] ?? null) !== null )
+    {
+        $shape = $report['shape'] ;
+        echo '
+        <div id="photo_shape" >
+            <h4>The shape model sees '.e(PhotoWords::SHAPES[$shape['name']]).'</h4>
+            <p>It knows only four invented shapes and learned them from drawings that a computer made. The name of a shape has nothing to do with a disease, and the model never saw a photo of a patient. The scores are not the probability of a finding.</p>
+            <ul>' ;
+            foreach ( $shape['scores'] as $name => $score )
+            {
+                echo '
+                <li>'.e(PhotoWords::SHAPES[$name]).': '.e(number_format($score * 100 , 1)).' %</li>' ;
+            }
+            echo '
+            </ul>
+            <figure>
+                <img src="'.e($report['previews']['heatmap']).'" alt="This part of the photo with colors on it" style="max-width:100%;border:1px solid #ddd;" >
+                <figcaption>Red places counted most for the name of the shape (Grad-CAM). They do not mark a finding.</figcaption>
+            </figure>
         </div>' ;
     }
 
@@ -109,7 +131,7 @@ else
 
     echo '
         <h4>How this answer was made</h4>
-        <p>With fixed rules and no language model. This result is only shown here and not saved.</p>' ;
+        <p>With fixed rules and no language model. '.e($report['shape'] === null ? 'The shape model was not asked.' : 'After them a small model for four invented shapes looked at the photo. It can only make the result stricter.').' This result is only shown here and not saved.</p>' ;
     $steps_of_trace = $report['steps'] ;
     include '../resources/views/back/layout/ai_audit_trace.php' ;
 }

@@ -13,13 +13,15 @@ import pytest
 
 from conftest import read_contract
 from evaluation import photos
-from evaluation.photos import Box, Drawing, blurred, encoded, exposed, film, noisy, page, spot
+from matabe_ai.evaluation.pictures import Box, Drawing, blurred, encoded, exposed, film, noisy, page, spot
 from matabe_ai.ingestion.document import RefusedDocumentError
 from matabe_ai.ingestion.process import MAX_MEMORY_BYTES
 from matabe_ai.tasks import photo_check
-from matabe_ai.vision import header, photo, policy, process, roi, worker
+from matabe_ai.vision import header, network, photo, policy, process, roi, worker
 from matabe_ai.vision.photo import Pixels
 from matabe_ai.vision.quality import Measures, measure
+from matabe_ai.vision.training.shapes import SEEDS_FOR_MEASUREMENT
+from matabe_ai.vision.training.shapes import draw as draw_shape
 from matabe_ai.vision.worker import look_at
 
 CONTRACT = read_contract("photo_v1.json")
@@ -72,6 +74,8 @@ def test_the_codes_and_limits_are_those_of_the_contract() -> None:
     assert CONTRACT["max_pixels"] == header.MAX_PIXELS
     assert (CONTRACT["patch_side"], CONTRACT["token_side"]) == (roi.PATCH_SIDE, roi.TOKEN_SIDE)
     assert CONTRACT["preview_side"] == photo.PREVIEW_SIDE
+    assert (CONTRACT["shape_model"], CONTRACT["most_distance"]) == (network.VERSION, policy.MOST_DISTANCE)
+    assert CONTRACT["section_margin"] == roi.SECTION_MARGIN
     assert CONTRACT["limits"] == {
         "smallest_side": policy.SMALLEST_SIDE,
         "least_content": policy.LEAST_CONTENT,
@@ -98,12 +102,21 @@ def test_the_token_estimates_of_the_contract(example: dict[str, Any]) -> None:
     assert estimate == (example["frame_tokens"], example["region_tokens"], example["saved_permille"])
 
 
+@pytest.mark.parametrize("example", CONTRACT["shape_decisions"])
 @pytest.mark.parametrize("problem", [None, *CONTRACT["problems"]])
 @pytest.mark.parametrize("reasons", [[], ["blurry"]])
-def test_the_first_rule_that_fits_decides(problem: str | None, reasons: list[policy.Reason]) -> None:
-    expected = "REFUSED" if problem else "RETAKE_OR_MANUAL_REVIEW" if reasons else "ADVISORY_ONLY"
+def test_the_first_rule_that_fits_decides(
+    problem: str | None, reasons: list[policy.Reason], example: dict[str, Any]
+) -> None:
+    # The model is asked last, so it can never make a decision milder
+    expected = "REFUSED" if problem else "RETAKE_OR_MANUAL_REVIEW" if reasons else example["disposition"]
 
-    assert policy.decide(problem, reasons) == expected
+    assert policy.decide(problem, reasons, example["distance"]) == expected
+
+
+@pytest.mark.parametrize("distance", [None, float("nan"), float("inf")])
+def test_without_a_clear_distance_nothing_is_said_about_the_shape(distance: float | None) -> None:
+    assert policy.decide(None, [], distance) == "NOT_LIKE_TRAINING_IMAGES"
 
 
 @pytest.mark.parametrize(
@@ -213,7 +226,8 @@ def test_a_good_photo_passes_and_its_part_is_found(draw: Any, seed: int) -> None
     drawing: Drawing = draw(seed)
     result = look_at(encoded(drawing.pixels))
 
-    assert (result["disposition"], result["reasons"]) == ("ADVISORY_ONLY", [])
+    assert result["reasons"] == []
+    assert result["disposition"] in ("NOT_LIKE_TRAINING_IMAGES", "ADVISORY_ONLY")
     assert result["region"]["method"] == "stands_out"
     left, top, width, height = box_of(result["region"])
     # Nothing of the part is cut off
@@ -297,6 +311,17 @@ def test_nothing_is_guessed_in_front_of_a_restless_background() -> None:
     assert look_at(encoded(blocks.astype(np.uint8)))["region"]["method"] == "full_frame"
 
 
+@pytest.mark.parametrize("is_turned", [False, True])
+def test_an_even_picture_with_light_from_one_side_is_never_cut_to_nothing(is_turned: bool) -> None:
+    # Every column is like its neighbors, so the border from the left and the one from the right meet in the middle
+    light = np.linspace(100, 113, 600)[None, :, None].repeat(400, axis=0).repeat(3, axis=2).astype(np.uint8)
+    pixels = light.swapaxes(0, 1).copy() if is_turned else light.copy()
+
+    region = roi._without_border(np.asarray(cv2.cvtColor(pixels, cv2.COLOR_BGR2LAB), np.float32))
+
+    assert region == (0, 0, pixels.shape[1], pixels.shape[0])
+
+
 def test_the_place_in_the_large_photo_is_rounded_outwards() -> None:
     region = roi._in_the_photo("border_trimmed", (1, 1, 10, 10), (1024, 682), (3000, 2000))
 
@@ -342,6 +367,56 @@ def test_the_preview_covers_everything_outside_of_the_part() -> None:
     assert np.abs(frame[10:40, 10:65].astype(int) - 128).max() < 8
 
 
+@pytest.mark.parametrize("shape", ["round_spot", "line", "ring"])
+def test_a_learned_shape_gets_its_name_and_a_heatmap(shape: network.Shape) -> None:
+    drawing = draw_shape(shape, SEEDS_FOR_MEASUREMENT)
+    result = look_at(encoded(drawing.pixels))
+
+    assert result["disposition"] == "ADVISORY_ONLY"
+    assert result["shape"]["name"] == shape
+    assert set(result["shape"]["scores"]) == set(network.SHAPES)
+    assert result["shape"]["distance"] <= 1
+    height, width = drawing.pixels.shape[:2]
+    section = roi.section_of(roi.Region(**result["region"]), width, height)
+    heatmap = decoded(result["previews"]["heatmap"])
+    assert (heatmap.shape[1], heatmap.shape[0]) == photo.size_within(section[2], section[3], photo.PREVIEW_SIDE)
+
+
+@pytest.mark.parametrize("draw_strange", [page, film])
+def test_a_strange_picture_gets_no_name_and_no_heatmap(draw_strange: Any) -> None:
+    result = look_at(encoded(draw_strange().pixels))
+
+    assert result["disposition"] == "NOT_LIKE_TRAINING_IMAGES"
+    assert result["shape"]["distance"] > 1
+    assert result["shape"]["name"] is None
+    assert result["shape"]["scores"] is None
+    # Quality and place are found with fixed rules and stay
+    assert result["region"]["method"] == "stands_out"
+    assert result["measures"]["blur"] is not None
+    assert set(result["previews"]) == {"frame", "region"}
+
+
+def test_the_model_is_not_asked_about_a_bad_photo(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(network.ShapeModel, "look", lambda *_: pytest.fail("The model was asked"))
+
+    result = look_at(encoded(blurred(spot().pixels, 9)))
+
+    assert result["disposition"] == "RETAKE_OR_MANUAL_REVIEW"
+    assert result["shape"] is None
+
+
+def test_the_heatmap_is_warm_where_the_model_looked() -> None:
+    pixels = np.full((400, 400, 3), 120, np.uint8)
+    heat = np.zeros((16, 16), np.float32)
+    heat[:4, :4] = 1
+
+    shown = worker.heatmap_on(pixels, heat).astype(int)
+
+    # Red is the last color in OpenCV
+    assert shown[40, 40, 2] > shown[40, 40, 0] + 60
+    assert np.abs(shown[350, 350] - 120).max() < 12
+
+
 def test_a_preview_of_pure_noise_is_not_too_large(monkeypatch: pytest.MonkeyPatch) -> None:
     noise = (np.random.default_rng(1).integers(0, 2, (480, 480, 3), np.uint8) * 255).astype(np.uint8)
     monkeypatch.setattr(worker, "MAX_PREVIEW_BYTES", 150_000)
@@ -361,9 +436,20 @@ def test_the_largest_photo_fits_into_time_and_memory(ending: str, kind: str) -> 
     result = process.look_in_own_process(content, photo_check.SECONDS_FOR_A_PHOTO)
 
     assert result["photo"] == {"type": kind, "width": 5_000, "height": 8_000}
-    assert result["disposition"] == "ADVISORY_ONLY"
+    assert result["disposition"] == "NOT_LIKE_TRAINING_IMAGES"
+    assert result["shape"]["distance"] > 1
     assert result["region"] is not None
     assert set(result["previews"]) == {"frame", "region"}
+
+
+def test_the_heatmap_of_the_largest_photo_fits_too() -> None:
+    pixels = spot(width=500, height=800).pixels.repeat(10, axis=0).repeat(10, axis=1)
+
+    result = process.look_in_own_process(encoded(pixels), photo_check.SECONDS_FOR_A_PHOTO)
+
+    assert (result["photo"]["width"], result["photo"]["height"]) == (5_000, 8_000)
+    assert (result["disposition"], result["shape"]["name"]) == ("ADVISORY_ONLY", "round_spot")
+    assert set(result["previews"]) == {"frame", "region", "heatmap"}
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such limit")

@@ -10,6 +10,10 @@ final class PhotoWords
     public const MAX_PREVIEW_BYTES = 200000 ;
     public const PATCH_SIDE        = 28 ;
     public const TOKEN_SIDE        = 1568 ;
+    // The small model that knows only invented shapes. At a larger distance a picture is not like its drawings
+    public const SHAPE_MODEL       = 'shapes-v1' ;
+    public const MOST_DISTANCE     = 1 ;
+    public const SECTION_MARGIN    = 20 ;
 
     public const TYPES = [ 'jpeg' => IMAGETYPE_JPEG , 'png' => IMAGETYPE_PNG , 'gif' => IMAGETYPE_GIF ] ;
 
@@ -27,9 +31,10 @@ final class PhotoWords
     // Each with its meaning, the strictest first
     public const DISPOSITIONS =
     [
-        'REFUSED'                 => [ 'This photo was not checked' , 'The file could not be used:' ] ,
-        'RETAKE_OR_MANUAL_REVIEW' => [ 'Take this photo again or look at it closely' , 'With these problems a check of details would only be a guess, so it stopped here. Doctors decide if the photo is good enough.' ] ,
-        'ADVISORY_ONLY'           => [ 'No quality problem was found' , 'The fixed rules found no blur and no wrong exposure. They can miss a problem, so please look at the photo on your own.' ] ,
+        'REFUSED'                  => [ 'This photo was not checked' , 'The file could not be used:' ] ,
+        'RETAKE_OR_MANUAL_REVIEW'  => [ 'Take this photo again or look at it closely' , 'With these problems a check of details would only be a guess, so it stopped here. Doctors decide if the photo is good enough.' ] ,
+        'NOT_LIKE_TRAINING_IMAGES' => [ 'No quality problem was found, but the shape model does not know such pictures' , 'The fixed rules found no blur and no wrong exposure. They can miss a problem, so please look at the photo on your own. This photo is not like the invented drawings of the small shape model, so the model says nothing about it. This is expected for most real photos, radiographs and pages.' ] ,
+        'ADVISORY_ONLY'            => [ 'No quality problem was found' , 'The fixed rules found no blur and no wrong exposure. They can miss a problem, so please look at the photo on your own.' ] ,
     ];
 
     public const PROBLEMS =
@@ -55,6 +60,15 @@ final class PhotoWords
     [
         'clipped'        => 'A large part of the photo is almost black or almost white. This is normal for radiographs and scans of a page. In another photo, details can be missing there.' ,
         'region_at_edge' => 'The part that stands out touches the edge of the photo, so a piece of it can be missing.' ,
+    ];
+
+    // Invented shapes and no findings
+    public const SHAPES =
+    [
+        'plain'      => 'no single shape' ,
+        'round_spot' => 'one round spot' ,
+        'line'       => 'one line' ,
+        'ring'       => 'one ring' ,
     ];
 
     public const METHODS =

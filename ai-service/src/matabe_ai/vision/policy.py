@@ -8,7 +8,7 @@ from typing import Literal
 
 from matabe_ai.vision.quality import Measures
 
-Disposition = Literal["REFUSED", "RETAKE_OR_MANUAL_REVIEW", "ADVISORY_ONLY"]
+Disposition = Literal["REFUSED", "RETAKE_OR_MANUAL_REVIEW", "NOT_LIKE_TRAINING_IMAGES", "ADVISORY_ONLY"]
 Reason = Literal["too_small", "no_content", "blurry", "too_dark", "too_bright", "low_contrast"]
 Note = Literal["clipped", "region_at_edge"]
 
@@ -19,12 +19,19 @@ DARKEST_HIGHLIGHT = 70
 BRIGHTEST_SHADOW = 195
 LEAST_CONTRAST = 25
 MUCH_CLIPPING = 0.3
+# 1 is the distance that nearly all new drawings of the training keep, see training/train.py
+MOST_DISTANCE = 1
 
 
-def decide(problem: str | None, reasons: Sequence[Reason]) -> Disposition:
+def decide(problem: str | None, reasons: Sequence[Reason], distance: float | None = None) -> Disposition:
+    """The distance comes from the shape model. It is asked last, so it can only make a decision stricter."""
     if problem is not None:
         return "REFUSED"
-    return "RETAKE_OR_MANUAL_REVIEW" if reasons else "ADVISORY_ONLY"
+    if reasons:
+        return "RETAKE_OR_MANUAL_REVIEW"
+    # Without a distance, or with one that is no number, the picture counts as strange
+    is_known = distance is not None and distance <= MOST_DISTANCE
+    return "ADVISORY_ONLY" if is_known else "NOT_LIKE_TRAINING_IMAGES"
 
 
 def reasons_to_retake(measures: Measures, smaller_side: int) -> list[Reason]:

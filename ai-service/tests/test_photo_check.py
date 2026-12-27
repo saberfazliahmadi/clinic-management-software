@@ -45,7 +45,7 @@ def assert_almost_the_same(found: Any, saved: Any) -> None:
     if isinstance(saved, dict):
         assert found.keys() == saved.keys()
         for key in saved:
-            if key in ("frame", "region") and isinstance(saved[key], str):
+            if key in ("frame", "region", "heatmap") and isinstance(saved[key], str):
                 assert base64.b64decode(found[key], validate=True)[:3] == b"\xff\xd8\xff"
             else:
                 assert_almost_the_same(found[key], saved[key])
@@ -80,12 +80,24 @@ def test_the_saved_answers_show_every_decision() -> None:
 
     assert dispositions == {
         "spot.jpg": "ADVISORY_ONLY",
-        "page.png": "ADVISORY_ONLY",
-        "film.jpg": "ADVISORY_ONLY",
+        "ring.jpg": "ADVISORY_ONLY",
+        "page.png": "NOT_LIKE_TRAINING_IMAGES",
+        "film.jpg": "NOT_LIKE_TRAINING_IMAGES",
         "blurred.jpg": "RETAKE_OR_MANUAL_REVIEW",
         "dark.jpg": "RETAKE_OR_MANUAL_REVIEW",
     }
     assert ANSWERS["refused"]["disposition"] == "REFUSED"
+
+
+def test_the_saved_answers_name_a_shape_only_for_a_picture_like_the_drawings() -> None:
+    for result in ANSWERS["results"].values():
+        is_known = result["disposition"] == "ADVISORY_ONLY"
+        assert (result["shape"] is not None) is (result["reasons"] == [])
+        assert ((result["shape"] or {}).get("name") is not None) is is_known
+        assert ((result["shape"] or {}).get("scores") is not None) is is_known
+        assert ((result["previews"] or {}).get("heatmap") is not None) is is_known
+    assert ANSWERS["results"]["ring.jpg"]["shape"]["name"] == "ring"
+    assert ANSWERS["refused"]["shape"] is None
 
 
 def test_a_file_that_is_no_photo_is_an_answer_and_no_error(sidecar: Sidecar) -> None:

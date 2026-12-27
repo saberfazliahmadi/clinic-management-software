@@ -6,7 +6,7 @@ use App\Services\AI\Tasks\PhotoWords;
 /** Checks the answer about a photo and works out its decision again. An answer that does not fit in every detail is not used at all **/
 final class PhotoReport
 {
-    private const FIELDS   = [ 'disposition' , 'problem' , 'photo' , 'measures' , 'reasons' , 'notes' , 'region' , 'previews' ] ;
+    private const FIELDS   = [ 'disposition' , 'problem' , 'photo' , 'measures' , 'reasons' , 'notes' , 'region' , 'shape' , 'previews' ] ;
     private const MEASURES = [ 'content' , 'blur' , 'shadow' , 'highlight' , 'black' , 'white' ] ;
     private const REGION   = [ 'method' , 'left' , 'top' , 'width' , 'height' , 'frame_tokens' , 'region_tokens' , 'saved_permille' ] ;
 
@@ -40,7 +40,7 @@ final class PhotoReport
         }
 
         $reasons = self::reasonsToRetake($result['measures'] , min($result['photo']['width'] , $result['photo']['height'])) ;
-        if( $result['reasons'] !== $reasons || $result['disposition'] !== ($reasons === [] ? 'ADVISORY_ONLY' : 'RETAKE_OR_MANUAL_REVIEW') )
+        if( $result['reasons'] !== $reasons )
         {
             return null ;
         }
@@ -48,7 +48,12 @@ final class PhotoReport
         $notes = self::isClipped($result['measures']) ? [ 'clipped' ] : [] ;
         if( $reasons !== [] )
         {
-            return $result['notes'] === $notes && $result['region'] === null && $result['previews'] === null ? $result + [ 'steps' => $steps ] : null ;
+            $has_nothing_else = $result['region'] === null && $result['shape'] === null && $result['previews'] === null ;
+            return $result['disposition'] === self::decide($reasons) && $result['notes'] === $notes && $has_nothing_else ? $result + [ 'steps' => $steps ] : null ;
+        }
+        if( !self::isShape($result['shape']) || $result['disposition'] !== self::decide([] , $result['shape']['distance']) )
+        {
+            return null ;
         }
         // Only the service sees if the part touches the edge
         $can_be_at_edge = ($result['region']['method'] ?? null) === 'stands_out' && $result['notes'] === [ ...$notes , 'region_at_edge' ] ;
@@ -59,6 +64,16 @@ final class PhotoReport
 
         $previews = self::addressesOfPreviews($result) ;
         return $previews === null ? null : [ 'previews' => $previews ] + $result + [ 'steps' => $steps ] ;
+    }
+
+    /** The quality decides first. The shape model comes last, so it can only make the decision stricter **/
+    public static function decide(array $reasons , int|float|null $distance = null) : string
+    {
+        if( $reasons !== [] )
+        {
+            return 'RETAKE_OR_MANUAL_REVIEW' ;
+        }
+        return $distance !== null && $distance <= PhotoWords::MOST_DISTANCE ? 'ADVISORY_ONLY' : 'NOT_LIKE_TRAINING_IMAGES' ;
     }
 
     /** The same rules as vision/policy.py of the service **/
@@ -95,11 +110,25 @@ final class PhotoReport
         return [ $all , $part , intdiv(($all - $part) * 1000 , $all) ] ;
     }
 
+    /** @return int[] left, top, width and height of what the shape model saw. The same as vision/roi.py of the service **/
+    public static function sectionOf(array $region , array $photo) : array
+    {
+        $margin = $region['method'] === 'stands_out' ? intdiv(max($region['width'] , $region['height']) * PhotoWords::SECTION_MARGIN , 100) : 0 ;
+        $left   = max(0 , $region['left'] - $margin) ;
+        $top    = max(0 , $region['top'] - $margin) ;
+
+        return [
+            $left , $top ,
+            min($photo['width'] , $region['left'] + $region['width'] + $margin) - $left ,
+            min($photo['height'] , $region['top'] + $region['height'] + $margin) - $top ,
+        ] ;
+    }
+
     private static function isRefusal(array $result) : bool
     {
         return $result['disposition'] === 'REFUSED' && is_string($result['problem']) && isset(PhotoWords::PROBLEMS[$result['problem']])
             && $result['reasons'] === [] && $result['notes'] === []
-            && !isset($result['photo']) && !isset($result['measures']) && !isset($result['region']) && !isset($result['previews']) ;
+            && !isset($result['photo']) && !isset($result['measures']) && !isset($result['region']) && !isset($result['shape']) && !isset($result['previews']) ;
     }
 
     /** Width and height can change places, because the service turns the photo upright **/
@@ -129,6 +158,26 @@ final class PhotoReport
         return AnswerFormat::isNumber($blur) && is_int($shadow) && is_int($highlight) && $shadow >= 0 && $shadow <= $highlight && $highlight <= 255 ;
     }
 
+    /** A name and scores only for a picture that is like the drawings of the training. For any other they would be a guess **/
+    private static function isShape(mixed $shape) : bool
+    {
+        if( !AnswerFormat::hasExactly($shape , [ 'model' , 'distance' , 'name' , 'scores' ]) || $shape['model'] !== PhotoWords::SHAPE_MODEL || !AnswerFormat::isNumber($shape['distance']) )
+        {
+            return false ;
+        }
+        [ 'name' => $name , 'scores' => $scores ] = $shape ;
+        if( $shape['distance'] > PhotoWords::MOST_DISTANCE )
+        {
+            return $name === null && $scores === null ;
+        }
+
+        return is_string($name) && AnswerFormat::hasExactly($scores , array_keys(PhotoWords::SHAPES))
+            && array_filter($scores , AnswerFormat::isShare(...)) === $scores
+            && isset($scores[$name]) && $scores[$name] === max($scores)
+            // Each score is rounded on its own
+            && abs(array_sum($scores) - 1) < 0.001 ;
+    }
+
     private static function isRegionOf(array $photo , mixed $region) : bool
     {
         if( !AnswerFormat::hasExactly($region , self::REGION) || !is_string($region['method']) || !isset(PhotoWords::METHODS[$region['method']]) || array_filter(array_diff_key($region , [ 'method' => '' ]) , 'is_int') !== array_diff_key($region , [ 'method' => '' ]) )
@@ -146,15 +195,25 @@ final class PhotoReport
     /** @return string[]|null the addresses are written here, so nothing of the service gets into an attribute of the page as it came **/
     private static function addressesOfPreviews(array $result) : ?array
     {
-        if( !AnswerFormat::hasExactly($result['previews'] , [ 'frame' , 'region' ]) )
+        if( !AnswerFormat::hasExactly($result['previews'] , [ 'frame' , 'region' , 'heatmap' ]) )
+        {
+            return null ;
+        }
+
+        $sizes = [ 'frame' => [ $result['photo']['width'] , $result['photo']['height'] ] , 'region' => [ $result['region']['width'] , $result['region']['height'] ] ] ;
+        if( $result['disposition'] === 'ADVISORY_ONLY' )
+        {
+            $sizes['heatmap'] = array_slice(self::sectionOf($result['region'] , $result['photo']) , 2) ;
+        }
+        elseif( $result['previews']['heatmap'] !== null )
         {
             return null ;
         }
 
         $addresses = [] ;
-        foreach ( [ 'frame' => $result['photo'] , 'region' => $result['region'] ] as $name => $part )
+        foreach ( $sizes as $name => $size )
         {
-            $address = self::addressOf($result['previews'][$name] , self::sizeOfPreview($part['width'] , $part['height'])) ;
+            $address = self::addressOf($result['previews'][$name] , self::sizeOfPreview(...$size)) ;
             if( $address === null )
             {
                 return null ;

@@ -505,10 +505,11 @@ class AiServiceBridgeTest extends TestCase
     public static function photos(): array
     {
         return [
-            'good photo'          => [ 'spot.jpg' , null , [ 'No quality problem was found' , 'The part that stands out' ] , 2 ] ,
-            'good page, as PNG'   => [ 'page.png' , null , [ 'No quality problem was found' , 'The part that stands out' ] , 2 ] ,
-            'radiograph'          => [ 'film.jpg' , null , [ 'No quality problem was found' , 'almost black or almost white' ] , 2 ] ,
-            'blurry photo'        => [ 'blurred.jpg' , null , [ 'Take this photo again' , 'The photo is blurry.' ] , 0 ] ,
+            'good photo'          => [ 'spot.jpg' , null , [ 'No quality problem was found' , 'The part that stands out' , 'one round spot' ] , 3 ] ,
+            'learned shape'       => [ 'ring.jpg' , null , [ 'No quality problem was found' , 'one ring' , 'counted most' ] , 3 ] ,
+            'good page, as PNG'   => [ 'page.png' , null , [ 'the shape model does not know such pictures' , 'The part that stands out' ] , 2 ] ,
+            'radiograph'          => [ 'film.jpg' , null , [ 'the shape model does not know such pictures' , 'almost black or almost white' ] , 2 ] ,
+            'blurry photo'        => [ 'blurred.jpg' , null , [ 'Take this photo again' , 'The photo is blurry.' , 'The shape model was not asked' ] , 0 ] ,
             'dark photo'          => [ 'dark.jpg' , null , [ 'Take this photo again' , 'The photo is too dark.' ] , 0 ] ,
             'file without an end' => [ 'spot.jpg' , 20000 , [ 'This photo was not checked' , 'The end of the file is missing.' ] , 0 ] ,
         ];

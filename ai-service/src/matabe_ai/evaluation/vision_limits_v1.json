@@ -1,0 +1,10 @@
+{
+  "good_photos_passed": {"min": 0.98},
+  "bad_photos_found": {"min": 0.98},
+  "part_overlap": {"min": 0.77},
+  "saved_tokens": {"min": 0.64},
+  "shape_accuracy": {"min": 0.97},
+  "drawings_taken_for_strange": {"max": 0.06},
+  "strange_pictures_shown_as_a_shape": {"max": 0.18},
+  "known_strange_pictures_shown_as_a_shape": {"max": 0.03}
+}

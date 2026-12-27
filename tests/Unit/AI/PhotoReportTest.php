@@ -34,7 +34,8 @@ class PhotoReportTest extends TestCase
         $this->assertSame([ $contract['preview_side'] , $contract['max_preview_bytes'] ] , [ PhotoWords::PREVIEW_SIDE , PhotoWords::MAX_PREVIEW_BYTES ]);
         $this->assertSame([ $contract['patch_side'] , $contract['token_side'] ] , [ PhotoWords::PATCH_SIDE , PhotoWords::TOKEN_SIDE ]);
         $this->assertSame($contract['limits'] , PhotoWords::LIMITS);
-        foreach ( [ 'types' => PhotoWords::TYPES , 'dispositions' => PhotoWords::DISPOSITIONS , 'problems' => PhotoWords::PROBLEMS , 'methods' => PhotoWords::METHODS , 'retake_reasons' => PhotoWords::REASONS , 'notes' => PhotoWords::NOTES ] as $name => $words )
+        $this->assertSame([ $contract['shape_model'] , $contract['most_distance'] , $contract['section_margin'] ] , [ PhotoWords::SHAPE_MODEL , PhotoWords::MOST_DISTANCE , PhotoWords::SECTION_MARGIN ]);
+        foreach ( [ 'types' => PhotoWords::TYPES , 'dispositions' => PhotoWords::DISPOSITIONS , 'problems' => PhotoWords::PROBLEMS , 'methods' => PhotoWords::METHODS , 'retake_reasons' => PhotoWords::REASONS , 'notes' => PhotoWords::NOTES , 'shapes' => PhotoWords::SHAPES ] as $name => $words )
         {
             $this->assertSame($contract[$name] , array_keys($words) , $name);
         }
@@ -42,7 +43,7 @@ class PhotoReportTest extends TestCase
 
     public static function realAnswers(): array
     {
-        return array_map(static function ($name) { return [ $name ]; } , array_combine($names = [ 'spot.jpg' , 'page.png' , 'film.jpg' , 'blurred.jpg' , 'dark.jpg' ] , $names));
+        return array_map(static function ($name) { return [ $name ]; } , array_combine($names = [ 'spot.jpg' , 'ring.jpg' , 'page.png' , 'film.jpg' , 'blurred.jpg' , 'dark.jpg' ] , $names));
     }
 
     #[DataProvider('realAnswers')]
@@ -58,7 +59,8 @@ class PhotoReportTest extends TestCase
             return;
         }
         // The application writes the address itself
-        $this->assertSame([ 'frame' , 'region' ] , array_keys($report['previews']));
+        $this->assertSame($result['disposition'] === 'ADVISORY_ONLY' ? [ 'frame' , 'region' , 'heatmap' ] : [ 'frame' , 'region' ] , array_keys($report['previews']));
+        $this->assertSame($result['shape'] , $report['shape']);
         foreach ( $report['previews'] as $which => $address )
         {
             $this->assertSame('data:image/jpeg;base64,'.$result['previews'][$which] , $address);
@@ -98,6 +100,31 @@ class PhotoReportTest extends TestCase
     public function test_the_tokens_are_estimated_again(array $example): void
     {
         $this->assertSame([ $example['frame_tokens'] , $example['region_tokens'] , $example['saved_permille'] ] , PhotoReport::estimateTokens($example['frame'] , $example['region']));
+    }
+
+    public static function shapeDecisions(): array
+    {
+        return array_map(static function ($example) { return [ $example ]; } , self::contract('photo_v1.json')['shape_decisions']);
+    }
+
+    #[DataProvider('shapeDecisions')]
+    public function test_the_shape_model_can_only_make_the_decision_stricter(array $example): void
+    {
+        $this->assertSame($example['disposition'] , PhotoReport::decide([] , $example['distance']));
+        $this->assertSame('RETAKE_OR_MANUAL_REVIEW' , PhotoReport::decide([ 'blurry' ] , $example['distance']));
+    }
+
+    public static function sections(): array
+    {
+        return array_map(static function ($example) { return [ $example ]; } , self::contract('photo_v1.json')['sections']);
+    }
+
+    #[DataProvider('sections')]
+    public function test_the_part_for_the_shape_model_is_worked_out_again(array $example): void
+    {
+        $region = array_combine([ 'left' , 'top' , 'width' , 'height' ] , $example['region']) + [ 'method' => $example['method'] ];
+
+        $this->assertSame($example['section'] , PhotoReport::sectionOf($region , [ 'width' => $example['photo'][0] , 'height' => $example['photo'][1] ]));
     }
 
     public static function answersThatDoNotFit(): array
@@ -149,6 +176,39 @@ class PhotoReportTest extends TestCase
             'text behind the preview'    => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = base64_encode(base64_decode($r['previews']['frame']).'<script>'); } ] ,
             'preview of another size'    => [ 'spot.jpg' , static function (array &$r) use ($jpeg) { $r['previews']['frame'] = $jpeg(480 , 361); } ] ,
             'preview that is too large'  => [ 'spot.jpg' , static function (array &$r) { $jpeg = base64_decode($r['previews']['frame']); $r['previews']['frame'] = base64_encode(substr($jpeg , 0 , -2).str_repeat("\0" , 200000)."\xff\xd9"); } ] ,
+            // The shape model
+            'no shape'                       => [ 'ring.jpg' , static function (array &$r) { $r['shape'] = null; } ] ,
+            'unknown shape'                  => [ 'ring.jpg' , static function (array &$r) { $r['shape']['name'] = 'melanoma'; } ] ,
+            'unknown score'                  => [ 'ring.jpg' , static function (array &$r) { $r['shape']['scores']['melanoma'] = 0.0; } ] ,
+            'missing score'                  => [ 'ring.jpg' , static function (array &$r) { unset($r['shape']['scores']['plain']); } ] ,
+            'score as a text'                => [ 'ring.jpg' , static function (array &$r) { $r['shape']['scores']['plain'] = '0'; } ] ,
+            'score below zero'               => [ 'ring.jpg' , static function (array &$r) { $r['shape']['scores']['plain'] = -0.01; } ] ,
+            'scores that are more than all'  => [ 'ring.jpg' , static function (array &$r) { $r['shape']['scores']['plain'] += 0.1; } ] ,
+            'balanced score below zero'      => [ 'ring.jpg' , static function (array &$r) { $r['shape']['scores']['ring'] += $r['shape']['scores']['plain'] + 0.01; $r['shape']['scores']['plain'] = -0.01; } ] ,
+            'right score as a text'          => [ 'ring.jpg' , static function (array &$r) { $r['shape']['scores']['plain'] = (string) $r['shape']['scores']['plain']; } ] ,
+            'name without the best score'    => [ 'ring.jpg' , static function (array &$r) { $r['shape']['name'] = 'line'; } ] ,
+            'no scores'                      => [ 'ring.jpg' , static function (array &$r) { $r['shape']['scores'] = null; } ] ,
+            'no name'                        => [ 'ring.jpg' , static function (array &$r) { $r['shape']['name'] = null; } ] ,
+            'another model'                  => [ 'ring.jpg' , static function (array &$r) { $r['shape']['model'] = 'skin-v9'; } ] ,
+            'another field of the shape'     => [ 'ring.jpg' , static function (array &$r) { $r['shape']['disease'] = 'none'; } ] ,
+            'distance below zero'            => [ 'ring.jpg' , static function (array &$r) { $r['shape']['distance'] = -0.1; } ] ,
+            'distance as a text'             => [ 'ring.jpg' , static function (array &$r) { $r['shape']['distance'] = '0.5'; } ] ,
+            'known, but too far'             => [ 'ring.jpg' , static function (array &$r) { $r['shape']['distance'] = 1.001; } ] ,
+            'stricter without the distance'  => [ 'ring.jpg' , static function (array &$r) { $r['disposition'] = 'NOT_LIKE_TRAINING_IMAGES'; } ] ,
+            'stricter, without the heatmap'  => [ 'ring.jpg' , static function (array &$r) { $r['disposition'] = 'NOT_LIKE_TRAINING_IMAGES'; $r['previews']['heatmap'] = null; } ] ,
+            'retake without a reason'        => [ 'ring.jpg' , static function (array &$r) { $r['disposition'] = 'RETAKE_OR_MANUAL_REVIEW'; $r['previews']['heatmap'] = null; } ] ,
+            'no heatmap'                     => [ 'ring.jpg' , static function (array &$r) { $r['previews']['heatmap'] = null; } ] ,
+            'heatmap of another size'        => [ 'ring.jpg' , static function (array &$r) use ($jpeg) { $r['previews']['heatmap'] = $jpeg(480 , 481); } ] ,
+            'heatmap that is no picture'     => [ 'ring.jpg' , static function (array &$r) { $r['previews']['heatmap'] = base64_encode('<svg onload="alert(1)"/>'); } ] ,
+            'heatmap that is too large'      => [ 'ring.jpg' , static function (array &$r) { $jpeg = base64_decode($r['previews']['heatmap']); $r['previews']['heatmap'] = base64_encode(substr($jpeg , 0 , -2).str_repeat("\0" , 200000)."\xff\xd9"); } ] ,
+            'strange, but called good'       => [ 'film.jpg' , static function (array &$r) { $r['disposition'] = 'ADVISORY_ONLY'; } ] ,
+            'strange, but good with heatmap' => [ 'film.jpg' , static function (array &$r) { $r['disposition'] = 'ADVISORY_ONLY'; $r['previews']['heatmap'] = $r['previews']['region']; } ] ,
+            'strange, but near'              => [ 'film.jpg' , static function (array &$r) { $r['shape']['distance'] = 0.5; } ] ,
+            'strange, but near and good'     => [ 'film.jpg' , static function (array &$r) { $r['shape']['distance'] = 0.5; $r['disposition'] = 'ADVISORY_ONLY'; } ] ,
+            'name of a strange picture'      => [ 'film.jpg' , static function (array &$r) { $r['shape']['name'] = 'line'; } ] ,
+            'scores of a strange picture'    => [ 'film.jpg' , static function (array &$r) { $r['shape']['scores'] = self::contract('photo_answer_v1.json')['results']['ring.jpg']['shape']['scores']; } ] ,
+            'heatmap of a strange picture'   => [ 'film.jpg' , static function (array &$r) { $r['previews']['heatmap'] = $r['previews']['region']; } ] ,
+            'shape of a bad photo'           => [ 'blurred.jpg' , static function (array &$r) { $r['shape'] = self::contract('photo_answer_v1.json')['results']['ring.jpg']['shape']; } ] ,
             'preview as a list'          => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = [ $r['previews']['frame'] ]; } ] ,
         ];
     }

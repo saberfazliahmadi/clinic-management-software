@@ -183,16 +183,17 @@ There are five layers against attacks:
 
 ## Photo check
 
-The request has the photo as Base64 and its SHA-256, and no name, title or number. The answer has codes, measures and two small previews. [`contracts/photo_v1.json`](contracts/photo_v1.json) has the codes, limits and calculations, [`contracts/photo_answer_v1.json`](contracts/photo_answer_v1.json) whole real answers. The tests of both sides read them, and the application works out the decision again.
+The request has the photo as Base64 and its SHA-256, and no name, title or number. The answer has codes, measures and two or three small previews. [`contracts/photo_v1.json`](contracts/photo_v1.json) has the codes, limits and calculations, [`contracts/photo_answer_v1.json`](contracts/photo_answer_v1.json) whole real answers. The tests of both sides read them, and the application works out the decision again.
 
-This task uses only fixed rules with OpenCV and NumPy. **No language model gets the photo or anything about it**, also if one is set. The answer says nothing about a disease.
+This task uses fixed rules and a very small image model, with OpenCV and NumPy. **No language model gets the photo or anything about it**, also if one is set. The answer says nothing about a disease.
 
 1. **Beginning of the file** (`vision/header.py`): only JPEG, PNG and GIF, at most 40 million pixels, and the end of the file has to be there. This is checked before anything is decoded, so a small file with a huge picture is refused at once.
 2. **Own process** (`vision/worker.py`): the photo is decoded in a separate process without the secret. It is stopped after 8 seconds, and on Linux it has at most 1.5 GB of memory.
 3. **Quality** (`vision/quality.py`): blur, brightness and contrast are measured only where the photo shows something, because a radiograph is mostly black. The blur is the width of an edge in pixels, and noise is removed from the measure so that it does not look like sharpness.
-4. **Decision** (`vision/policy.py`), the first one that fits wins: `REFUSED`, `RETAKE_OR_MANUAL_REVIEW`, `ADVISORY_ONLY`. After the first two there are no further steps.
+4. **Decision** (`vision/policy.py`), the first one that fits wins: `REFUSED`, `RETAKE_OR_MANUAL_REVIEW`, `NOT_LIKE_TRAINING_IMAGES`, `ADVISORY_ONLY`. After the first two there are no further steps, so the shape model can only make a decision stricter.
 5. **Region** (`vision/roi.py`): what differs from the calm color along the edges. If the edges are not calm, only an empty border is cut off, or the whole frame is used.
-6. **Previews:** at most 480 pixels, without the hidden data of the file. One has everything outside of the region covered. **It is not anonymous**: nobody looks for faces or written names.
+6. **Shape** (`vision/network.py`): the model gets the region with a margin of 20 % and knows four invented shapes, `plain`, `round_spot`, `line` and `ring`. If the picture is too far from the drawings of its training, the answer is `NOT_LIKE_TRAINING_IMAGES`, without a name, scores or a heatmap. **This is the expected answer for most real photos**, but none was tested. The [model card](src/matabe_ai/vision/training/MODEL_CARD.md) says what the model cannot do and how it was trained.
+7. **Previews:** at most 480 pixels, without the hidden data of the file. One has everything outside of the region covered. **It is not anonymous**: nobody looks for faces or written names. The heatmap (Grad-CAM) colors the places that counted for the name of the shape, not a finding.
 
 The saved image tokens are an estimate for squares of 28 pixels: `1 - region / whole frame`, both in the same scale. Models count differently, and no photo is sent to one.
 
@@ -202,6 +203,21 @@ The saved image tokens are an estimate for squares of 28 pixels: `1 - region / w
 | Photos at the same time | 2. A third one gets `429` |
 
 The limits of the quality were chosen with invented pictures: a spot, a page and bars like on a radiograph. No photo of a patient was used, and nobody compared the results with the eye of a doctor. A part of a JPEG that is damaged in the middle can stay unnoticed. `uv run python -m evaluation.photos` draws the pictures of the tests.
+
+`uv run python -m matabe_ai.evaluation.vision --check` measures all of this with invented pictures and fails if a limit in `vision_limits_v1.json` is broken. CI runs it on every push, without a network. **The numbers say nothing about photos of patients:**
+
+| Measured with invented pictures | Result | Limit in CI |
+|---|---|---|
+| Good pictures without a quality problem | 100 % of 72 | at least 98 % |
+| Pictures made blurry, dark, bright or flat that are found | 100 % of 96 | at least 98 % |
+| Overlap of the found region with the drawn one | 0.79 | at least 0.77 |
+| Saved image tokens (estimate) | 66 % | at least 64 % |
+| Right name, if a drawing gets one | 100 % of 71 | at least 97 % |
+| New drawings that are taken for strange pictures | 1 of 72 | at most 6 % |
+| Strange pictures that get a name, of kinds that were used to choose the limit | 1 of 120 | at most 3 % |
+| **Strange pictures that get a name, of kinds that were only used to measure** | **15 of 96, all of them stars** | at most 18 % |
+
+The last row is a weakness, and it stays visible on purpose: 15 of 24 stars got the name of one of the four shapes, probably because a star is one compact shape on a calm background too. None of the 24 speckled fans, 24 clouds and 24 tables did.
 
 ## Signature
 
@@ -257,12 +273,18 @@ Ollama can pass a request on to a model in the cloud although its address is loc
 ## Checks
 
 ```bash
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy
-uv run pytest
-uv run python -m matabe_ai.evaluation.run --check
-uv run pip-audit --skip-editable
+uv sync --group train
+uv run --no-sync ruff check .
+uv run --no-sync ruff format --check .
+uv run --no-sync mypy
+uv run --no-sync pytest
+uv run --no-sync python -m matabe_ai.evaluation.run --check
+uv run --no-sync python -m matabe_ai.evaluation.red_team --check
+uv run --no-sync python -m matabe_ai.evaluation.vision --check
+uv run --no-sync pip-audit --skip-editable
+uv run --no-sync pip-audit --skip-editable -s osv
 ```
+
+The group `train` installs PyTorch for the CPU, only to train the shape model and to compare it with the service. The service never loads it, and `uv sync` alone does not install it. Then `--no-sync` is important, because `uv run` would remove it again. `pip-audit` does not find `torch+cpu` on PyPI and skips it, so the last line asks OSV.
 
 The tests need no network. The test of the application with the real service is in [`tests/Bridge`](../tests/Bridge) of the main application.

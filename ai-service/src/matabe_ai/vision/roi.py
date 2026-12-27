@@ -28,6 +28,8 @@ _SHARE_OF_LARGEST = 0.25
 _PADDING = 0.02
 # A part that fills nearly everything says nothing
 _NEARLY_ALL = 0.95
+# Of 100 parts of the longer side, for the shape model
+SECTION_MARGIN = 20
 
 
 @dataclass(frozen=True)
@@ -65,6 +67,15 @@ def find_region(pixels: Pixels) -> tuple[Region, bool]:
     if (found[2] - found[0]) * (found[3] - found[1]) > _NEARLY_ALL * width * height:
         method, found, is_at_edge = "full_frame", (0, 0, width, height), False
     return _in_the_photo(method, found, (width, height), (pixels.shape[1], pixels.shape[0])), is_at_edge
+
+
+def section_of(region: Region, width: int, height: int) -> tuple[int, int, int, int]:
+    """Left, top, width and height of what the shape model gets to see: the region with a little of its background,
+    because a shape needs one. In whole numbers, because Laravel calculates the same."""
+    margin = max(region.width, region.height) * SECTION_MARGIN // 100 if region.method == "stands_out" else 0
+    left, top = max(0, region.left - margin), max(0, region.top - margin)
+    right, bottom = region.left + region.width + margin, region.top + region.height + margin
+    return left, top, min(width, right) - left, min(height, bottom) - top
 
 
 def estimate_tokens(frame: tuple[int, int], region: tuple[int, int]) -> tuple[int, int, int]:
@@ -106,13 +117,21 @@ def _difference_from_background(lab: _Numbers) -> tuple[_Numbers, float]:
     strip = max(2, round(0.02 * max(width, height)))
     is_edge = np.ones((height, width), np.bool_)
     is_edge[strip:-strip, strip:-strip] = False
-    is_used = is_edge
+    edge, edge_planes = lab[is_edge], planes[is_edge]
+    is_used = np.ones(len(edge), np.bool_)
     for _ in range(3):
         # A part that touches the edge must not pull the plane, so the pixels far from it are left out in the next round
-        plane, *_ = np.linalg.lstsq(planes[is_used], lab[is_used], rcond=None)
-        difference = np.abs(lab - planes @ plane).max(axis=-1)
-        is_used = is_edge & (difference <= np.percentile(difference[is_edge], 75))
-    return np.asarray(difference, np.float32), float(np.percentile(difference[is_edge], 75))
+        plane, *_ = np.linalg.lstsq(edge_planes[is_used], edge[is_used], rcond=None)
+        difference = _largest(edge - edge_planes @ plane)
+        unrest = np.percentile(difference, 75)
+        is_used = difference <= unrest
+    return _largest(lab - planes @ plane), float(unrest)
+
+
+def _largest(differences: _Numbers) -> _Numbers:
+    """Of the three colors. Much faster than max(), which is slow for so few numbers in a row."""
+    first, second, third = np.moveaxis(np.abs(differences), -1, 0)
+    return np.asarray(np.maximum(np.maximum(first, second), third), np.float32)
 
 
 def _without_border(lab: _Numbers) -> _Edges:
@@ -131,8 +150,9 @@ def _ends_of(lab: _Numbers) -> tuple[int, int]:
         return len(columns) if is_same.all() else int(np.argmin(is_same))
 
     columns = np.arange(lab.shape[1])
-    first = plain_columns(columns)
-    return (0, len(columns)) if first == len(columns) else (first, len(columns) - plain_columns(columns[::-1]))
+    first, last = plain_columns(columns), len(columns) - plain_columns(columns[::-1])
+    # With light from one side both borders can meet. Then the whole picture is even and has no border
+    return (first, last) if first < last else (0, len(columns))
 
 
 def _in_the_photo(method: Method, found: _Edges, small: tuple[int, int], photo: tuple[int, int]) -> Region:

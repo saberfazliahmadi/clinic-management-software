@@ -89,8 +89,10 @@ class PhotoCheckTest extends TestCase
     public static function realAnswers(): array
     {
         return [
-            'good photo'      => [ 'spot.jpg'    , [ 'No quality problem was found' , 'The part that stands out' , '93.4 %' , 'an estimate' ] , 2 ] ,
-            'radiograph'      => [ 'film.jpg'    , [ 'No quality problem was found' , 'almost black or almost white' ] , 2 ] ,
+            'good photo'      => [ 'spot.jpg'    , [ 'No quality problem was found' , 'The part that stands out' , '93.4 %' , 'an estimate' , 'one round spot' ] , 3 ] ,
+            'learned shape'   => [ 'ring.jpg'    , [ 'No quality problem was found' , 'one ring' , 'It knows only four invented shapes' , 'has nothing to do with a disease' ] , 3 ] ,
+            'radiograph'      => [ 'film.jpg'    , [ 'No quality problem was found, but the shape model does not know such pictures' , 'almost black or almost white' , 'The part that stands out' , 'This is expected for most real photos' ] , 2 ] ,
+            'page'            => [ 'page.png'    , [ 'No quality problem was found, but the shape model does not know such pictures' ] , 2 ] ,
             'blurry photo'    => [ 'blurred.jpg' , [ 'Take this photo again or look at it closely' , 'The photo is blurry.' ] , 0 ] ,
             'dark photo'      => [ 'dark.jpg'    , [ 'Take this photo again or look at it closely' , 'The photo is too dark.' ] , 0 ] ,
         ];
@@ -112,6 +114,26 @@ class PhotoCheckTest extends TestCase
         $previews === 0 ? $response->assertDontSee('id="photo_region"' , false) : $response->assertSee('It is not anonymous');
         $this->assertStringContainsString('no-store' , $response->headers->get('Cache-Control'));
         $this->assertSame([ [ 'ehr.check_photo' , 701 , 'Photo' ] ] , ActivityLog::get()->map(static function ($entry) { return [ $entry->action , $entry->entity_id , $entry->entity_type ]; })->all());
+    }
+
+    /** A name or a picture of a guess would be read as a finding **/
+    public function test_a_strange_picture_gets_no_name_and_no_heatmap(): void
+    {
+        $this->createPhotoOf($this->patient , file_get_contents(self::inventedPhoto('film.jpg')));
+
+        $response = $this->check()->assertOk();
+
+        foreach ( [ 'id="photo_shape"' , 'one line' , 'one ring' , 'one round spot' , 'no single shape' , 'counted most' ] as $hidden )
+        {
+            $response->assertDontSee($hidden , false);
+        }
+    }
+
+    public function test_the_shape_model_is_not_mentioned_for_a_bad_photo(): void
+    {
+        $this->createPhotoOf($this->patient , file_get_contents(self::inventedPhoto('blurred.jpg')));
+
+        $this->check()->assertOk()->assertDontSee('id="photo_shape"' , false)->assertSee('The shape model was not asked');
     }
 
     public function test_an_old_svg_file_is_refused_and_never_shown(): void

@@ -60,7 +60,7 @@ jobs:
   ai-service:
     name: AI service on Python 3.12
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: ai-service
@@ -78,11 +78,15 @@ jobs:
           version: '0.11.14'
           working-directory: ai-service
 
+      # With PyTorch (CPU only), to compare the shape model with the one of the training. The service itself never needs it
       - name: Install the Python packages of the lock file
-        run: uv sync --locked
+        run: uv sync --locked --group train
 
+      # PyPI does not know "torch+cpu" and skips it, OSV does not
       - name: Check the packages for known vulnerabilities
-        run: uv run --no-sync pip-audit --skip-editable
+        run: |
+          uv run --no-sync pip-audit --skip-editable
+          uv run --no-sync pip-audit --skip-editable -s osv
 
       - name: Check the style and the types
         run: |
@@ -100,6 +104,10 @@ jobs:
 
       - name: Attack the guidelines with the fixed safety suite
         run: uv run --no-sync python -m matabe_ai.evaluation.red_team --check
+
+      # Drawings that the shape model never saw. The numbers say nothing about photos of patients
+      - name: Measure the photo check with invented pictures
+        run: uv run --no-sync python -m matabe_ai.evaluation.vision --check
 
   bridge:
     name: Laravel with the real AI service

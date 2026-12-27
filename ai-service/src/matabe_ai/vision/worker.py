@@ -16,10 +16,11 @@ from matabe_ai.ingestion.document import RefusedDocumentError
 from matabe_ai.ingestion.process import limit_memory
 from matabe_ai.privacy.safe_log import location_of
 from matabe_ai.vision.header import Header, read_header
+from matabe_ai.vision.network import VERSION, Numbers, Seen, shipped_model, view_of
 from matabe_ai.vision.photo import MAX_PREVIEW_BYTES, PREVIEW_SIDE, Pixels, shrink
 from matabe_ai.vision.policy import Note, decide, is_clipped, reasons_to_retake
 from matabe_ai.vision.quality import measure
-from matabe_ai.vision.roi import Region, find_region
+from matabe_ai.vision.roi import Region, find_region, section_of
 
 _GREY = 128
 
@@ -31,21 +32,51 @@ def look_at(content: bytes) -> dict[str, Any]:
     measures = measure(pixels)
     reasons = reasons_to_retake(measures, min(width, height))
     notes: list[Note] = ["clipped"] if is_clipped(measures) else []
-    region = previews = None
+    region = previews = shape = distance = None
     if not reasons:
         # Only then, because a region in a photo that can not be judged would be a guess
         region, is_at_edge = find_region(pixels)
         notes += ["region_at_edge"] if is_at_edge else []
         previews = _previews_of(pixels, region)
+        section = section_of(region, width, height)
+        seen = shipped_model().look(view_of(pixels, section))
+        # Rounded first, because Laravel decides again with the number that it gets
+        distance = round(seen.distance, 3)
+        is_known = decide(None, reasons, distance) == "ADVISORY_ONLY"
+        shape = _shape_of(seen, distance, is_known)
+        if is_known:
+            left, top, across, down = section
+            previews["heatmap"] = _jpeg_of(heatmap_on(pixels[top : top + down, left : left + across], seen.heatmap))
     return {
-        "disposition": decide(None, reasons),
+        "disposition": decide(None, reasons, distance),
         "photo": {"type": header.type, "width": width, "height": height},
         "measures": asdict(measures),
         "reasons": reasons,
         "notes": notes,
         "region": asdict(region) if region else None,
+        "shape": shape,
         "previews": previews,
     }
+
+
+def _shape_of(seen: Seen, distance: float, is_known: bool) -> dict[str, Any]:
+    """The name for a strange picture would be a guess, so it does not leave this process."""
+    return {
+        "model": VERSION,
+        "distance": distance,
+        "name": seen.shape if is_known else None,
+        "scores": {name: round(score, 4) for name, score in seen.scores.items()} if is_known else None,
+    }
+
+
+def heatmap_on(pixels: Pixels, heatmap: Numbers) -> Pixels:
+    """The picture with a color on the places that counted for the shape: the stronger, the more they counted."""
+    shown = shrink(pixels, PREVIEW_SIDE)
+    height, width = shown.shape[:2]
+    heat = np.clip(cv2.resize(heatmap, (width, height), interpolation=cv2.INTER_LINEAR), 0, 1)
+    colors = cv2.applyColorMap((heat * 255).astype(np.uint8), cv2.COLORMAP_JET)
+    strength = 0.6 * heat[:, :, None]
+    return (shown * (1 - strength) + colors * strength).astype(np.uint8)
 
 
 def _decode(content: bytes, header: Header) -> Pixels:

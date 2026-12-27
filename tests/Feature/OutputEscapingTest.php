@@ -220,12 +220,12 @@ class OutputEscapingTest extends TestCase
         $photo   = patients_photo::firstOrFail();
         // No attack in the name of the file, because Windows does not allow its signs
         $photo->update([ 'patients_photos_file_name' => 'photo.jpg' ]);
-        Storage::disk('ehr_photos')->put($photo->pathOfFile() , file_get_contents(self::inventedPhoto('film.jpg')));
-        $preview = null;
-        $this->fakeAiService(function (Request $request) use (&$preview)
+        Storage::disk('ehr_photos')->put($photo->pathOfFile() , file_get_contents(self::inventedPhoto('ring.jpg')));
+        $changes = [];
+        $this->fakeAiService(function (Request $request) use (&$changes)
         {
             $answer = $this->contentOfAnswer($request);
-            $answer['result']['previews']['frame'] = $preview ?? $answer['result']['previews']['frame'];
+            $answer['result'] = array_replace_recursive($answer['result'] , $changes);
             return $this->signedAnswer($request , $answer);
         });
         $address = route('ehr.check_photo' , encryptDecrypt('encrypt' , $photo->patients_photos_id));
@@ -234,10 +234,17 @@ class OutputEscapingTest extends TestCase
         $dom = $this->parsePage($this->post($address)->assertOk());
         $this->assertNothingInjected($dom);
         $this->assertShown([ 'first_name' , 'last_name' ] , $dom);
-        $this->assertSame(2 , $dom->query('//*[@role="main"]//img')->length);
+        $this->assertSame(3 , $dom->query('//*[@role="main"]//img')->length);
 
-        // A preview that is no picture never gets into the page
+        // A preview that is no picture never gets into the page, and neither does an unknown name of a shape
+        $attacks = [ [ 'shape' => [ 'name' => $this->attackIn('shape') ] ] , [ 'shape' => [ 'model' => $this->attackIn('model') ] ] , [ 'shape' => [ 'scores' => [ $this->attackIn('score') => 0.0 ] ] ] ];
         foreach ( [ $this->attackIn('preview') , 'data:image/svg+xml;base64,'.base64_encode('<svg onload="alert(1)"/>') , base64_encode($this->attackIn('preview')) , 'javascript:alert(1)' ] as $preview )
+        {
+            array_push($attacks , [ 'previews' => [ 'frame' => $preview ] ] , [ 'previews' => [ 'heatmap' => $preview ] ]);
+        }
+        // A photo can be checked ten times a minute
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        foreach ( $attacks as $changes )
         {
             $dom = $this->parsePage($this->post($address)->assertOk()->assertSee('Nothing was checked'));
             $this->assertNothingInjected($dom);

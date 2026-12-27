@@ -159,9 +159,10 @@ The repository has only invented example guidelines with invented drug names. Th
 
 With both switches on, level 2 and higher get a button next to each saved photo of a patient. It tells if the photo can be judged at all, for example before the patient leaves.
 
-- The answer is one of three: the file cannot be used, the photo should be taken again or looked at closely (blurry, too dark, too bright, too little contrast, too small, nearly empty), or no quality problem was found. The first one that fits wins.
+- The answer is one of four, and the first one that fits wins: the file cannot be used, the photo should be taken again or looked at closely (blurry, too dark, too bright, too little contrast, too small, nearly empty), no quality problem was found but the shape model does not know such pictures, or no quality problem was found.
 - If the quality is good enough, the page also shows the part that stands out from a calm background, and the photo with everything else covered. If no part stands out clearly, it takes the whole photo instead of guessing.
-- The check works with fixed rules, not with a trained model or a language model. It **says nothing about a disease** or about what the photo shows. Its limits were chosen with invented pictures and were never compared with real photos.
+- Fixed rules decide about the quality, and no language model is used. The check **says nothing about a disease**. Its limits were chosen with invented pictures and were never compared with real photos.
+- After these rules, a very small image model looks at the part. It knows only **four invented shapes** (no single shape, one round spot, one line, one ring) from drawings that a computer made, and it never saw a photo of a patient. It can only make the answer stricter. For a picture that is not like its drawings, which is **expected for most real photos** (none was tested), the page shows no name and no heatmap, only the quality and the part. Otherwise it shows the name, the scores and a heatmap (Grad-CAM) of the places that counted. This is a technical demonstration without clinical value, see the [model card](ai-service/src/matabe_ai/vision/training/MODEL_CARD.md).
 - The covered picture is **not anonymous**: nobody looks for faces or written names in it.
 - Nothing runs on its own. Uploading and opening photos works without the check. The photo stays as it is, the small pictures exist only in the page, and the activity log has only the number of the photo.
 - A photo can show a face or a name and cannot be cleaned like a text. So it is sent only to a service on the same computer or in the private network, also with `https`.
@@ -386,18 +387,18 @@ Plain `http` is accepted only for this computer and for private networks. The cl
 php vendor/bin/phpunit
 ```
 
-The suite has 1,586 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check and the clinic guidelines with a fake service.
+The suite has 1,632 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check the clinic guidelines and the photo check with a fake service.
 
-The AI service has its own 1,276 tests, and 44 more tests let the application talk to the real service on your computer:
+The AI service has its own 1,569 tests, and 45 more tests let the application talk to the real service on your computer:
 
 ```bash
-cd ai-service && uv sync && uv run pytest && cd ..
+cd ai-service && uv sync --group train && uv run --no-sync pytest && cd ..
 php vendor/bin/phpunit --testsuite Bridge
 ```
 
-None of them needs a network, a key or a language model.
+None of them needs a network, a key or a language model. The group `train` installs PyTorch (CPU only, about 600 MB), which trained the shape model of the photo check. The tests compare it with the service, which never needs it: without the group these tests are left out.
 
-GitHub Actions runs three jobs for every push and pull request to `developing` and `master` ([ci.yml](.github/workflows/ci.yml)): the suite on PHP 8.4, the checks of the AI service (packages, style, types, tests), and the tests with both together. The first job also checks the packages with `composer audit` and fails on PHP deprecations, which Laravel hides in a normal test run. To see them on your computer:
+GitHub Actions runs three jobs for every push and pull request to `developing` and `master` ([ci.yml](.github/workflows/ci.yml)): the suite on PHP 8.4, the checks of the AI service (packages, style, types, tests, and three measurements with invented data), and the tests with both together. The first job also checks the packages with `composer audit` and fails on PHP deprecations, which Laravel hides in a normal test run. To see them on your computer:
 
 ```bash
 LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/bin/phpunit
@@ -424,6 +425,7 @@ LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/b
 - Signs of an emergency, groups of patients and instructions to the computer are found by fixed German and English words, so some are missed. In an emergency call the local emergency number and do not ask this page.
 - The written answer of a language model was tested only with an invented model, not with a real one.
 - The photo check can miss a bad photo or complain about a good one, because its limits come from invented pictures. An even picture, such as smooth skin without a mark, is reported as nearly empty. A photo is sent to the AI service as it is, with everything that can be seen on it.
+- The shape model of the photo check can give a name to a picture that it does not know. In the measurement with invented pictures this happened with 15 of 24 stars, but with none of the fans, clouds and tables. The name says nothing about a disease.
 - An uploaded guideline cannot be replaced or read a second time after its passages were found. Delete it and upload it again, which also deletes its reviews.
 - The AI service runs as one process, because it remembers used one-time numbers in its memory.
 - The interface is in English. Only a few texts are translated into Persian, and the language cannot be changed.

@@ -5,7 +5,7 @@
     "preview_side": 480,
     "max_preview_bytes": 200000,
     "types": ["jpeg", "png", "gif"],
-    "dispositions": ["REFUSED", "RETAKE_OR_MANUAL_REVIEW", "ADVISORY_ONLY"],
+    "dispositions": ["REFUSED", "RETAKE_OR_MANUAL_REVIEW", "NOT_LIKE_TRAINING_IMAGES", "ADVISORY_ONLY"],
     "problems": ["not_a_photo", "incomplete", "too_many_pixels", "unreadable", "too_slow"],
     "methods": ["stands_out", "border_trimmed", "full_frame"],
     "limits": {
@@ -19,6 +19,23 @@
     },
     "retake_reasons": ["too_small", "no_content", "blurry", "too_dark", "too_bright", "low_contrast"],
     "notes": ["clipped", "region_at_edge"],
+    "shapes": ["plain", "round_spot", "line", "ring"],
+    "shape_model": "shapes-v1",
+    "most_distance": 1,
+    "section_margin": 20,
+    "sections": [
+        {"photo": [800, 600], "method": "stands_out", "region": [400, 300, 100, 51], "section": [380, 280, 140, 91]},
+        {"photo": [800, 600], "method": "stands_out", "region": [10, 0, 104, 600], "section": [0, 0, 234, 600]},
+        {"photo": [4001, 3000], "method": "stands_out", "region": [3900, 2990, 101, 10], "section": [3880, 2970, 121, 30]},
+        {"photo": [800, 600], "method": "border_trimmed", "region": [0, 50, 800, 500], "section": [0, 50, 800, 500]},
+        {"photo": [800, 600], "method": "full_frame", "region": [0, 0, 800, 600], "section": [0, 0, 800, 600]}
+    ],
+    "shape_decisions": [
+        {"distance": 0, "disposition": "ADVISORY_ONLY"},
+        {"distance": 1, "disposition": "ADVISORY_ONLY"},
+        {"distance": 1.001, "disposition": "NOT_LIKE_TRAINING_IMAGES"},
+        {"distance": 7.5, "disposition": "NOT_LIKE_TRAINING_IMAGES"}
+    ],
     "patch_side": 28,
     "token_side": 1568,
     "decisions": [
