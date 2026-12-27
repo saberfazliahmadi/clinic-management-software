@@ -38,6 +38,15 @@ class AiSettingsTest extends TestCase
         $this->assertFalse($settings->isReady());
     }
 
+    #[DataProvider('valuesThatAreNotOn')]
+    public function test_the_checks_with_texts_of_patients_need_both_switches(mixed $value): void
+    {
+        $this->assertTrue(self::settings([ 'clinical_checks' => true ])->allowsClinicalChecks());
+        $this->assertFalse(self::settings([ 'clinical_checks' => $value ])->allowsClinicalChecks());
+        $this->assertFalse(self::settings([ 'clinical_checks' => true , 'enabled' => $value ])->allowsClinicalChecks());
+        $this->assertFalse(self::settings()->allowsClinicalChecks());
+    }
+
     public static function secretsThatAreNotSafe(): array
     {
         return [

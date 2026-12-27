@@ -24,4 +24,5 @@ class Task[PayloadT: BaseModel, ResultT: BaseModel]:
     payload: type[PayloadT]
     result: type[ResultT]
     run: Callable[[TaskContext, PayloadT], Awaitable[ResultT]]
-    offline_rule: OfflineRule
+    # Only for a task that asks the provider also when it is offline
+    offline_rule: OfflineRule | None = None

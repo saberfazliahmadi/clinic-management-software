@@ -94,6 +94,21 @@ foreach ( $EHR_document_charts as $chart )
 </center>' ;
 }
 
+if( $has_clinical_checks )
+{
+    echo '
+<center>
+    <form method="post" action="'.route('ehr.check_saved' , $encrypted_ehr_id).'" target="_blank" class="col-md-12 col-sm-12 col-xs-12" style="font-size:15px;" >
+        <input type="hidden" name="_token" value="'.csrf_token().'" >
+        <button type="submit" id="check_saved" class="btn btn-info" title="'.e(\App\Services\AI\AiNotice::TEXT).'" >
+            Check the medications (research prototype)
+        </button>
+        <br>
+        Opens a new tab and changes nothing. The texts go to the AI service without the known personal data of the patient.
+    </form>
+</center>' ;
+}
+
 echo '
 <br>
 <br>

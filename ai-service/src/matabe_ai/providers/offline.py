@@ -11,6 +11,8 @@ OfflineRule = Callable[[Question], BaseModel]
 
 
 class OfflineProvider:
+    has_model = False
+
     def __init__(self, rules: Mapping[str, OfflineRule]) -> None:
         self._rules = rules
 

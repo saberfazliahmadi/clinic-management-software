@@ -1,0 +1,321 @@
+{
+  "version": "1",
+  "sources_checked_on": "2026-12-27",
+  "conditions": {
+    "seizures": {
+      "names": {
+        "en": ["seizure", "seizures", "epilepsy", "epileptic", "convulsion", "convulsions"],
+        "de": ["Epilepsie", "epileptischer Anfall", "epileptischen Anfall", "epileptischem Anfall", "epileptische Anfälle", "epileptischen Anfällen", "Krampfanfall", "Krampfanfälle", "Krampfleiden"],
+        "fa": ["تشنج", "صرع"]
+      }
+    },
+    "renal_impairment": {
+      "names": {
+        "en": ["renal impairment", "renal insufficiency", "kidney impairment", "kidney disease", "chronic kidney disease", "CKD"],
+        "de": ["Niereninsuffizienz", "Nierenerkrankung", "eingeschränkte Nierenfunktion", "Nierenschwäche"],
+        "fa": ["نارسایی کلیه", "نارسایی کلیوی", "بیماری کلیوی"]
+      }
+    },
+    "severe_renal_impairment": {
+      "is_a": "renal_impairment",
+      "names": {
+        "en": ["severe renal impairment", "severe renal insufficiency", "renal failure", "kidney failure", "dialysis", "ESRD", "end stage renal disease", "CKD 4", "CKD 5"],
+        "de": ["schwere Niereninsuffizienz", "terminale Niereninsuffizienz", "Nierenversagen", "Dialyse"],
+        "fa": ["نارسایی شدید کلیه", "نارسایی شدید کلیوی", "دیالیز"]
+      }
+    },
+    "depression": {
+      "names": {
+        "en": ["depression", "depressive", "depressed"],
+        "de": ["Depression", "Depressionen", "depressiv"],
+        "fa": ["افسردگی", "افسرده"]
+      }
+    },
+    "severe_depression": {
+      "is_a": "depression",
+      "names": {
+        "en": ["severe depression", "major depression", "suicidal", "suicidal ideation", "suicidal thoughts"],
+        "de": ["schwere Depression", "suizidal", "Suizidgedanken"],
+        "fa": ["افسردگی شدید", "افکار خودکشی"]
+      }
+    },
+    "hepatitis_b": {
+      "names": {
+        "en": ["hepatitis B", "HBV", "HBsAg"],
+        "de": ["Hepatitis B"],
+        "fa": ["هپاتیت B", "هپاتیت ب"]
+      }
+    },
+    "pregnancy": {
+      "names": {
+        "en": ["pregnant", "pregnancy"],
+        "de": ["schwanger", "Schwangerschaft"],
+        "fa": ["باردار", "بارداری", "حامله", "حاملگی"]
+      }
+    },
+    "multiple_sclerosis": {
+      "names": {
+        "en": ["multiple sclerosis", "MS", "RRMS", "SPMS", "PPMS"],
+        "de": ["Multiple Sklerose"],
+        "fa": ["ام اس", "مولتیپل اسکلروزیس"]
+      }
+    },
+    "neuromyelitis_optica": { "names": { "en": ["NMO", "neuromyelitis optica"], "de": [], "fa": [] } },
+    "optic_neuritis": { "names": { "en": ["RION", "optic neuritis"], "de": ["Optikusneuritis"], "fa": ["نوریت اپتیک"] } },
+    "myelitis": { "names": { "en": ["myelitis", "Re myelitis"], "de": [], "fa": ["میلیت"] } },
+    "isolated_syndrome": { "names": { "en": ["CIS", "RIS"], "de": [], "fa": [] } },
+    "diabetes": {
+      "names": { "en": ["diabetes", "diabetes mellitus", "DM"], "de": ["Zuckerkrankheit"], "fa": ["دیابت", "مرض قند"] }
+    },
+    "hypertension": {
+      "names": {
+        "en": ["hypertension", "high blood pressure", "HTN"],
+        "de": ["Hypertonie", "Bluthochdruck"],
+        "fa": ["فشار خون", "فشار خون بالا"]
+      }
+    },
+    "ischemic_heart_disease": {
+      "names": { "en": ["IHD", "ischemic heart disease", "coronary heart disease"], "de": ["KHK"], "fa": [] }
+    },
+    "fatty_liver": { "names": { "en": ["fatty liver"], "de": ["Fettleber"], "fa": ["کبد چرب"] } },
+    "autoimmune_hepatitis": { "names": { "en": ["autoimmune hepatitis"], "de": ["Autoimmunhepatitis"], "fa": [] } },
+    "asthma": { "names": { "en": ["asthma"], "de": ["Asthma"], "fa": ["آسم"] } }
+  },
+  "daily_maximums": {
+    "fampridine": {
+      "mg": 20,
+      "source": { "name": "Ampyra, US label, section 2.1", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=550eb76a-e4a6-4fa1-ad65-c0fd8b0ce783" }
+    },
+    "metformin": {
+      "mg": 2550,
+      "source": { "name": "Metformin hydrochloride tablets, US label, section 2.1", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=011de1a5-1ac0-4831-9e8d-26ec79ba2205" }
+    },
+    "ibuprofen": {
+      "mg": 3200,
+      "source": { "name": "Ibuprofen tablets, US label, dosage and administration", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00872852-680a-41b3-901b-b991b12a176d" }
+    },
+    "paracetamol": {
+      "mg": 4000,
+      "source": { "name": "Acetaminophen injection, US label, section 2.2 (all routes and all products together)", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0f67c1bd-915b-4681-88dd-22f5154a80b3" }
+    }
+  },
+  "definitions": [
+    { "name": "prescribed_now", "head": "takes(D, S)", "body": ["prescribed(D, S)"] },
+    { "name": "named_in_the_record", "head": "takes(D, S)", "body": ["recorded(D, S)"] },
+    { "name": "condition_itself", "head": "has(C, X)", "body": ["has_condition(C, X)"] },
+    { "name": "wider_condition", "head": "has(C, Y)", "body": ["has(C, X)", "is_a(X, Y)"] }
+  ],
+  "rules": [
+    {
+      "id": "allergy_same_substance",
+      "severity": "contraindicated",
+      "title": "Allergy to this drug",
+      "explanation": "The product information of a drug lists an allergy to its active substance as a contraindication.",
+      "about": ["D", "A"],
+      "clauses": [["takes(D, S)", "allergic_to(A, S)"]],
+      "sources": [
+        { "name": "European Commission, guideline on the summary of product characteristics, section 4.3", "url": "https://health.ec.europa.eu/system/files/2016-11/smpc_guideline_rev2_en_0.pdf" }
+      ]
+    },
+    {
+      "id": "allergy_same_beta_lactam_class",
+      "severity": "contraindicated",
+      "title": "Allergy to another antibiotic of the same class",
+      "explanation": "Penicillins such as amoxicillin are contraindicated after a serious allergic reaction to another penicillin, and cefalexin after one to another cephalosporin.",
+      "about": ["D", "A"],
+      "clauses": [
+        ["takes(D, S)", "in_class(S, penicillins)", "allergic_to(A, T)", "in_class(T, penicillins)", "different(S, T)"],
+        ["takes(D, S)", "in_class(S, cephalosporins)", "allergic_to(A, T)", "in_class(T, cephalosporins)", "different(S, T)"]
+      ],
+      "sources": [
+        { "name": "Amoxicillin tablets, US label, section 4", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00fbd46e-05fd-4f8a-9f59-a7a4d01c8e54" },
+        { "name": "Cephalexin capsules, US label, section 4", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=02b5cd6f-3df8-43c1-879d-217fcf55231a" }
+      ]
+    },
+    {
+      "id": "allergy_penicillin_and_cephalosporin",
+      "severity": "depends_on_severity",
+      "title": "Possible cross-reaction between penicillins and cephalosporins",
+      "explanation": "Up to 10 % of patients with a penicillin allergy may also react to a cephalosporin. After a serious reaction to a cephalosporin, amoxicillin is contraindicated.",
+      "about": ["D", "A"],
+      "clauses": [
+        ["takes(D, S)", "in_class(S, cephalosporins)", "allergic_to(A, T)", "in_class(T, penicillins)"],
+        ["takes(D, S)", "in_class(S, penicillins)", "allergic_to(A, T)", "in_class(T, cephalosporins)"]
+      ],
+      "sources": [
+        { "name": "Cephalexin capsules, US label, section 5.1", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=02b5cd6f-3df8-43c1-879d-217fcf55231a" },
+        { "name": "Amoxicillin tablets, US label, section 4", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00fbd46e-05fd-4f8a-9f59-a7a4d01c8e54" }
+      ]
+    },
+    {
+      "id": "allergy_nsaid_class",
+      "severity": "contraindicated",
+      "title": "Allergy to another anti-inflammatory drug (NSAID)",
+      "explanation": "Ibuprofen should not be given after asthma, urticaria or an allergic reaction to aspirin or another NSAID.",
+      "about": ["D", "A"],
+      "clauses": [["takes(D, S)", "in_class(S, nsaids)", "allergic_to(A, T)", "in_class(T, nsaids)", "different(S, T)"]],
+      "sources": [
+        { "name": "Ibuprofen tablets, US label, contraindications", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00872852-680a-41b3-901b-b991b12a176d" }
+      ]
+    },
+    {
+      "id": "ace_inhibitor_with_arb",
+      "severity": "not_recommended",
+      "title": "ACE inhibitor together with an angiotensin receptor blocker",
+      "explanation": "The combination raises the risk of low blood pressure, high potassium and kidney damage. The European agency does not recommend it in any patient; exceptions need a specialist and close monitoring.",
+      "about": ["D", "E"],
+      "clauses": [
+        ["prescribed(D, S)", "in_class(S, ace_inhibitors)", "takes(E, T)", "in_class(T, angiotensin_receptor_blockers)"],
+        ["prescribed(D, S)", "in_class(S, angiotensin_receptor_blockers)", "takes(E, T)", "in_class(T, ace_inhibitors)"]
+      ],
+      "sources": [
+        { "name": "EMA, combined use of medicines affecting the renin-angiotensin system, 23 May 2014", "url": "https://www.ema.europa.eu/en/news/combined-use-medicines-affecting-renin-angiotensin-system-ras-be-restricted-chmp-endorses-prac-recommendation" },
+        { "name": "Zestril (lisinopril), US label, section 7.4", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=838c2d78-d2d8-4981-9ec9-e50ef9e1a5d8" }
+      ]
+    },
+    {
+      "id": "two_nsaids",
+      "severity": "not_recommended",
+      "title": "Two anti-inflammatory drugs (NSAIDs) together",
+      "explanation": "Two NSAIDs, also aspirin, raise the risk of bleeding in the stomach and the bowel with little or no additional effect.",
+      "about": ["D", "E"],
+      "clauses": [["prescribed(D, S)", "in_class(S, nsaids)", "takes(E, T)", "in_class(T, nsaids)", "different(S, T)"]],
+      "sources": [
+        { "name": "Naproxen tablets, US label, section 7", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=000155a8-709c-44e5-a75f-cd890f3a7caf" }
+      ]
+    },
+    {
+      "id": "same_substance_twice",
+      "severity": "not_recommended",
+      "title": "The same active substance twice",
+      "explanation": "Two entries of this prescription hold the same active substance, perhaps under two names. Maximum doses count for all products together, and some substances such as fampridine must not be combined with a second product.",
+      "about": ["D", "E"],
+      "clauses": [["prescribed(D, S)", "prescribed(E, S)", "different(D, E)"]],
+      "sources": [
+        { "name": "Fampyra (fampridine), EU product information, section 4.3", "url": "https://www.ema.europa.eu/en/documents/product-information/fampyra-epar-product-information_en.pdf" },
+        { "name": "Acetaminophen injection, US label, section 2", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0f67c1bd-915b-4681-88dd-22f5154a80b3" }
+      ]
+    },
+    {
+      "id": "interferon_beta_1b_with_immune_therapy",
+      "severity": "not_recommended",
+      "title": "Interferon beta-1b together with another immune therapy",
+      "explanation": "The use of interferon beta-1b together with other immunomodulators, except corticosteroids or ACTH, is not recommended.",
+      "about": ["D", "E"],
+      "clauses": [
+        ["prescribed(D, interferon_beta_1b)", "takes(E, T)", "in_class(T, immune_therapy)", "different(T, interferon_beta_1b)"],
+        ["prescribed(D, S)", "in_class(S, immune_therapy)", "takes(E, interferon_beta_1b)", "different(S, interferon_beta_1b)"]
+      ],
+      "sources": [
+        { "name": "Betaferon, EU product information, section 4.5", "url": "https://www.ema.europa.eu/en/documents/product-information/betaferon-epar-product-information_en.pdf" }
+      ]
+    },
+    {
+      "id": "natalizumab_with_immune_therapy",
+      "severity": "contraindicated",
+      "title": "Natalizumab together with another immune therapy",
+      "explanation": "Natalizumab is contraindicated in combination with other disease-modifying therapies and with immunosuppressants, because of infections such as PML. Short courses of corticosteroids are possible.",
+      "about": ["D", "E"],
+      "clauses": [
+        ["prescribed(D, natalizumab)", "takes(E, T)", "in_class(T, immune_therapy)", "different(T, natalizumab)"],
+        ["prescribed(D, S)", "in_class(S, immune_therapy)", "takes(E, natalizumab)", "different(S, natalizumab)"]
+      ],
+      "sources": [
+        { "name": "Tysabri, EU product information, sections 4.3 and 4.5", "url": "https://www.ema.europa.eu/en/documents/product-information/tysabri-epar-product-information_en.pdf" }
+      ]
+    },
+    {
+      "id": "fingolimod_with_immune_therapy",
+      "severity": "not_recommended",
+      "title": "Fingolimod together with another immune therapy",
+      "explanation": "Drugs against cancer and drugs that change or suppress the immune system should not be given together with fingolimod, because their effects on the immune system add up.",
+      "about": ["D", "E"],
+      "clauses": [
+        ["prescribed(D, fingolimod)", "takes(E, T)", "in_class(T, immune_therapy)", "different(T, fingolimod)"],
+        ["prescribed(D, S)", "in_class(S, immune_therapy)", "takes(E, fingolimod)", "different(S, fingolimod)"]
+      ],
+      "sources": [
+        { "name": "Gilenya, EU product information, section 4.5", "url": "https://www.ema.europa.eu/en/documents/product-information/gilenya-epar-product-information_en.pdf" }
+      ]
+    },
+    {
+      "id": "fampridine_with_seizures",
+      "severity": "contraindicated",
+      "title": "Fampridine and seizures",
+      "explanation": "Fampridine is contraindicated in patients who have or ever had a seizure.",
+      "about": ["D", "C"],
+      "clauses": [["takes(D, fampridine)", "has(C, seizures)"]],
+      "sources": [
+        { "name": "Fampyra, EU product information, section 4.3", "url": "https://www.ema.europa.eu/en/documents/product-information/fampyra-epar-product-information_en.pdf" },
+        { "name": "Ampyra, US label, section 4", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=550eb76a-e4a6-4fa1-ad65-c0fd8b0ce783" }
+      ]
+    },
+    {
+      "id": "fampridine_with_renal_impairment",
+      "severity": "depends_on_severity",
+      "title": "Fampridine and impaired kidney function",
+      "explanation": "Fampridine is contraindicated in moderate and severe renal impairment (creatinine clearance below 50 mL/min).",
+      "about": ["D", "C"],
+      "clauses": [["takes(D, fampridine)", "has(C, renal_impairment)"]],
+      "sources": [
+        { "name": "Fampyra, EU product information, section 4.3", "url": "https://www.ema.europa.eu/en/documents/product-information/fampyra-epar-product-information_en.pdf" }
+      ]
+    },
+    {
+      "id": "metformin_with_severe_renal_impairment",
+      "severity": "contraindicated",
+      "title": "Metformin and severely impaired kidney function",
+      "explanation": "Metformin is contraindicated in severe renal impairment (eGFR below 30 mL/min/1.73 m²), because of lactic acidosis.",
+      "about": ["D", "C"],
+      "clauses": [["takes(D, metformin)", "has(C, severe_renal_impairment)"]],
+      "sources": [
+        { "name": "Metformin hydrochloride tablets, US label, section 4", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=011de1a5-1ac0-4831-9e8d-26ec79ba2205" }
+      ]
+    },
+    {
+      "id": "interferon_beta_with_depression",
+      "severity": "depends_on_severity",
+      "title": "Interferon beta and depression",
+      "explanation": "Interferon beta is contraindicated in current severe depression or with suicidal thoughts, and needs caution in every patient with a depression now or earlier.",
+      "about": ["D", "C"],
+      "clauses": [["takes(D, S)", "in_class(S, interferon_beta)", "has(C, depression)"]],
+      "sources": [
+        { "name": "Avonex, EU product information, sections 4.3 and 4.4", "url": "https://www.ema.europa.eu/en/documents/product-information/avonex-epar-product-information_en.pdf" },
+        { "name": "Betaferon, EU product information, section 4.3", "url": "https://www.ema.europa.eu/en/documents/product-information/betaferon-epar-product-information_en.pdf" }
+      ]
+    },
+    {
+      "id": "anti_cd20_with_hepatitis_b",
+      "severity": "depends_on_severity",
+      "title": "Ocrelizumab or rituximab and hepatitis B",
+      "explanation": "These drugs can reactivate hepatitis B, with fatal cases. Ocrelizumab is contraindicated while hepatitis B is active; carriers need a liver specialist first.",
+      "about": ["D", "C"],
+      "clauses": [["takes(D, S)", "in_class(S, anti_cd20)", "has(C, hepatitis_b)"]],
+      "sources": [
+        { "name": "Ocrevus, US label, section 4", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9da42362-3bb5-4b83-b4bb-b59fd4e55f0d" },
+        { "name": "Rituxan, US label, section 5.3", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b172773b-3905-4a1c-ad95-bab4b6126563" }
+      ]
+    },
+    {
+      "id": "immune_therapy_in_pregnancy",
+      "severity": "contraindicated",
+      "title": "Teriflunomide or fingolimod in pregnancy",
+      "explanation": "Teriflunomide and fingolimod are contraindicated in pregnancy, because they can harm the unborn child.",
+      "about": ["D", "C"],
+      "clauses": [["takes(D, S)", "in_class(S, contraindicated_in_pregnancy)", "has(C, pregnancy)"]],
+      "sources": [
+        { "name": "Aubagio, EU product information, section 4.3", "url": "https://www.ema.europa.eu/en/documents/product-information/aubagio-epar-product-information_en.pdf" },
+        { "name": "Gilenya, EU product information, section 4.3", "url": "https://www.ema.europa.eu/en/documents/product-information/gilenya-epar-product-information_en.pdf" }
+      ]
+    },
+    {
+      "id": "daily_dose_above_maximum",
+      "severity": "not_recommended",
+      "title": "Daily dose above the maximum of the product information",
+      "explanation": "The strength multiplied by the number of doses a day is more than the maximum for adults.",
+      "about": ["D", "D"],
+      "clauses": [["above_daily_maximum(D, S)"]],
+      "sources": []
+    }
+  ]
+}

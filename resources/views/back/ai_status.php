@@ -31,7 +31,9 @@ echo '
              '.e($title_of_page).'
          </h3>
          <p>
-             This page only checks the connection. There are no AI features for patients yet, and no data of your patients is sent.
+             '.e($has_clinical_checks
+                ? 'The medication check is turned on for this server. When a doctor presses its button on the page of a health record, the medications, the allergies and the history of that patient are sent to the AI service, without the known personal data of the patient. Names of other people in these texts can stay. This page itself sends only an invented text.'
+                : 'The medication check is turned off on this server, so no data of your patients is sent. This page only checks the connection.').'
          </p>
       </center>
     </div>

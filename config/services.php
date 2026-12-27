@@ -45,6 +45,7 @@ return [
     // The AI service in the folder "ai-service". Every value of AI_ENABLED that is not a clear yes keeps it off
     'ai' => [
         'enabled' => filter_var(env('AI_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'clinical_checks' => filter_var(env('AI_CLINICAL_CHECKS', false), FILTER_VALIDATE_BOOLEAN),
         'url' => env('AI_SERVICE_URL') ?: 'http://127.0.0.1:8100',
         'secret' => env('AI_SERVICE_SECRET'),
         'key_id' => env('AI_SERVICE_KEY_ID') ?: 'k1',

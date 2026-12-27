@@ -5,6 +5,7 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\AI\Http\AiClient;
 use App\Services\AI\Http\RequestSigner;
+use AppEHR\Models\PatientsEHRDocument;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -21,6 +22,9 @@ class AiServiceBridgeTest extends TestCase
     private static ?Process $service = null ;
     private static string $secret ;
     private static int $port ;
+
+    // The factory writes the lists of the settings in the history of a patient
+    private const NO_HISTORY = [ 'patient_allergies_history' => null , 'patient_disease_background' => null , 'patient_medication_history' => null , 'patient_surgery_history' => null , 'patient_more_description' => null ];
 
     /** @var User */
     private $clinic_owner ;
@@ -49,7 +53,7 @@ class AiServiceBridgeTest extends TestCase
 
         $this->working_directory = getcwd();
         chdir(public_path());
-        config([ 'services.ai' => [ 'enabled' => true , 'url' => 'http://127.0.0.1:'.self::$port , 'secret' => self::$secret , 'key_id' => 'k1' ] ]);
+        config([ 'services.ai' => [ 'enabled' => true , 'clinical_checks' => true , 'url' => 'http://127.0.0.1:'.self::$port , 'secret' => self::$secret , 'key_id' => 'k1' ] ]);
         $this->clinic_owner = $this->createClinicOwner();
         $this->actingAs($this->clinic_owner);
     }
@@ -72,6 +76,47 @@ class AiServiceBridgeTest extends TestCase
 
         $this->assertStringContainsString('The connection to the AI service works' , session('success_message'));
         $this->assertSame([ 'ai.connection_test' ] , ActivityLog::pluck('action')->all());
+    }
+
+    public function test_a_conflict_comes_back_with_its_proof_and_the_texts_of_the_clinic(): void
+    {
+        $patient = $this->createPatientOf($this->clinic_owner , [ 'patient_last_name' => 'Zimmermann' , 'patient_disease_background' => 'Frau Zimmermann: Epilepsie seit 2019' , 'patient_allergies_history' => 'Penicillin' ] + self::NO_HISTORY);
+        $ehr     = PatientsEHRDocument::create([
+            'EHR_document_patient_related_id'     => $patient->patient_id ,
+            'EHR_document_dr_related_id'          => $this->clinic_owner->id ,
+            'EHR_document_prescribed_common_drug' => 'Dalfyra = بعد از صبحانه بعد از نهار بعد از شام,Augmentin 875 mg,Cinnotec,' ,
+        ]);
+
+        $response = $this->post(route('ehr.check_saved' , encryptDecrypt('encrypt' , $ehr->EHR_document_id)))->assertOk();
+
+        foreach ( [
+            '2 possible conflicts found' , '"Frau Zimmermann: Epilepsie seit 2019" names the condition seizures.' , '"Dalfyra = بعد از صبحانه بعد از نهار بعد از شام" is prescribed and contains fampridine.' ,
+            '"Penicillin" names an allergy to penicillin.' , '"Augmentin 875 mg" is prescribed and contains amoxicillin.' , 'amoxicillin belongs to the class penicillins.' ,
+            'Frau Zimmermann: Epilepsie seit 2019: not checked (redacted)' , 'Cinnotec: not checked (the rule base does not know this name)' , 'verify_backward' ,
+        ] as $text )
+        {
+            $response->assertSee($text);
+        }
+        $this->assertSame([ 'ehr.check_saved' ] , ActivityLog::pluck('action')->all());
+    }
+
+    public static function prescriptionsWithoutConflict(): array
+    {
+        return [
+            'every name is known'         => [ 'Miller' , 'Rebif' , 'No rule of this small rule base matched' ] ,
+            'the drug has the name of the patient' => [ 'Senna' , 'Senna 8.6 mg' , 'Senna 8.6 mg: not checked (redacted)' ] ,
+        ];
+    }
+
+    #[DataProvider('prescriptionsWithoutConflict')]
+    public function test_a_drug_that_was_redacted_is_never_reported_as_checked(string $last_name , string $drug , string $text): void
+    {
+        $patient = $this->createPatientOf($this->clinic_owner , [ 'patient_last_name' => $last_name , 'patient_allergies_history' => 'NKDA' ] + self::NO_HISTORY);
+
+        $response = $this->post(route('ehr.check_draft' , encryptDecrypt('encrypt' , $patient->patient_id)) , [ 'keyboard_medications_picker' => $drug ])->assertOk();
+
+        $response->assertSee($text);
+        $last_name === 'Miller' ? $response->assertDontSee('incomplete') : $response->assertSee('The check is incomplete')->assertDontSee('No rule');
     }
 
     public function test_the_first_request_after_a_start_is_accepted(): void
@@ -162,21 +207,46 @@ class AiServiceBridgeTest extends TestCase
         $this->get('/ai/status')->assertSee('The AI service is ready');
     }
 
+    public function test_a_service_that_stops_between_two_checks_does_not_stop_the_doctor(): void
+    {
+        $patient_id = encryptDecrypt('encrypt' , $this->createPatientOf($this->clinic_owner)->patient_id);
+        $draft      = [ 'keyboard_medications_picker' => 'Rebif' ];
+        $this->post(route('ehr.check_draft' , $patient_id) , $draft)->assertOk()->assertSee('Version of the rules');
+        self::$service->stop(0);
+        try
+        {
+            $started_at = microtime(true);
+            $this->post(route('ehr.check_draft' , $patient_id) , $draft)->assertOk()->assertSee('Nothing was checked')->assertSee('does not answer');
+            $this->assertLessThan(3.5 , microtime(true) - $started_at);
+
+            $started_at = microtime(true);
+            $this->post(route('ehr.store' , $patient_id) , $draft + [ 'encrypted_patient_id' => $patient_id , 'encrypted_patient_name' => encryptDecrypt('encrypt' , 'Mary Smith') ])->assertSessionMissing('exception');
+            $this->assertLessThan(1 , microtime(true) - $started_at);
+            $this->assertSame('Rebif,' , PatientsEHRDocument::sole()->EHR_document_prescribed_common_drug);
+        }
+        finally
+        {
+            self::startService();
+        }
+    }
+
     public function test_the_service_logs_neither_texts_nor_secrets(): void
     {
         // A new one, so that no line of an earlier test arrives late
         self::$service->stop(0);
         self::startService();
         $this->post('/ai/connection-test');
+        $patient = $this->createPatientOf($this->clinic_owner , [ 'patient_last_name' => 'Zimmermann' , 'patient_disease_background' => 'Zimmermann has epilepsy' ] + self::NO_HISTORY);
+        $this->post(route('ehr.check_draft' , encryptDecrypt('encrypt' , $patient->patient_id)) , [ 'keyboard_medications_picker' => 'Dalfyra' ])->assertSee('possible conflict');
         $this->answerOf([ 'X-Matabe-Nonce' => 'Zimmermann' ] + $this->signedHeaders('GET' , '/v1/status'));
         usleep(200000);
 
         $log   = self::$service->getErrorOutput().self::$service->getOutput();
         $lines = array_map(static function ($line) { return json_decode($line , true , 512 , JSON_THROW_ON_ERROR); } , preg_split('/\R/' , trim($log)));
 
-        $this->assertSame([ 'start' , 'request' , 'refused' ] , array_column($lines , 'event'));
+        $this->assertSame([ 'start' , 'request' , 'request' , 'refused' ] , array_column($lines , 'event'));
         $this->assertSame([ '/v1/connection-test' , $this->clinic_owner->id ] , [ $lines[1]['path'] , $lines[1]['clinic_id'] ]);
-        foreach ( [ 'Penicillin' , '[NAME]' , 'Zimmermann' , self::$secret ] as $private )
+        foreach ( [ 'Penicillin' , '[NAME]' , 'Zimmermann' , 'epilepsy' , 'seizures' , 'Dalfyra' , 'fampridine' , self::$secret ] as $private )
         {
             $this->assertStringNotContainsString($private , $log);
         }

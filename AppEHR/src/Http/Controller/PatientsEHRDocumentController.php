@@ -4,6 +4,7 @@ namespace AppEHR\Http\Controller ;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Responses\Responses;
+use App\Services\AI\AiSettings;
 use AppEHR\Exceptions\MessageRefusedException;
 use AppEHR\Http\Requests\PatientsEHRDocumentStoreRequest;
 use AppEHR\Http\Requests\SendMessageRequest;
@@ -47,6 +48,7 @@ class PatientsEHRDocumentController extends Controller
             return Responses::view('EHR::ehr_create' ,
             [
                 'title_of_page'                             => 'EHR of Patient'                          ,
+                'has_clinical_checks'                       => AiSettings::fromConfig()->allowsClinicalChecks() ,
                 'EHR_document_patient_related_id_encrypted' => $request->encrypted_patient_id            ,
                 'EHR_document_dr_related_id'                => findAdminIdFromUsersTable()               ,
                 'EHR_document_related_appointment_id'       => $request->appointment_id                  ,
@@ -125,6 +127,7 @@ class PatientsEHRDocumentController extends Controller
                 'EHR_document_charts'                      => $result_show_new_saved_ehr->chartsWithTitles(explode(',' , Auth::user()->cms_menu_title)) ,
                 'EHR_document_dr_related_id'               => findAdminIdFromUsersTable() ,
                 'is_photo_uploaded'                        => $request->is_photo_uploaded ,
+                'has_clinical_checks'                      => AiSettings::fromConfig()->allowsClinicalChecks() ,
                 'encrypted_ehr_id'                         => encryptDecrypt('encrypt' , $result_show_new_saved_ehr->EHR_document_id)
             ] + $this->PatientMessagesService->resultOfPreview($result_show_new_saved_ehr) ) ;
         }

@@ -13,6 +13,7 @@ from typing import Any
 
 import httpx
 import pytest
+from hypothesis import settings
 
 from matabe_ai.main import create_app
 from matabe_ai.settings import Settings
@@ -20,6 +21,11 @@ from matabe_ai.settings import Settings
 CONTRACTS = Path(__file__).parent.parent / "contracts"
 SECRET = "a1" * 32
 STARTED_AT = 1_800_000_000
+
+# The same cases in every run and no folder with old cases, so that CI finds the same as this computer. Without a limit
+# of time for one case, because a busy computer would break it
+settings.register_profile("matabe_ai", derandomize=True, database=None, deadline=None)
+settings.load_profile("matabe_ai")
 
 
 def read_contract(name: str) -> dict[str, Any]:

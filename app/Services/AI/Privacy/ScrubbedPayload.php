@@ -3,8 +3,8 @@ namespace App\Services\AI\Privacy;
 
 use InvalidArgumentException;
 
-/** The only thing the client sends. It can not be made without scrubbing, and it has no field for a name or a number **/
-final class ScrubbedPayload
+/** Whole texts by their field. It can not be made without scrubbing, and it has no field for a name or a number **/
+final class ScrubbedPayload implements AiPayload
 {
     public const FIELDS = [ 'note' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' ] ;
 
@@ -36,6 +36,11 @@ final class ScrubbedPayload
             $scrubbed['counts'] === [] ?: $changed_fields[] = $field ;
         }
         return new self($scrubbed_texts , $counts , $changed_fields) ;
+    }
+
+    public function toArray() : array
+    {
+        return [ 'clinical_texts' => $this->clinical_texts ] ;
     }
 
     public function clinicalTexts() : array

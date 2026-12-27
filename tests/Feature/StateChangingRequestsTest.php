@@ -55,7 +55,7 @@ class StateChangingRequestsTest extends TestCase
         Mail::fake();
         Http::fake();
         config([ 'mail.from.address' => 'clinic@clinic.test' , 'services.kavenegar.api_key' => 'sms-key-55555' ]);
-        $this->turnAiOn();
+        $this->turnClinicalChecksOn();
     }
 
     #[DataProvider('addressesOfActions')]
@@ -81,6 +81,8 @@ class StateChangingRequestsTest extends TestCase
             'delete payment, old link'     => [ '/financial/{payment}/destroy' ] ,
             'send message to patient'      => [ '/ehr/{ehr}/send_message?channel=sms' ] ,
             'test the AI connection'       => [ '/ai/connection-test' ] ,
+            'check a draft'                => [ '/ehr/{patient}/check_draft?keyboard_medications_picker=Rebif' ] ,
+            'check a saved EHR'            => [ '/ehr/{ehr}/check_saved' ] ,
         ];
     }
 
@@ -89,13 +91,13 @@ class StateChangingRequestsTest extends TestCase
         $checked_actions = 0 ;
         foreach ( Route::getRoutes() as $route )
         {
-            if( preg_match('/^(store|update|destroy|cancel|restore|send|test|ifUserClick)/i' , $route->getActionMethod()) )
+            if( preg_match('/^(store|update|destroy|cancel|restore|send|test|check|ifUserClick)/i' , $route->getActionMethod()) )
             {
                 $this->assertNotContains('GET' , $route->methods() , $route->uri());
                 $checked_actions++ ;
             }
         }
-        $this->assertGreaterThanOrEqual(17 , $checked_actions);
+        $this->assertGreaterThanOrEqual(19 , $checked_actions);
     }
 
     #[DataProvider('actions')]
@@ -122,6 +124,8 @@ class StateChangingRequestsTest extends TestCase
             'send email to patient'         => [ 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'email' ] ] ,
             'send SMS to patient'           => [ 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'sms' ] ] ,
             'test the AI connection'        => [ 'POST'   , '/ai/connection-test' ] ,
+            'check a draft'                 => [ 'POST'   , '/ehr/{patient}/check_draft' , [ 'keyboard_medications_picker' => 'Rebif' ] ] ,
+            'check a saved EHR'             => [ 'POST'   , '/ehr/{ehr}/check_saved' ] ,
         ];
     }
 

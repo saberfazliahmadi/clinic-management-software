@@ -49,7 +49,7 @@ class ActivityLogPageTest extends TestCase
 
         $descriptions = array_column($this->rowsOn($this->parsePage($this->get('/users/activities_logs'))) , 2);
 
-        $this->assertCount(20 , array_unique($descriptions));
+        $this->assertCount(22 , array_unique($descriptions));
         $this->assertSame([] , preg_grep('/\./' , $descriptions));
     }
 
@@ -121,10 +121,11 @@ class ActivityLogPageTest extends TestCase
         $response->assertDontSee($this->clinic_owner->email);
     }
 
-    public function test_only_the_owner_level_opens_the_log()
+    public function test_only_the_owner_of_the_clinic_opens_the_log()
     {
         $this->get('/users/activities_logs')->assertOk();
-        foreach ( [ '0' , '1' , '2' ] as $level )
+        // Level 3 of a staff member can only be set by hand in the database, it does not make them the owner
+        foreach ( [ '0' , '1' , '2' , '3' ] as $level )
         {
             $this->actingAs($this->createStaffOf($this->clinic_owner , $level))->get('/users/activities_logs')->assertForbidden();
         }
@@ -132,12 +133,12 @@ class ActivityLogPageTest extends TestCase
         $this->get('/users/activities_logs')->assertRedirect('/login');
     }
 
-    public function test_the_menu_links_to_the_log_for_the_owner_level_only()
+    public function test_the_menu_links_to_the_log_for_the_owner_only()
     {
         $link = '//a[@href="'.route('users.show.logs').'"]' ;
 
         $this->assertSame(1 , $this->parsePage($this->get('/home'))->query($link)->length);
-        foreach ( [ '1' , '2' ] as $level )
+        foreach ( [ '1' , '2' , '3' ] as $level )
         {
             $this->assertSame(0 , $this->parsePage($this->actingAs($this->createStaffOf($this->clinic_owner , $level))->get('/home'))->query($link)->length);
         }

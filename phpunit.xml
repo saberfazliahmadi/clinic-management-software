@@ -30,6 +30,7 @@
         <server name="ALLOW_REGISTRATION" value="true"/>
         <!-- No test needs the AI service. Only the suite "Bridge" starts a real one -->
         <server name="AI_ENABLED" value="false"/>
+        <server name="AI_CLINICAL_CHECKS" value="false"/>
         <server name="AI_SERVICE_SECRET" value=""/>
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="CACHE_DRIVER" value="array"/>

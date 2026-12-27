@@ -1,6 +1,6 @@
 # AI service of MatabeOnline
 
-A small service that the [main application](../README.md) can ask for advice. **At the moment it is a connection bridge only, there are no clinical AI features yet**, and the application sends it only an invented text.
+A small service that the [main application](../README.md) can ask for advice. At the moment it has one task for clinics, a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules. The application sends texts of patients only if it has `AI_CLINICAL_CHECKS=true`. Without it the only text is an invented one, for the connection test.
 
 > Engineering and research prototype. It is not a certified medical device (no CE or MDR certification) and must not be used for diagnosis or treatment. Doctors decide on their own.
 
@@ -25,8 +25,27 @@ The service listens on `http://127.0.0.1:8100` and does not start without a secr
 | `GET /healthz` | No | Says only that the process runs |
 | `GET /v1/status` | Yes | Version, provider, language model and tasks |
 | `POST /v1/connection-test` | Yes | Checks the whole way from the application to the provider |
+| `POST /v1/medication-safety` | Yes | Looks for conflicts of the prescribed drugs, see below |
 
 There are no documentation pages on the server. Every other address needs a signature too.
+
+## Medication check
+
+The request has numbered parts, one for each drug or sentence, each with its kind (`prescribed`, `medication_history`, `allergies`, `conditions` or `note`), and the age only as `adult`, `child` or `unknown`. The answer has codes, titles of rules and the numbers of the parts, never a text of the request. [`contracts/medication_v1.json`](contracts/medication_v1.json) lists the codes, and [`contracts/medication_answer_v1.json`](contracts/medication_answer_v1.json) is a whole example. The tests of both sides read them.
+
+These steps follow each other:
+
+1. **Redaction:** the patterns for personal data run again. A part that was changed here or in the application is reported as `redacted`.
+2. **Extraction** (`extraction/`): fixed rules read names of drugs and conditions, "no", "stopped", relatives, strengths and daily doses, in English, German and Persian. A word that they do not know makes the part "unclear".
+3. **Language model**, only if one is set and something is unclear: it sees the unclear parts alone and can only point at words of the text. A mention that is not in the text or has no code is dropped. There are at most three attempts and 8 seconds for all of them, then the fixed rules answer alone.
+4. **Reasoning** (`reasoning/`): the curated rules are Horn clauses without functions. Every finding is derived forward from the facts and again backward from the question, and a checker that shares no code with the two searches goes through every proof. If they do not agree there is no answer.
+5. **Report:** the outcome is `conflict`, `incomplete` or `no_rule_matched`. The last one is only possible if every part was understood and there is an entry about allergies.
+
+The order, the attempts and the fallback are a small behavior tree (`orchestration/`). The answer has an audit trace of it with names of steps, durations and counts.
+
+**Knowledge.** `knowledge/drugs_v1.json` has 45 substances with their brands, `knowledge/rules_v1.json` has 17 rules, each with its sources, mostly EU and US product information. It is a small selection and not a complete interaction database, and it has not been reviewed by a medical professional. Brands whose substance could not be confirmed (Cinnotec, Diphosel, Progio, Ammorel) are listed as not mapped, so they are always reported as not checked and a language model cannot map them either.
+
+**Router.** `routing/` chooses between three sizes of a model with a fixed table, `policy_v1.json`. The table was learned with tabular Q-learning in an invented simulation: about 6.1 simulated cost units for a question instead of 26.1 with always the largest model, for 98.1 % instead of 100 % answered questions. These units are not money, and nothing was measured with a real model. Today one configured model serves all three sizes, so the choice is only recorded in the trace. To train again, which gives exactly the same file: `uv run python -m matabe_ai.routing.train`.
 
 ## Signature
 
@@ -55,7 +74,7 @@ matabe-ai-request-v1
 
 The application removes personal data before it sends a text. This service checks the text again with patterns for email and web addresses, phone numbers, ids, bank accounts and full dates (the year stays), in Persian, English and German. The examples are in [`contracts/redaction_v1.json`](contracts/redaction_v1.json).
 
-Patterns cannot find the names of other people in a free text, so a redacted text is **not anonymous**. That is why a language model outside of the private network needs `MATABE_AI_ALLOW_REMOTE=true`.
+The names of other people in a free text cannot be found by patterns, so a redacted text is **not anonymous**. That is why a language model outside of the private network needs `MATABE_AI_ALLOW_REMOTE=true`.
 
 The log has one line of JSON for each request, with method, path, status, clinic id, nonce, duration and a fixed code for the reason. It never has a text, an error message or a secret. An invalid request is answered only with the kind of the problem.
 
@@ -75,7 +94,7 @@ Ollama can pass a request on to a model in the cloud although its address is loc
 ## Limits
 
 - One process only, because the used nonces are in its memory.
-- If the clock of the application is ahead, a request from the last seconds before a restart could be repeated after it. The two addresses change nothing, so this has no effect.
+- If the clock of the application is ahead, a request from the last seconds before a restart could be repeated after it. No address changes anything, so this has no effect.
 - The service does not encrypt the connection. Keep it on the computer of the application or in a private network, or put a server with HTTPS in front of it.
 
 ## Checks

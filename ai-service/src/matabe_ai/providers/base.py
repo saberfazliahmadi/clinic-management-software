@@ -39,6 +39,9 @@ class Question:
 
 
 class Provider(Protocol):
+    # False: there are only the fixed rules of the tasks
+    has_model: bool
+
     async def state(self) -> ProviderState: ...
 
     async def complete(self, question: Question, json_schema: dict[str, Any]) -> str:
@@ -55,7 +58,11 @@ async def ask[AnswerT: BaseModel](
     with trace.step("ask_provider"):
         content = await provider.complete(question, schema.model_json_schema())
     with trace.step("validate_answer"):
-        try:
-            return schema.model_validate_json(content)
-        except ValidationError:
-            raise ProviderError("provider_answer_invalid") from None
+        return validate_answer(content, schema)
+
+
+def validate_answer[AnswerT: BaseModel](content: str, schema: type[AnswerT]) -> AnswerT:
+    try:
+        return schema.model_validate_json(content)
+    except ValidationError:
+        raise ProviderError("provider_answer_invalid") from None

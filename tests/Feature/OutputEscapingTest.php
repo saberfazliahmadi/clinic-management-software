@@ -8,9 +8,11 @@ use App\Models\patients_general_info;
 use App\Models\patients_photo;
 use App\Models\User;
 use DOMXPath;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\FakesAiService;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -20,6 +22,7 @@ use Tests\TestCase;
 class OutputEscapingTest extends TestCase
 {
     use SubmitsPageForms;
+    use FakesAiService;
 
     /** @var User */
     private $clinic_owner ;
@@ -176,6 +179,32 @@ class OutputEscapingTest extends TestCase
             'EHR form'                  => [ '/ehr/create/{patient}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_11' , 'menu_12' , 'first_name' , 'last_name' , 'birth_day' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' , 'hypersensitivity_1' , 'common_drug' , 'common_diet' , 'common_return_date' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'Doctor' , 'photo_description' , 'menu_0' , 'menu_1' , 'menu_2' , 'menu_3' , 'menu_4' , 'menu_5' , 'menu_9' , 'menu_10' , 'menu_13' ] ] ,
             'saved EHR'                 => [ '/ehr/{ehr}/{name}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_10' , 'menu_11' , 'menu_12' , 'menu_13' , 'name_in_the_address' , 'college_branch' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'menu_2' , 'menu_3' , 'menu_4' ] ] ,
         ];
+    }
+
+    public function test_the_result_of_the_medication_check_is_shown_only_as_text()
+    {
+        $this->turnClinicalChecksOn();
+        // All entries of the record are on the page, because the service does not understand them
+        $this->fakeAiService(function (Request $request)
+        {
+            $answer = $this->contentOfAnswer($request);
+            foreach ( $answer['result']['coverage'] as &$entry )
+            {
+                $entry['status'] = $entry['status'] === 'checked' ? 'unclear' : 'redacted';
+            }
+            return $this->signedAnswer($request , [ 'result' => [ 'outcome' => 'incomplete' ] + $answer['result'] ] + $answer);
+        });
+
+        $dom = $this->parsePage($this->post(route('ehr.check_saved' , encryptDecrypt('encrypt' , $this->ehr_document->EHR_document_id))));
+
+        $this->assertNothingInjected($dom);
+        $this->assertShown([ 'first_name' , 'last_name' ] , $dom);
+        foreach ( [ 'prescribed_drug' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' ] as $field )
+        {
+            // The sign ";" ends an entry
+            $entry = strstr($this->attackIn($field) , ';' , true);
+            $this->assertSame(1 , $dom->query('//*[@id="not_checked"]/li[contains(. , "'.$field.'") and contains(. , "<script>alert(1)</script>")]')->length , $entry);
+        }
     }
 
     #[DataProvider('pagesWithCanceledAppointments')]

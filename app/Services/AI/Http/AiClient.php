@@ -3,7 +3,7 @@ namespace App\Services\AI\Http;
 
 use App\LogTypes\LogTypes;
 use App\Services\AI\AiSettings;
-use App\Services\AI\Privacy\ScrubbedPayload;
+use App\Services\AI\Privacy\AiPayload;
 use App\Services\AI\Results\AiResult;
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
@@ -35,13 +35,13 @@ class AiClient
         ) ;
     }
 
-    public function runTask(string $task , ScrubbedPayload $payload) : AiResult
+    public function runTask(string $task , AiPayload $payload) : AiResult
     {
         $request_id = (string) Str::uuid() ;
         $body       = json_encode([
             'contract_version' => self::CONTRACT_VERSION ,
             'request_id'       => $request_id ,
-            'payload'          => [ 'clinical_texts' => $payload->clinicalTexts() ] ,
+            'payload'          => $payload->toArray() ,
         ] , JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ;
 
         return $this->request('POST' , '/v1/'.$task , $body , self::SECONDS_FOR_TASK , static fn (array $answer) =>

@@ -16,6 +16,7 @@ from matabe_ai.api.routes import make_router
 from matabe_ai.providers.base import Provider, ProviderError
 from matabe_ai.providers.offline import OfflineProvider
 from matabe_ai.providers.openai_compatible import OpenAiCompatibleProvider
+from matabe_ai.reasoning.findings import TooManyNamesError, VerificationError
 from matabe_ai.security.middleware import BridgeMiddleware
 from matabe_ai.security.nonces import NoncesInMemory
 from matabe_ai.settings import Settings
@@ -30,7 +31,7 @@ def create_app(
 ) -> FastAPI:
     provider: Provider
     if settings.provider == "offline":
-        provider = OfflineProvider({task.name: task.offline_rule for task in TASKS})
+        provider = OfflineProvider({task.name: task.offline_rule for task in TASKS if task.offline_rule})
     else:
         provider = OpenAiCompatibleProvider(settings, provider_transport)
 
@@ -45,6 +46,8 @@ def create_app(
     app.add_exception_handler(RequestValidationError, _answer_invalid_request)
     app.add_exception_handler(HTTPException, _answer_unknown_address)
     app.add_exception_handler(ProviderError, _answer_without_provider)
+    app.add_exception_handler(TooManyNamesError, _answer_too_many_names)
+    app.add_exception_handler(VerificationError, _answer_without_proof)
     app.add_middleware(
         BridgeMiddleware,
         keys=settings.keys,
@@ -76,3 +79,13 @@ async def _answer_without_provider(request: Request, error: Exception) -> JSONRe
     problem = error.problem if isinstance(error, ProviderError) else "provider_error"
     request.state.reason = problem
     return JSONResponse({"error": problem}, 503)
+
+
+async def _answer_too_many_names(request: Request, error: Exception) -> JSONResponse:
+    request.state.reason = TooManyNamesError.problem
+    return JSONResponse({"error": TooManyNamesError.problem}, 422)
+
+
+async def _answer_without_proof(request: Request, error: Exception) -> JSONResponse:
+    request.state.reason = VerificationError.problem
+    return JSONResponse({"error": VerificationError.problem}, 500)

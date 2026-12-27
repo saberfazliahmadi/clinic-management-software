@@ -1,0 +1,489 @@
+{
+  "about": "A record of nobody and the answer of the service without a language model. pytest checks that the service still gives this answer, and PHPUnit that the application understands it.",
+  "payload": {
+    "parts": [
+      {
+        "id": 1,
+        "kind": "prescribed",
+        "text": "Augmentin 875 mg",
+        "usage": null,
+        "redacted": false
+      },
+      {
+        "id": 2,
+        "kind": "prescribed",
+        "text": "Metformin 1000 mg 1-1-1",
+        "usage": null,
+        "redacted": false
+      },
+      {
+        "id": 3,
+        "kind": "prescribed",
+        "text": "Tysabri",
+        "usage": null,
+        "redacted": false
+      },
+      {
+        "id": 4,
+        "kind": "prescribed",
+        "text": "Dalfyra",
+        "usage": null,
+        "redacted": false
+      },
+      {
+        "id": 5,
+        "kind": "allergies",
+        "text": "Penicillin",
+        "usage": null,
+        "redacted": false
+      },
+      {
+        "id": 6,
+        "kind": "conditions",
+        "text": "Severe renal impairment",
+        "usage": null,
+        "redacted": false
+      },
+      {
+        "id": 7,
+        "kind": "medication_history",
+        "text": "Avonex",
+        "usage": null,
+        "redacted": false
+      }
+    ],
+    "age": "adult"
+  },
+  "result": {
+    "outcome": "conflict",
+    "findings": [
+      {
+        "rule": "allergy_same_beta_lactam_class",
+        "severity": "contraindicated",
+        "title": "Allergy to another antibiotic of the same class",
+        "explanation": "Penicillins such as amoxicillin are contraindicated after a serious allergic reaction to another penicillin, and cefalexin after one to another cephalosporin.",
+        "sources": [
+          {
+            "name": "Amoxicillin tablets, US label, section 4",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00fbd46e-05fd-4f8a-9f59-a7a4d01c8e54"
+          },
+          {
+            "name": "Cephalexin capsules, US label, section 4",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=02b5cd6f-3df8-43c1-879d-217fcf55231a"
+          }
+        ],
+        "parts": [
+          1,
+          5
+        ],
+        "only_if_still_taken": false,
+        "found_by": "rules",
+        "daily_milligrams": null,
+        "maximum_milligrams": null,
+        "proof": [
+          {
+            "predicate": "finding",
+            "terms": [
+              "allergy_same_beta_lactam_class",
+              "part_1",
+              "part_5"
+            ],
+            "rule": "allergy_same_beta_lactam_class_1",
+            "because": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "predicate": "takes",
+            "terms": [
+              "part_1",
+              "amoxicillin"
+            ],
+            "rule": "prescribed_now",
+            "because": [
+              6
+            ]
+          },
+          {
+            "predicate": "in_class",
+            "terms": [
+              "amoxicillin",
+              "penicillins"
+            ],
+            "rule": null,
+            "because": []
+          },
+          {
+            "predicate": "allergic_to",
+            "terms": [
+              "part_5",
+              "penicillin"
+            ],
+            "rule": null,
+            "because": []
+          },
+          {
+            "predicate": "in_class",
+            "terms": [
+              "penicillin",
+              "penicillins"
+            ],
+            "rule": null,
+            "because": []
+          },
+          {
+            "predicate": "different",
+            "terms": [
+              "amoxicillin",
+              "penicillin"
+            ],
+            "rule": "different",
+            "because": []
+          },
+          {
+            "predicate": "prescribed",
+            "terms": [
+              "part_1",
+              "amoxicillin"
+            ],
+            "rule": null,
+            "because": []
+          }
+        ]
+      },
+      {
+        "rule": "natalizumab_with_immune_therapy",
+        "severity": "contraindicated",
+        "title": "Natalizumab together with another immune therapy",
+        "explanation": "Natalizumab is contraindicated in combination with other disease-modifying therapies and with immunosuppressants, because of infections such as PML. Short courses of corticosteroids are possible.",
+        "sources": [
+          {
+            "name": "Tysabri, EU product information, sections 4.3 and 4.5",
+            "url": "https://www.ema.europa.eu/en/documents/product-information/tysabri-epar-product-information_en.pdf"
+          }
+        ],
+        "parts": [
+          3,
+          7
+        ],
+        "only_if_still_taken": true,
+        "found_by": "rules",
+        "daily_milligrams": null,
+        "maximum_milligrams": null,
+        "proof": [
+          {
+            "predicate": "finding",
+            "terms": [
+              "natalizumab_with_immune_therapy",
+              "part_3",
+              "part_7"
+            ],
+            "rule": "natalizumab_with_immune_therapy_1",
+            "because": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "predicate": "prescribed",
+            "terms": [
+              "part_3",
+              "natalizumab"
+            ],
+            "rule": null,
+            "because": []
+          },
+          {
+            "predicate": "takes",
+            "terms": [
+              "part_7",
+              "interferon_beta_1a"
+            ],
+            "rule": "named_in_the_record",
+            "because": [
+              5
+            ]
+          },
+          {
+            "predicate": "in_class",
+            "terms": [
+              "interferon_beta_1a",
+              "immune_therapy"
+            ],
+            "rule": null,
+            "because": []
+          },
+          {
+            "predicate": "different",
+            "terms": [
+              "interferon_beta_1a",
+              "natalizumab"
+            ],
+            "rule": "different",
+            "because": []
+          },
+          {
+            "predicate": "recorded",
+            "terms": [
+              "part_7",
+              "interferon_beta_1a"
+            ],
+            "rule": null,
+            "because": []
+          }
+        ]
+      },
+      {
+        "rule": "metformin_with_severe_renal_impairment",
+        "severity": "contraindicated",
+        "title": "Metformin and severely impaired kidney function",
+        "explanation": "Metformin is contraindicated in severe renal impairment (eGFR below 30 mL/min/1.73 m²), because of lactic acidosis.",
+        "sources": [
+          {
+            "name": "Metformin hydrochloride tablets, US label, section 4",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=011de1a5-1ac0-4831-9e8d-26ec79ba2205"
+          }
+        ],
+        "parts": [
+          2,
+          6
+        ],
+        "only_if_still_taken": false,
+        "found_by": "rules",
+        "daily_milligrams": null,
+        "maximum_milligrams": null,
+        "proof": [
+          {
+            "predicate": "finding",
+            "terms": [
+              "metformin_with_severe_renal_impairment",
+              "part_2",
+              "part_6"
+            ],
+            "rule": "metformin_with_severe_renal_impairment_1",
+            "because": [
+              1,
+              2
+            ]
+          },
+          {
+            "predicate": "takes",
+            "terms": [
+              "part_2",
+              "metformin"
+            ],
+            "rule": "prescribed_now",
+            "because": [
+              3
+            ]
+          },
+          {
+            "predicate": "has",
+            "terms": [
+              "part_6",
+              "severe_renal_impairment"
+            ],
+            "rule": "condition_itself",
+            "because": [
+              4
+            ]
+          },
+          {
+            "predicate": "prescribed",
+            "terms": [
+              "part_2",
+              "metformin"
+            ],
+            "rule": null,
+            "because": []
+          },
+          {
+            "predicate": "has_condition",
+            "terms": [
+              "part_6",
+              "severe_renal_impairment"
+            ],
+            "rule": null,
+            "because": []
+          }
+        ]
+      },
+      {
+        "rule": "fampridine_with_renal_impairment",
+        "severity": "depends_on_severity",
+        "title": "Fampridine and impaired kidney function",
+        "explanation": "Fampridine is contraindicated in moderate and severe renal impairment (creatinine clearance below 50 mL/min).",
+        "sources": [
+          {
+            "name": "Fampyra, EU product information, section 4.3",
+            "url": "https://www.ema.europa.eu/en/documents/product-information/fampyra-epar-product-information_en.pdf"
+          }
+        ],
+        "parts": [
+          4,
+          6
+        ],
+        "only_if_still_taken": false,
+        "found_by": "rules",
+        "daily_milligrams": null,
+        "maximum_milligrams": null,
+        "proof": [
+          {
+            "predicate": "finding",
+            "terms": [
+              "fampridine_with_renal_impairment",
+              "part_4",
+              "part_6"
+            ],
+            "rule": "fampridine_with_renal_impairment_1",
+            "because": [
+              1,
+              2
+            ]
+          },
+          {
+            "predicate": "takes",
+            "terms": [
+              "part_4",
+              "fampridine"
+            ],
+            "rule": "prescribed_now",
+            "because": [
+              3
+            ]
+          },
+          {
+            "predicate": "has",
+            "terms": [
+              "part_6",
+              "renal_impairment"
+            ],
+            "rule": "wider_condition",
+            "because": [
+              4,
+              5
+            ]
+          },
+          {
+            "predicate": "prescribed",
+            "terms": [
+              "part_4",
+              "fampridine"
+            ],
+            "rule": null,
+            "because": []
+          },
+          {
+            "predicate": "has",
+            "terms": [
+              "part_6",
+              "severe_renal_impairment"
+            ],
+            "rule": "condition_itself",
+            "because": [
+              6
+            ]
+          },
+          {
+            "predicate": "is_a",
+            "terms": [
+              "severe_renal_impairment",
+              "renal_impairment"
+            ],
+            "rule": null,
+            "because": []
+          },
+          {
+            "predicate": "has_condition",
+            "terms": [
+              "part_6",
+              "severe_renal_impairment"
+            ],
+            "rule": null,
+            "because": []
+          }
+        ]
+      },
+      {
+        "rule": "daily_dose_above_maximum",
+        "severity": "not_recommended",
+        "title": "Daily dose above the maximum of the product information",
+        "explanation": "The strength multiplied by the number of doses a day is more than the maximum for adults.",
+        "sources": [
+          {
+            "name": "Metformin hydrochloride tablets, US label, section 2.1",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=011de1a5-1ac0-4831-9e8d-26ec79ba2205"
+          }
+        ],
+        "parts": [
+          2
+        ],
+        "only_if_still_taken": false,
+        "found_by": "rules",
+        "daily_milligrams": 3000.0,
+        "maximum_milligrams": 2550.0,
+        "proof": [
+          {
+            "predicate": "finding",
+            "terms": [
+              "daily_dose_above_maximum",
+              "part_2",
+              "part_2"
+            ],
+            "rule": "daily_dose_above_maximum_1",
+            "because": [
+              1
+            ]
+          },
+          {
+            "predicate": "above_daily_maximum",
+            "terms": [
+              "part_2",
+              "metformin"
+            ],
+            "rule": null,
+            "because": []
+          }
+        ]
+      }
+    ],
+    "coverage": [
+      {
+        "part": 1,
+        "status": "checked"
+      },
+      {
+        "part": 2,
+        "status": "checked"
+      },
+      {
+        "part": 3,
+        "status": "checked"
+      },
+      {
+        "part": 4,
+        "status": "dose_not_checked"
+      },
+      {
+        "part": 5,
+        "status": "checked"
+      },
+      {
+        "part": 6,
+        "status": "checked"
+      },
+      {
+        "part": 7,
+        "status": "checked"
+      }
+    ],
+    "allergies_recorded": true,
+    "knowledge_version": "1.1"
+  }
+}

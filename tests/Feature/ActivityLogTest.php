@@ -78,7 +78,7 @@ class ActivityLogTest extends TestCase
         Storage::fake('ehr_photos' , config('filesystems.disks.ehr_photos'));
         Http::fake([ 'api.kavenegar.com/*' => Http::response([ 'return' => [ 'status' => 200 ] ]) ]);
         config([ 'services.kavenegar.api_key' => 'sms-key-55555' , 'services.bale.bot_token' => null ]);
-        $this->turnAiOn();
+        $this->turnClinicalChecksOn();
         $this->fakeAiService();
 
         $this->createClinic([ 'id' => 10 ] , 100);
@@ -164,6 +164,8 @@ class ActivityLogTest extends TestCase
             'open a saved EHR'       => [ 'admin' , 'GET'    , '/ehr/{ehr}/{name}'            , [] , [ 'ehr.show' , 'ehr.view' , 'EHR' , 401 ] , null ] ,
             // The SMS uses one of the 100 credits of the clinic
             'send a message'         => [ 'admin' , 'POST'   , '/ehr/{ehr}/send_message'      , [ 'channel' => 'sms' ] , [ 'ehr.send_message' , 'ehr.send_message' , 'EHR' , 401 ] , [ 'users' , [ 'id' => 11 , 'notif_sms_credit' => 99 ] ] ] ,
+            'check a draft'          => [ 'admin' , 'POST'   , '/ehr/{patient}/check_draft'   , [ 'keyboard_medications_picker' => 'Rebif' ] , [ 'ehr.check_draft' , 'ehr.check_draft' , 'Patient' , 101 ] , null ] ,
+            'check a saved EHR'      => [ 'admin' , 'POST'   , '/ehr/{ehr}/check_saved'       , [] , [ 'ehr.check_saved' , 'ehr.check_saved' , 'EHR' , 401 ] , null ] ,
             'add a staff member'     => [ 'owner' , 'POST'   , '/users'                       , self::STAFF , [ 'users.store' , 'staff.create' , 'User' , 13 ] , [ 'users' , [ 'id' => 13 , 'email' => 'ali@example.com' ] ] ] ,
             'change a staff member'  => [ 'owner' , 'PUT'    , '/users/update_group'          , self::STAFF_SETTINGS + self::settingsForm() , [ 'users.update.group' , 'staff.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
             'change own settings'    => [ 'admin' , 'PUT'    , '/users/update'                , self::settingsForm() , [ 'users.update' , 'settings.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
@@ -217,6 +219,8 @@ class ActivityLogTest extends TestCase
             'message of another clinic'                  => [ 'admin' , 'POST'   , '/ehr/{other ehr}/send_message' , [ 'channel' => 'sms' ] , 'Does Not Exist' ] ,
             'message by a channel that is not set up'    => [ 'admin' , 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'bale' ] , 'WAS NOT Sent' ] ,
             'message, error of the database'             => [ 'admin' , 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'sms' ] , 'WAS NOT Sent' , [ 'UPDATE' , 'users' ] ] ,
+            'checked draft of another clinic'            => [ 'admin' , 'POST'   , '/ehr/{other patient}/check_draft' , [ 'keyboard_medications_picker' => 'Rebif' ] , 'Does Not Exist' ] ,
+            'checked EHR of another clinic'              => [ 'admin' , 'POST'   , '/ehr/{other ehr}/check_saved' , [] , 'Does Not Exist' ] ,
             'staff with a used email'                    => [ 'owner' , 'POST'   , '/users' , [ 'email' => 'shirin@example.com' ] + self::STAFF , 'email' ] ,
             'staff, error of the database'               => [ 'owner' , 'POST'   , '/users' , self::STAFF , 'error to add' , [ 'INSERT' , 'users' ] ] ,
             'settings of staff with the name of another' => [ 'owner' , 'PUT'    , '/users/update_group' , [ 'name_of_user' => 'Leila Owner' ] + self::STAFF_SETTINGS + self::settingsForm() , 'error to update' ] ,

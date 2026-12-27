@@ -1,0 +1,255 @@
+{
+  "version": "1",
+  "substances": {
+    "interferon_beta_1a": {
+      "classes": ["interferon_beta", "immune_therapy"],
+      "names": {
+        "en": ["interferon beta-1a"],
+        "de": ["Interferon beta-1a", "Interferon-beta-1a"],
+        "fa": ["اینترفرون بتا 1a", "اینترفرون بتا یک آ"],
+        "brands": ["Avonex", "Rebif", "Cinnovex", "Recigen", "آوونکس", "ربیف", "سینووکس", "رسیژن"]
+      }
+    },
+    "interferon_beta_1b": {
+      "classes": ["interferon_beta", "immune_therapy"],
+      "names": {
+        "en": ["interferon beta-1b"],
+        "de": ["Interferon beta-1b"],
+        "fa": ["اینترفرون بتا 1b", "اینترفرون بتا یک ب"],
+        "brands": ["Betaferon", "Betaseron", "Extavia", "Ziferon", "بتافرون", "زیفرون"]
+      }
+    },
+    "teriflunomide": {
+      "classes": ["immune_therapy", "contraindicated_in_pregnancy"],
+      "names": {
+        "en": ["teriflunomide"],
+        "de": ["Teriflunomid"],
+        "fa": ["تری فلونوماید", "تریفلونوماید"],
+        "brands": ["Aubagio", "Tebazio", "تبازیو"]
+      }
+    },
+    "fingolimod": {
+      "classes": ["immune_therapy", "contraindicated_in_pregnancy"],
+      "names": { "en": ["fingolimod"], "de": ["Fingolimod"], "fa": ["فینگولیمود"], "brands": ["Gilenya"] }
+    },
+    "natalizumab": {
+      "classes": ["immune_therapy"],
+      "names": { "en": ["natalizumab"], "de": ["Natalizumab"], "fa": ["ناتالیزوماب"], "brands": ["Tysabri", "تایسابری"] }
+    },
+    "rituximab": {
+      "classes": ["immune_therapy", "anti_cd20"],
+      "names": { "en": ["rituximab"], "de": ["Rituximab"], "fa": ["ریتوکسیماب"], "brands": ["MabThera", "Rituxan"] }
+    },
+    "ocrelizumab": {
+      "classes": ["immune_therapy", "anti_cd20"],
+      "names": { "en": ["ocrelizumab"], "de": ["Ocrelizumab"], "fa": ["اکرلیزوماب", "اوکرلیزوماب"], "brands": ["Ocrevus"] }
+    },
+    "mitoxantrone": {
+      "classes": ["immune_therapy"],
+      "names": { "en": ["mitoxantrone"], "de": ["Mitoxantron"], "fa": ["میتوکسانترون"], "brands": ["Novantrone"] }
+    },
+    "cyclophosphamide": {
+      "classes": ["immune_therapy"],
+      "names": { "en": ["cyclophosphamide"], "de": ["Cyclophosphamid"], "fa": ["سیکلوفسفامید"], "brands": ["Endoxan"] }
+    },
+    "azathioprine": {
+      "classes": ["immune_therapy"],
+      "names": { "en": ["azathioprine"], "de": ["Azathioprin"], "fa": ["آزاتیوپرین"], "brands": ["Azaram", "Imuran", "Imurek"] }
+    },
+    "mycophenolate": {
+      "classes": ["immune_therapy"],
+      "names": {
+        "en": ["mycophenolate", "mycophenolate mofetil", "mycophenolic acid"],
+        "de": ["Mycophenolat", "Mycophenolatmofetil", "Mycophenolsäure"],
+        "fa": ["مایکوفنولات", "مایکوفنولات موفتیل"],
+        "brands": ["CellCept", "سلسپت"]
+      }
+    },
+    "methotrexate": {
+      "classes": ["immune_therapy"],
+      "names": { "en": ["methotrexate", "MTX"], "de": ["Methotrexat"], "fa": ["متوترکسات"], "brands": [] }
+    },
+    "glatiramer": {
+      "classes": ["immune_therapy"],
+      "names": {
+        "en": ["glatiramer", "glatiramer acetate"],
+        "de": ["Glatirameracetat"],
+        "fa": ["گلاتیرامر", "گلاتیرامر استات"],
+        "brands": ["Copaxone"]
+      }
+    },
+    "dimethyl_fumarate": {
+      "classes": ["immune_therapy"],
+      "names": { "en": ["dimethyl fumarate"], "de": ["Dimethylfumarat"], "fa": ["دی متیل فومارات"], "brands": ["Tecfidera"] }
+    },
+    "fampridine": {
+      "classes": [],
+      "names": {
+        "en": ["fampridine", "dalfampridine", "4-aminopyridine"],
+        "de": ["Fampridin", "4-Aminopyridin"],
+        "fa": ["فامپریدین", "دالفامپریدین"],
+        "brands": ["Dalfyra", "Fampyra", "Ampyra", "دالفیرا"]
+      }
+    },
+    "dexamethasone": {
+      "classes": ["corticosteroids"],
+      "names": { "en": ["dexamethasone"], "de": ["Dexamethason"], "fa": ["دگزامتازون"], "brands": [] }
+    },
+    "methylprednisolone": {
+      "classes": ["corticosteroids"],
+      "names": { "en": ["methylprednisolone"], "de": ["Methylprednisolon"], "fa": ["متیل پردنیزولون"], "brands": ["Solu-Medrol"] }
+    },
+    "prednisolone": {
+      "classes": ["corticosteroids"],
+      "names": { "en": ["prednisolone"], "de": ["Prednisolon"], "fa": ["پردنیزولون"], "brands": [] }
+    },
+    "immunoglobulin": {
+      "classes": [],
+      "names": {
+        "en": ["IVIG", "immunoglobulin", "intravenous immunoglobulin"],
+        "de": ["Immunglobulin", "Immunglobuline"],
+        "fa": ["ایمونوگلوبولین"],
+        "brands": []
+      }
+    },
+    "modafinil": {
+      "classes": [],
+      "names": { "en": ["modafinil"], "de": ["Modafinil"], "fa": ["مودافینیل"], "brands": ["Provigil", "Vigil"] }
+    },
+    "levocarnitine": {
+      "classes": [],
+      "names": {
+        "en": ["levocarnitine", "L-carnitine", "Lcarnitine"],
+        "de": ["Levocarnitin", "L-Carnitin"],
+        "fa": ["ال کارنیتین", "لووکارنیتین"],
+        "brands": []
+      }
+    },
+    "gabapentin": {
+      "classes": [],
+      "names": { "en": ["gabapentin"], "de": ["Gabapentin"], "fa": ["گاباپنتین"], "brands": ["Neurontin"] }
+    },
+    "penicillin": {
+      "classes": ["penicillins"],
+      "names": {
+        "en": ["penicillin", "penicillins", "penicillin V", "penicillin G", "benzylpenicillin"],
+        "de": ["Penicillin", "Penicilline", "Penizillin", "Phenoxymethylpenicillin"],
+        "fa": ["پنی سیلین", "پنیسیلین", "پنی سیلین ها"],
+        "brands": []
+      }
+    },
+    "amoxicillin": {
+      "classes": ["penicillins"],
+      "names": { "en": ["amoxicillin"], "de": ["Amoxicillin"], "fa": ["آموکسی سیلین", "آموکسیسیلین"], "brands": [] }
+    },
+    "ampicillin": {
+      "classes": ["penicillins"],
+      "names": { "en": ["ampicillin"], "de": ["Ampicillin"], "fa": ["آمپی سیلین", "آمپیسیلین"], "brands": [] }
+    },
+    "clavulanic_acid": {
+      "classes": [],
+      "names": { "en": ["clavulanic acid", "clavulanate"], "de": ["Clavulansäure"], "fa": ["کلاوولانیک اسید"], "brands": [] }
+    },
+    "cephalosporin": {
+      "classes": ["cephalosporins"],
+      "names": {
+        "en": ["cephalosporin", "cephalosporins"],
+        "de": ["Cephalosporin", "Cephalosporine"],
+        "fa": ["سفالوسپورین", "سفالوسپورین ها"],
+        "brands": []
+      }
+    },
+    "cefalexin": {
+      "classes": ["cephalosporins"],
+      "names": { "en": ["cephalexin", "cefalexin"], "de": ["Cefalexin"], "fa": ["سفالکسین"], "brands": [] }
+    },
+    "cefuroxime": {
+      "classes": ["cephalosporins"],
+      "names": { "en": ["cefuroxime"], "de": ["Cefuroxim"], "fa": ["سفوروکسیم"], "brands": [] }
+    },
+    "ceftriaxone": {
+      "classes": ["cephalosporins"],
+      "names": { "en": ["ceftriaxone"], "de": ["Ceftriaxon"], "fa": ["سفتریاکسون"], "brands": [] }
+    },
+    "cefixime": {
+      "classes": ["cephalosporins"],
+      "names": { "en": ["cefixime"], "de": ["Cefixim"], "fa": ["سفکسیم"], "brands": [] }
+    },
+    "nsaid": {
+      "classes": ["nsaids"],
+      "names": { "en": ["NSAID", "NSAIDs"], "de": ["NSAR"], "fa": [], "brands": [] }
+    },
+    "aspirin": {
+      "classes": ["nsaids"],
+      "names": {
+        "en": ["aspirin", "acetylsalicylic acid", "ASA"],
+        "de": ["Aspirin", "Acetylsalicylsäure", "ASS"],
+        "fa": ["آسپرین"],
+        "brands": []
+      }
+    },
+    "ibuprofen": {
+      "classes": ["nsaids"],
+      "names": { "en": ["ibuprofen"], "de": ["Ibuprofen"], "fa": ["ایبوپروفن"], "brands": ["Motrin", "Advil"] }
+    },
+    "naproxen": {
+      "classes": ["nsaids"],
+      "names": { "en": ["naproxen"], "de": ["Naproxen"], "fa": ["ناپروکسن"], "brands": ["Naprosyn"] }
+    },
+    "diclofenac": {
+      "classes": ["nsaids"],
+      "names": { "en": ["diclofenac"], "de": ["Diclofenac"], "fa": ["دیکلوفناک"], "brands": ["Voltaren"] }
+    },
+    "lisinopril": {
+      "classes": ["ace_inhibitors"],
+      "names": { "en": ["lisinopril"], "de": ["Lisinopril"], "fa": ["لیزینوپریل"], "brands": ["Zestril"] }
+    },
+    "enalapril": {
+      "classes": ["ace_inhibitors"],
+      "names": { "en": ["enalapril"], "de": ["Enalapril"], "fa": ["انالاپریل"], "brands": [] }
+    },
+    "captopril": {
+      "classes": ["ace_inhibitors"],
+      "names": { "en": ["captopril"], "de": ["Captopril"], "fa": ["کاپتوپریل"], "brands": [] }
+    },
+    "ramipril": {
+      "classes": ["ace_inhibitors"],
+      "names": { "en": ["ramipril"], "de": ["Ramipril"], "fa": ["رامیپریل"], "brands": [] }
+    },
+    "losartan": {
+      "classes": ["angiotensin_receptor_blockers"],
+      "names": { "en": ["losartan"], "de": ["Losartan"], "fa": ["لوزارتان"], "brands": [] }
+    },
+    "valsartan": {
+      "classes": ["angiotensin_receptor_blockers"],
+      "names": { "en": ["valsartan"], "de": ["Valsartan"], "fa": ["والزارتان", "والسارتان"], "brands": ["Diovan"] }
+    },
+    "candesartan": {
+      "classes": ["angiotensin_receptor_blockers"],
+      "names": { "en": ["candesartan"], "de": ["Candesartan"], "fa": ["کاندسارتان"], "brands": [] }
+    },
+    "metformin": {
+      "classes": [],
+      "names": { "en": ["metformin"], "de": ["Metformin"], "fa": ["متفورمین"], "brands": ["Glucophage"] }
+    },
+    "paracetamol": {
+      "classes": [],
+      "names": {
+        "en": ["paracetamol", "acetaminophen"],
+        "de": ["Paracetamol"],
+        "fa": ["استامینوفن", "پاراستامول"],
+        "brands": ["Tylenol"]
+      }
+    }
+  },
+  "combinations": [
+    {
+      "names": ["co-amoxiclav", "amoxiclav", "Augmentin", "کوآموکسی کلاو", "کو آموکسی کلاو"],
+      "substances": ["amoxicillin", "clavulanic_acid"]
+    }
+  ],
+  "not_mapped": {
+    "reason": "The substance is not confirmed by a source we can check. These names stay 'not checked' until a doctor confirms them.",
+    "names": ["Cinnotec", "Diphosel", "Progio", "Ammorel"]
+  }
+}

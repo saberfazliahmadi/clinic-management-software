@@ -119,6 +119,23 @@ class AiServiceTest extends TestCase
         ];
     }
 
+    public static function switchesOfTheClinicalChecks(): array
+    {
+        return [
+            'on'  => [ true , 'are sent to the AI service, without the known personal data' , 'no data of your patients is sent' ] ,
+            'off' => [ false , 'no data of your patients is sent' , 'are sent to the AI service' ] ,
+        ];
+    }
+
+    #[DataProvider('switchesOfTheClinicalChecks')]
+    public function test_the_page_says_if_data_of_patients_is_sent(bool $is_on , string $text , string $wrong_text): void
+    {
+        $this->turnAiOn([ 'clinical_checks' => $is_on ]);
+        $this->fakeAiService();
+
+        $this->get(self::STATUS)->assertOk()->assertSee($text)->assertDontSee($wrong_text);
+    }
+
     #[DataProvider('modes')]
     public function test_the_page_says_where_the_model_runs(array $provider , array $texts): void
     {
@@ -436,7 +453,7 @@ class AiServiceTest extends TestCase
         $ehr     = PatientsEHRDocument::create([ 'EHR_document_patient_related_id' => $patient->patient_id , 'EHR_document_dr_related_id' => 11 ]);
         $address = strtr($address , [ '{patient}' => encryptDecrypt('encrypt' , $patient->patient_id) , '{ehr}' => encryptDecrypt('encrypt' , $ehr->EHR_document_id) , '{name}' => encryptDecrypt('encrypt' , 'Mary Smith') ]);
         $this->fakeAiService(static function (Request $request) { return Http::failedConnection()($request); });
-        $this->turnAiOn();
+        $this->turnClinicalChecksOn();
 
         $this->get($address)->assertOk();
 

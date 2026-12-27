@@ -98,7 +98,7 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
             Route::get('/create'          , [ UserController::class , 'create'         ] )->name('users.create'      )->middleware('CheckUserIsClinicOwner') ;
             Route::post(''                , [ UserController::class , 'store'          ] )->name('users.store'       )->middleware('CheckUserIsClinicOwner') ;
             //Route::get('/{user_id}/destroy' , [ UserController::class , 'destroy'       ] )->name('users.destroy'           )->whereAlphaNumeric('user_id')->middleware('CheckValidityOfUserID');
-            Route::get('/activities_logs' , [ UserController::class , 'showLogs'       ] )->name('users.show.logs'   ) ;
+            Route::get('/activities_logs' , [ UserController::class , 'showLogs'       ] )->name('users.show.logs'   )->middleware('CheckUserIsClinicOwner') ;
         });
 
         Route::middleware([ 'CheckPageAccessibilityBasedOnLevelOfUser:Admin' , 'ProvideHeaderData' ])->group(function()

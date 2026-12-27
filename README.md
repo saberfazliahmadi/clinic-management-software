@@ -8,7 +8,7 @@ MatabeOnline is a web application for the daily work of a medical clinic: patien
   <img src="images/Architecting_the_Intelligent_Clinic_Slide_1.png" width="100%" alt="MatabeOnline title slide: Architecting the Intelligent Clinic" />
 </p>
 
-> The title slide shows where the project is going. AI-powered clinical decision support is **planned**. So far there is a connection bridge only, no clinical AI features yet: a separate [AI service](#ai-service-connection-only) that can be reached, but does nothing for patients. It is a research prototype and **not a certified medical device**. This README keeps the two apart: [what is implemented](#what-is-currently-implemented) and [what is planned](#planned-roadmap).
+> The title slide shows where the project is going. AI-powered clinical decision support is mostly **planned**. So far there is one first part, a [medication and allergy check](#medication-and-allergy-check-prototype) with a small list of fixed rules. It is off by default, it is a research prototype and **not a certified medical device**. This README keeps the two apart: [what is implemented](#what-is-currently-implemented) and [what is planned](#planned-roadmap).
 
 ## Contents
 
@@ -84,16 +84,33 @@ After a visit is saved, the page of the health record shows a message for the pa
 - The clinic owner reads it in the menu under **Activity Log**, newest first, 50 entries on a page. Records are shown only with their number, for example "Patient #12".
 - Entries are kept forever. There is no automatic cleanup.
 
-### AI service (connection only)
+### AI service
 
-The folder [`ai-service/`](ai-service/README.md) holds a small Python service for later phases. **This is a connection bridge only, there are no clinical AI features yet.** No data of patients is sent to it: the only text is an invented one, for the connection test.
+The folder [`ai-service/`](ai-service/README.md) holds a small Python service. It has two switches, and both are off by default:
 
-- Off by default (`AI_ENABLED=false`). No page of a clinic needs the service or waits for it, whether it is off, stopped or slow.
-- The clinic owner sees its state in the menu under **AI Status** and can test the connection.
+| Setting | What it allows |
+|---|---|
+| `AI_ENABLED=true` | The connection and its test. The only text that is sent is an invented one |
+| `AI_CLINICAL_CHECKS=true`, together with the first | The medication and allergy check. Texts of patients are sent to the service, without the known personal data |
+
+- No page of a clinic needs the service or waits for it, whether it is off, stopped or slow. Only a click on a button of the check or of the connection test, and the page **AI Status**, ask the service.
+- The clinic owner sees its state in the menu under **AI Status**, also if texts of patients are sent, and can test the connection.
 - Requests and answers are signed. Texts are scrubbed in Laravel before they are sent and checked again by the service.
 - The service works offline with fixed rules, without a language model, a key or a graphics card. It can also use Ollama or another server with the OpenAI chat interface.
 
 > Engineering and research prototype. It is not a certified medical device (no CE or MDR certification) and must not be used for diagnosis or treatment.
+
+### Medication and allergy check (prototype)
+
+With both switches on, level 2 and higher can compare the drugs of a visit with the allergies, the conditions and the medication history of the patient. There is a button on the form of a new health record, for the draft, and one on a saved record.
+
+- It is advice only and starts only with a click. It never saves or changes a record and never blocks saving. The result opens in a new tab, so the form stays as it is.
+- The answer comes from 17 rules about 45 substances, with brand names in English, German and Persian. Each rule has a link to its source, mostly the official product information. This is a small selection for a neurology clinic, **not a complete interaction database**.
+- Each possible conflict is shown with its reasons, step by step. The service derives every conflict in two different ways and checks the steps before it answers.
+- The page lists everything that was **not** checked: names that the rules do not know, unclear sentences, and parts that were changed to protect personal data. Then the result is "incomplete" and never "no conflict".
+- Daily doses are compared with a maximum only for adults and only for four substances.
+- A language model is not needed. If one is set, it can only point at words of the text that the rules did not understand. It cannot remove a conflict or invent a rule.
+- The result is not stored. The activity log has only the number of the patient or of the record.
 
 ### Access levels
 
@@ -101,7 +118,7 @@ The folder [`ai-service/`](ai-service/README.md) holds a small Python service fo
 |---|---|---|
 | 0 | Guest | No clinic pages. Not used for new accounts |
 | 1 | User | Patients, appointments, financials, own password |
-| 2 | Admin | Level 1, plus health records, messages to patients and own settings |
+| 2 | Admin | Level 1, plus health records, the medication check, messages to patients and own settings |
 | 3 | SuperAdmin | Level 2, plus adding staff, changing their settings, reading the activity log and testing the AI connection. Given at registration |
 
 SuperAdmin is the **owner of one clinic**, not an administrator of the whole installation.
@@ -133,7 +150,7 @@ flowchart TB
     views["PHP views<br/>escaped output"]
     photos[("Private disk<br/>EHR photos of each clinic")]
     providers["Mail server, Kavenegar, Bale<br/>only after a click"]
-    ai["AI service: ai-service/<br/>off by default, connection only"]
+    ai["AI service: ai-service/<br/>off by default, advice only"]
 
     browser --> guard --> rules
     rules --> app
@@ -145,7 +162,8 @@ flowchart TB
     ehr --> views
     ehr --> photos
     ehr --> providers
-    app -. "signed, only invented text" .-> ai
+    app -. "signed, connection test" .-> ai
+    ehr -. "signed, scrubbed texts, only after a click" .-> ai
 ```
 
 | Part | Technology |
@@ -164,9 +182,9 @@ app/
   Http/Requests/        validation of each form
   Models/  Rules/       data access limited to the clinic, validation rules
   LogTypes/             logging without patient data
-  Services/AI/          connection to the AI service: signature, scrubbing, results
+  Services/AI/          connection to the AI service: signature, scrubbing, tasks, results
 AppEHR/src/             EHR package: Routes, Http, Services, Drivers, Repositories, Models, Views, Database
-ai-service/             AI service in Python, and contracts/ with the examples that both sides test
+ai-service/             AI service in Python with its rules and drug names, and contracts/ with the examples that both sides test
 database/               migrations, factories and seeders
 public/back/            styles and scripts of the dashboard
 resources/views/back/   pages of the dashboard
@@ -186,9 +204,9 @@ Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patie
 | Access levels | Pages above the level of the user answer with 403. Banned accounts are signed out. |
 | Private EHR photos | Stored outside the public folder with random names, one folder for each clinic and patient. They open only for level 2 or higher of the same clinic. |
 | Messages to patients | Sent only on a click by level 2 or higher of the same clinic, with a CSRF token and at most 10 requests a minute. Medications are left out unless the sender adds them. |
-| Activity log without patient data | The table has no column for free text: only the ids of the clinic, the user and the record, an action from a fixed list, the route name, the method and the time. An entry is saved after the change is confirmed. If it cannot be saved, the change stays and the error goes to the log file. |
-| AI service | Only the owner of a clinic can open its page and test it, at most 10 times a minute. Every request is signed with a shared secret, the time, a one-time number and the id of the clinic, which comes from the signed-in account and never from the browser. An answer without a valid signature is not used. After a failure the service is left alone for 30 seconds. |
-| Personal data in texts for the AI service | Laravel removes the known data of the patient (names, numbers, address) and everything that looks like an email address, a phone number, an id, a bank account or a full date, in Persian, English and German texts. The service checks this again. This is not a promise that a text is anonymous, see [known limitations](#known-limitations). |
+| Activity log without patient data | Only the owner of the clinic can open it. The table has no column for free text: only the ids of the clinic, the user and the record, an action from a fixed list, the route name, the method and the time. An entry is saved after the change is confirmed. If it cannot be saved, the change stays and the error goes to the log file. |
+| AI service | Only the owner of a clinic can open its page and test it, at most 10 times a minute. The medication check needs level 2, a record of the same clinic and the second switch, also at most 10 times a minute. Every request is signed with a shared secret, the time, a one-time number and the id of the clinic, which comes from the signed-in account and never from the browser. An answer without a valid signature is not used. After a failure the service is left alone for 30 seconds. |
+| Personal data in texts for the AI service | Laravel removes the known data of the patient (names, numbers, address) and everything that looks like an email address, a phone number, an id, a bank account or a full date, in Persian, English and German texts. The service checks this again. Instead of the date of birth it gets only "adult", "child" or "unknown". A drug or sentence that was changed in this way is reported as not checked, and an answer that leaves this out is not used. This is not a promise that a text is anonymous, see [known limitations](#known-limitations). |
 | Logs without patient data | Logs hold user id, route, action, record ids and the location of an error, never form input or error messages. This also holds for messages to patients: no phone number, email address, text or API key. |
 
 Record ids in addresses are encrypted only to hide them. The protection comes from the ownership checks.
@@ -284,6 +302,11 @@ The application works without it. To try the connection you need [uv](https://do
    ```
 
 4. Sign in as the owner of a clinic and open **AI Status** in the menu.
+5. The medication check needs a second switch, because it sends texts of patients to the service. Read [known limitations](#known-limitations) before you set it:
+
+   ```env
+   AI_CLINICAL_CHECKS=true
+   ```
 
 Plain `http` is accepted only for this computer and for private networks. The clocks of both sides may differ by up to one minute. More settings, such as a local language model, are in the [README of the service](ai-service/README.md).
 
@@ -305,9 +328,9 @@ Plain `http` is accepted only for this computer and for private networks. The cl
 php vendor/bin/phpunit
 ```
 
-The suite has 956 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the connection to the AI service with a fake service.
+The suite has 1,081 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service and the medication check with a fake service.
 
-The AI service has its own 249 tests, and 15 more tests let the application talk to the real service on your computer:
+The AI service has its own 504 tests, and 19 more tests let the application talk to the real service on your computer:
 
 ```bash
 cd ai-service && uv sync && uv run pytest && cd ..
@@ -332,16 +355,18 @@ LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/b
 - There is no page to add SMS credit to a clinic. A long SMS costs one credit, but the provider can charge it as several parts.
 - "Sent" means that the mail server or provider accepted the message. The application does not check whether it arrived.
 - In a message, every comma of the saved record starts a new line.
-- The AI service can only be tested, it does nothing for patients. Names of other people in free text, such as relatives, cannot be found reliably, so a scrubbed text is not anonymous. A name that is also a normal word, such as "Rose", is removed everywhere in the text.
+- Names of other people in free text, such as relatives, cannot be found reliably, so a text for the AI service is not anonymous. A name that is also a normal word, such as "Rose", is removed everywhere in the text. A drug with the same name as the patient is reported as not checked.
+- The medication check knows only its own rules and names. "No rule matched" does not mean that a prescription is safe. The rules were taken from published product information and have not been reviewed by a medical professional.
+- Some brands of the predefined list, such as Cinnotec, Diphosel, Progio and Ammorel, are always reported as not checked, because their substance could not be confirmed.
 - The AI service runs as one process, because it remembers used one-time numbers in its memory.
 - The interface is in English. Only a few texts are translated into Persian, and the language cannot be changed.
 
 ## Planned Roadmap
 
-Nothing in this list is implemented yet, only the connection to the [AI service](#ai-service-connection-only) exists.
+Nothing in this list is implemented yet, except the parts that are named as existing.
 
 1. **Bale:** connect patients to the bot of the clinic, so that they can get their messages there.
-2. **AI clinical decision support:** suggestions for the doctor during a visit, as a research prototype. The doctor makes the decision, and the AI never saves a record, changes an appointment or sends a message.
+2. **AI clinical decision support:** more suggestions for the doctor during a visit, as a research prototype. Only the [medication and allergy check](#medication-and-allergy-check-prototype) exists. The doctor makes the decision, and the AI never saves a record, changes an appointment or sends a message.
 
 ## License
 

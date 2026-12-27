@@ -17,6 +17,7 @@ matabe-ai = "matabe_ai.__main__:main"
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6,<7",
     "mypy>=2.5,<3",
     "pip-audit>=2.10,<3",
     "pytest>=9.2,<10",
@@ -46,3 +47,5 @@ select = ["A", "ASYNC", "B", "BLE", "C4", "E", "F", "I", "N", "PT", "RUF", "S", 
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S105", "S106"]
+# Persian digits are part of the texts
+"tests/test_extraction.py" = ["RUF001"]

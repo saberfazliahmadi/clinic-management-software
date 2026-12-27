@@ -11,6 +11,8 @@ _MAX_TOKENS = 1024
 
 
 class OpenAiCompatibleProvider:
+    has_model = True
+
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None) -> None:
         if not settings.provider_base_url or not settings.provider_model:
             raise ValueError("the settings of the provider are not complete")

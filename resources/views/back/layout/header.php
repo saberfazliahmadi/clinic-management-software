@@ -295,7 +295,12 @@ label
                                                     Users Management
                                                 </a>
                                             </span>
-                                        </li>
+                                        </li>' ;
+
+                                        // The level alone does not make a user the owner of the clinic
+                                        if( Auth::user()->isClinicOwner() )
+                                        {
+                                            echo '
                                         <li>
                                             <span style="float:left;margin-top:15px;margin-left:15px;" >
                                                 <a href="'.route('users.show.logs').'">
@@ -304,6 +309,7 @@ label
                                                 </a>
                                             </span>
                                         </li>' ;
+                                        }
 
                                         // Without the AI service the menu stays as it was
                                         if( config('services.ai.enabled') && Auth::user()->isClinicOwner() )

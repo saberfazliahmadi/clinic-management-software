@@ -15,6 +15,10 @@ final class AiResult
     public const REFUSED           = 'refused' ;
     public const FAILED            = 'failed' ;
     public const INVALID_ANSWER    = 'invalid_answer' ;
+    // Nothing was sent, because of the texts themselves
+    public const NO_MEDICATION     = 'no_medication' ;
+    public const TOO_LARGE         = 'too_large' ;
+    public const NOT_SCRUBBED      = 'not_scrubbed' ;
 
     private function __construct(private ?array $data , private ?string $reason)
     {

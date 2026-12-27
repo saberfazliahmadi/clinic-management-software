@@ -948,7 +948,23 @@ echo '
 <input  type="hidden"  name="EHR_document_related_appointment_id"     value="'.e($EHR_document_related_appointment_id).'" >
 <input  type="hidden"  name="EHR_document_related_clinic_doctor_name" value="'.e($EHR_document_related_clinic_doctor_name).'" >
 
-<button type="submit"  name="final" class="btn btn-success btn-lg btn-block col-md-12 col-sm-12 col-xs-12 uiuxtrick" style="font-size:25px;position: fixed;bottom: 0px;right: 0px;z-index: 1;" onclick="this.disabled=true;this.form.submit();formSubmitting=true;" ><i class="fa fa-folder-open-o" aria-hidden="true"></i> Save</button>
+<button type="submit"  name="final" class="btn btn-success btn-lg btn-block col-md-12 col-sm-12 col-xs-12 uiuxtrick" style="font-size:25px;position: fixed;bottom: 0px;right: 0px;z-index: 1;" onclick="this.disabled=true;this.form.submit();formSubmitting=true;" ><i class="fa fa-folder-open-o" aria-hidden="true"></i> Save</button>' ;
+
+// It has to stay after the Save button: Enter in a text field presses the first submit button of a form. The photo is not needed for the check.
+// Without "left" the box starts where the content starts, next to the menu
+if( $has_clinical_checks )
+{
+    echo '
+<div style="position:fixed;bottom:100px;z-index:1;max-width:330px;padding:8px;background:#fff;border:1px solid #ddd;border-radius:4px;font-size:12px;" >
+    <button type="submit" id="check_draft" formaction="'.route('ehr.check_draft' , $EHR_document_patient_related_id_encrypted).'" formtarget="_blank" formenctype="application/x-www-form-urlencoded" class="btn btn-info" title="'.e(\App\Services\AI\AiNotice::TEXT).'" >
+        Check the medications (research prototype)
+    </button>
+    <br>
+    Opens a new tab and saves nothing. The texts go to the AI service without the known personal data of the patient.
+</div>' ;
+}
+
+echo '
 
                     </div>
                     <!-- END Tab panes -->

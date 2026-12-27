@@ -1,0 +1,43 @@
+{
+  "version": "1",
+  "about": "Learned in an invented world, see simulation.py. Units are not money and nothing was measured.",
+  "training": {
+    "seed": 6,
+    "episodes": 60000
+  },
+  "simulation": {
+    "cost_units_of_the_policy": 6.066,
+    "cost_units_of_always_the_largest": 26.063,
+    "answered_by_the_policy": 0.981,
+    "answered_by_always_the_largest": 1.0
+  },
+  "tiers": {
+    "one short 1": "small_local",
+    "one short 2": "mid_tier",
+    "one short 3": "mid_tier",
+    "one medium 1": "small_local",
+    "one medium 2": "mid_tier",
+    "one medium 3": "mid_tier",
+    "one long 1": "small_local",
+    "one long 2": "mid_tier",
+    "one long 3": "frontier_reasoning",
+    "some short 1": "small_local",
+    "some short 2": "mid_tier",
+    "some short 3": "mid_tier",
+    "some medium 1": "small_local",
+    "some medium 2": "mid_tier",
+    "some medium 3": "frontier_reasoning",
+    "some long 1": "mid_tier",
+    "some long 2": "mid_tier",
+    "some long 3": "frontier_reasoning",
+    "many short 1": "small_local",
+    "many short 2": "mid_tier",
+    "many short 3": "mid_tier",
+    "many medium 1": "mid_tier",
+    "many medium 2": "mid_tier",
+    "many medium 3": "frontier_reasoning",
+    "many long 1": "mid_tier",
+    "many long 2": "mid_tier",
+    "many long 3": "frontier_reasoning"
+  }
+}

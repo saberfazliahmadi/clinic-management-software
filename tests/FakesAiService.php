@@ -18,7 +18,12 @@ trait FakesAiService
 
     protected function turnAiOn(array $changes = []): void
     {
-        config([ 'services.ai' => $changes + [ 'enabled' => true , 'url' => 'http://127.0.0.1:8100' , 'secret' => self::AI_SECRET , 'key_id' => 'k1' ] ]);
+        config([ 'services.ai' => $changes + [ 'enabled' => true , 'clinical_checks' => false , 'url' => 'http://127.0.0.1:8100' , 'secret' => self::AI_SECRET , 'key_id' => 'k1' ] ]);
+    }
+
+    protected function turnClinicalChecksOn(): void
+    {
+        $this->turnAiOn([ 'clinical_checks' => true ]);
     }
 
     /**
@@ -46,20 +51,36 @@ trait FakesAiService
             return array_replace_recursive([
                 'contract_version' => '1' , 'service_version' => '0.1.0' , 'advisory' => true ,
                 'provider' => [ 'name' => 'offline' , 'mode' => 'offline' , 'model' => null , 'ready' => true , 'problem' => null ] ,
-                'tasks'    => [ 'connection-test' ] ,
+                'tasks'    => [ 'connection-test' , 'medication-safety' ] ,
             ] , $changes);
         }
 
         $sent = json_decode($request->body() , true);
         return array_replace_recursive([
-            'contract_version' => '1' , 'request_id' => $sent['request_id'] , 'task' => 'connection-test' , 'advisory' => true ,
-            'result' => [
+            'contract_version' => '1' , 'request_id' => $sent['request_id'] , 'task' => basename($request->url()) , 'advisory' => true ,
+            'result' => str_ends_with($request->url() , '/v1/medication-safety') ? $this->medicationResult($sent['payload']['parts']) : [
                 'texts_sha256'            => array_map(static function ($text) { return hash('sha256' , $text); } , $sent['payload']['clinical_texts']) ,
                 'second_layer_redactions' => 0 ,
                 'provider_reply'          => 'ready' ,
             ] ,
             'trace' => [ 'steps' => [ [ 'name' => 'verify_signature' , 'status' => 'ok' , 'duration_ms' => 0.1 , 'details' => [] ] ] ] ,
         ] , $changes);
+    }
+
+    /**
+     * The answer of a service that knows every name and finds no conflict.
+     */
+    private function medicationResult(array $parts): array
+    {
+        $has_allergies = in_array('allergies' , array_column($parts , 'kind') , true);
+
+        return [
+            'outcome'            => $has_allergies && !in_array(true , array_column($parts , 'redacted') , true) ? 'no_rule_matched' : 'incomplete' ,
+            'findings'           => [] ,
+            'coverage'           => array_map(static function (array $part) { return [ 'part' => $part['id'] , 'status' => $part['redacted'] ? 'redacted' : 'checked' ]; } , $parts) ,
+            'allergies_recorded' => $has_allergies ,
+            'knowledge_version'  => '1.1' ,
+        ];
     }
 
     protected function signedAnswer(Request $request, array|string $content, int $status = 200, array $changes = [])
