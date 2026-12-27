@@ -52,8 +52,8 @@ final class MedicationReport
         $report = new self($parts->originalTexts()) ;
         $result = $answer['result'] ?? null ;
         $steps  = $answer['trace']['steps'] ?? null ;
-        if( !is_array($result) || !$report->isCoverageValid($result['coverage'] ?? null , $parts->redactedIds()) || !self::isListOf($result['findings'] ?? null , $report->isFindingValid(...))
-            || !is_bool($result['allergies_recorded'] ?? null) || !is_string($result['knowledge_version'] ?? null) || !self::isListOf($steps , self::isStepValid(...)) )
+        if( !is_array($result) || !$report->isCoverageValid($result['coverage'] ?? null , $parts->redactedIds()) || !AnswerFormat::isListOf($result['findings'] ?? null , $report->isFindingValid(...))
+            || !is_bool($result['allergies_recorded'] ?? null) || !is_string($result['knowledge_version'] ?? null) || !AnswerFormat::isListOf($steps , AnswerFormat::isStepOfTrace(...)) )
         {
             return null ;
         }
@@ -84,7 +84,7 @@ final class MedicationReport
     // Every part exactly once, and the parts that were redacted here have to come back as redacted
     private function isCoverageValid(mixed $coverage , array $redacted_ids) : bool
     {
-        if( !self::isListOf($coverage , static fn (mixed $entry) => is_array($entry) && is_int($entry['part'] ?? null) && is_string($entry['status'] ?? null) && array_key_exists($entry['status'] , self::COVERAGE)) )
+        if( !AnswerFormat::isListOf($coverage , static fn (mixed $entry) => is_array($entry) && is_int($entry['part'] ?? null) && is_string($entry['status'] ?? null) && array_key_exists($entry['status'] , self::COVERAGE)) )
         {
             return false ;
         }
@@ -98,14 +98,14 @@ final class MedicationReport
         $daily   = $finding['daily_milligrams'] ?? null ;
         $maximum = $finding['maximum_milligrams'] ?? null ;
         return is_array($finding)
-            && self::isCode($finding['rule'] ?? null)
+            && AnswerFormat::isCode($finding['rule'] ?? null)
             && is_string($finding['severity'] ?? null) && isset(self::SEVERITIES[$finding['severity']])
             && is_string($finding['title'] ?? null)
             && is_string($finding['explanation'] ?? null)
             && is_bool($finding['only_if_still_taken'] ?? null)
             && in_array($finding['found_by'] ?? null , [ 'rules' , 'model' ] , true)
             && (($daily === null && $maximum === null) || ((is_int($daily) || is_float($daily)) && (is_int($maximum) || is_float($maximum))))
-            && ($finding['sources'] ?? []) !== [] && self::isListOf($finding['sources'] , self::isSourceValid(...))
+            && ($finding['sources'] ?? []) !== [] && AnswerFormat::isListOf($finding['sources'] , self::isSourceValid(...))
             && $this->isProofValid($finding['proof'] ?? null , $finding['rule'] , $finding['parts'] ?? null) ;
     }
 
@@ -117,7 +117,7 @@ final class MedicationReport
     /** The first line is the finding. All other lines are the reason for exactly one line above them, so there is no circle and no loose end **/
     private function isProofValid(mixed $proof , string $rule , mixed $parts) : bool
     {
-        if( $proof === [] || !self::isListOf($proof , $this->isStatementValid(...)) || $proof[0]['predicate'] !== 'finding' || $proof[0]['terms'][0] !== $rule )
+        if( $proof === [] || !AnswerFormat::isListOf($proof , $this->isStatementValid(...)) || $proof[0]['predicate'] !== 'finding' || $proof[0]['terms'][0] !== $rule )
         {
             return false ;
         }
@@ -150,7 +150,7 @@ final class MedicationReport
         // A fact has neither a rule nor a reason. "different" is a rule that needs no reason
         $rule  = $line['rule'] ?? null ;
         $kinds = self::STATEMENTS[$line['predicate']][0] ;
-        if( ($rule !== null && !self::isCode($rule)) || ($rule !== null && $rule !== 'different') !== ($line['because'] !== []) || !self::isListOf($line['terms'] ?? null , self::isCode(...)) || count($line['terms']) !== count($kinds) )
+        if( ($rule !== null && !AnswerFormat::isCode($rule)) || ($rule !== null && $rule !== 'different') !== ($line['because'] !== []) || !AnswerFormat::isListOf($line['terms'] ?? null , AnswerFormat::isCode(...)) || count($line['terms']) !== count($kinds) )
         {
             return false ;
         }
@@ -163,33 +163,6 @@ final class MedicationReport
             }
         }
         return true ;
-    }
-
-    private static function isStepValid(mixed $step) : bool
-    {
-        if( !is_array($step) || !self::isCode($step['name'] ?? null) || !in_array($step['status'] ?? null , [ 'ok' , 'skipped' , 'failed' ] , true) || !is_numeric($step['duration_ms'] ?? null) || !is_array($step['details'] ?? null) )
-        {
-            return false ;
-        }
-        foreach ($step['details'] as $name => $value)
-        {
-            // A name of a class can stand for a problem, but there is never a free text
-            if( !preg_match('/\A[A-Za-z0-9_]+\z/' , (string) $name) || !(is_int($value) || is_bool($value) || (is_string($value) && preg_match('/\A[A-Za-z0-9_]{1,80}\z/' , $value))) )
-            {
-                return false ;
-            }
-        }
-        return true ;
-    }
-
-    private static function isListOf(mixed $list , callable $is_valid) : bool
-    {
-        return is_array($list) && array_is_list($list) && array_filter($list , static fn (mixed $entry) => !$is_valid($entry)) === [] ;
-    }
-
-    private static function isCode(mixed $value) : bool
-    {
-        return is_string($value) && preg_match('/\A[a-z0-9_]{1,80}\z/' , $value) === 1 ;
     }
 
     private function partOf(string $term) : ?int

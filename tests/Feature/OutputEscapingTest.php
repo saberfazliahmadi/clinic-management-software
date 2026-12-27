@@ -175,6 +175,8 @@ class OutputEscapingTest extends TestCase
             'new staff member'          => [ '/users/create' , [] ] ,
             'activity log'              => [ '/users/activities_logs' , [ 'Staff_name' , 'logged_action' , 'logged_entity' ] ] ,
             'AI status'                 => [ '/ai/status' , [] ] ,
+            // The time of this appointment is no time, so there is no form
+            'schedule check'            => [ '/appointments/{appointment}/schedule_check' , [] ] ,
             'password'                  => [ '/users/edit_password' , [] ] ,
             'EHR form'                  => [ '/ehr/create/{patient}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_11' , 'menu_12' , 'first_name' , 'last_name' , 'birth_day' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' , 'hypersensitivity_1' , 'common_drug' , 'common_diet' , 'common_return_date' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'Doctor' , 'photo_description' , 'menu_0' , 'menu_1' , 'menu_2' , 'menu_3' , 'menu_4' , 'menu_5' , 'menu_9' , 'menu_10' , 'menu_13' ] ] ,
             'saved EHR'                 => [ '/ehr/{ehr}/{name}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_10' , 'menu_11' , 'menu_12' , 'menu_13' , 'name_in_the_address' , 'college_branch' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'menu_2' , 'menu_3' , 'menu_4' ] ] ,
@@ -205,6 +207,57 @@ class OutputEscapingTest extends TestCase
             $entry = strstr($this->attackIn($field) , ';' , true);
             $this->assertSame(1 , $dom->query('//*[@id="not_checked"]/li[contains(. , "'.$field.'") and contains(. , "<script>alert(1)</script>")]')->length , $entry);
         }
+    }
+
+    public function test_the_schedule_check_shows_names_and_typed_values_only_as_text()
+    {
+        $this->turnClinicalChecksOn();
+        $this->appointment->update([ 'appointment_time' => '10:00' ]);
+        $typed = [ 'steps' => [] , 'relations' => [] ];
+        foreach ( [ 'kind' , 'start_day' , 'start_time' , 'end_day' , 'end_time' , 'minimum_minutes' ] as $field )
+        {
+            $typed['steps'][2][$field] = $this->attackIn('typed_'.$field);
+        }
+        foreach ( [ 'first' , 'phrase' , 'second' ] as $field )
+        {
+            $typed['relations'][1][$field] = $this->attackIn('typed_'.$field);
+        }
+        $address = route('appointments.schedule_check' , $this->appointment->appointment_id);
+
+        // First as after a wrong request, then the wrong request itself
+        $this->withSession([ '_old_input' => $typed ]);
+        $dom = $this->parsePage($this->get($address)->assertOk());
+        $this->assertNothingInjected($dom);
+        $this->assertStringContainsString($this->attackIn('first_name') , $dom->query('//*[@role="main"]//strong')->item(0)->textContent);
+        foreach ( [ 'start_time' , 'end_time' , 'minimum_minutes' ] as $field )
+        {
+            $this->assertSame($this->attackIn('typed_'.$field) , $dom->query('//input[@name="steps[2]['.$field.']"]')->item(0)->getAttribute('value'));
+        }
+
+        $this->from($address)->followingRedirects()->post($address , [ 'steps' => [ '2"><script>alert(1)</script>' => 'x' ] , 'relations' => $this->attackIn('typed_relations') ] );
+        $this->from($address)->post($address , $typed)->assertRedirect($address)->assertSessionHasErrors();
+        $dom = $this->parsePage($this->get($address)->assertOk());
+        $this->assertNothingInjected($dom);
+
+        // A list or a text in the place of the other
+        foreach ( [ [ 'steps' => 'text' , 'relations' => 'text' ] , [ 'steps' => [ 2 => 'text' ] , 'relations' => [ 1 => [ 'first' => [ 'a' => [ 'b' ] ] ] ] ] ] as $wrong )
+        {
+            $this->from($address)->post($address , $wrong)->assertRedirect($address)->assertSessionHasErrors();
+            $this->get($address)->assertOk()->assertSee('id="check_schedule"' , false);
+        }
+    }
+
+    public function test_the_result_of_the_schedule_check_is_shown_only_as_text()
+    {
+        $this->turnClinicalChecksOn();
+        $this->fakeAiService();
+        $this->appointment->update([ 'appointment_time' => '10:00' ]);
+
+        $dom = $this->parsePage($this->post(route('appointments.schedule_check.run' , $this->appointment->appointment_id) , [ 'steps' => [ 2 => [ 'kind' => 'fasting' , 'minimum_minutes' => '30' ] ] ])->assertOk());
+
+        $this->assertSame(1 , $dom->query('//*[@id="check_outcome"]')->length);
+        $this->assertNothingInjected($dom);
+        $this->assertShown([ 'first_name' , 'last_name' ] , $dom);
     }
 
     #[DataProvider('pagesWithCanceledAppointments')]

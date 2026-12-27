@@ -32,8 +32,8 @@ echo '
          </h3>
          <p>
              '.e($has_clinical_checks
-                ? 'The medication check is turned on for this server. When a doctor presses its button on the page of a health record, the medications, the allergies and the history of that patient are sent to the AI service, without the known personal data of the patient. Names of other people in these texts can stay. This page itself sends only an invented text.'
-                : 'The medication check is turned off on this server, so no data of your patients is sent. This page only checks the connection.').'
+                ? 'The medication check and the schedule check are turned on for this server. When a doctor presses the button of the medication check on the page of a health record, the medications, the allergies and the history of that patient are sent to the AI service, without the known personal data of the patient. Names of other people in these texts can stay. The schedule check sends only clock times, lengths and the numbers of the steps. This page itself sends only an invented text.'
+                : 'The medication check and the schedule check are turned off on this server, so no data of your patients is sent. This page only checks the connection.').'
          </p>
       </center>
     </div>

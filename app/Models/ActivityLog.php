@@ -27,6 +27,7 @@ class ActivityLog extends Model
         'appointment.cancel'  => [ 'Appointment' , 'Canceled an appointment' ] ,
         'appointment.restore' => [ 'Appointment' , 'Restored an appointment' ] ,
         'appointment.send'    => [ 'Appointment' , 'Sent a patient to the doctor\'s room' ] ,
+        'appointment.check_schedule' => [ 'Appointment' , 'Checked the schedule of an appointment' ] ,
         'payment.create'      => [ 'Payment'     , 'Added a payment' ] ,
         'payment.delete'      => [ 'Payment'     , 'Deleted a payment' ] ,
         'ehr.open'            => [ 'Patient'     , 'Opened the health records of a patient' ] ,

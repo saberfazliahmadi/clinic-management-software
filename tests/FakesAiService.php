@@ -51,18 +51,23 @@ trait FakesAiService
             return array_replace_recursive([
                 'contract_version' => '1' , 'service_version' => '0.1.0' , 'advisory' => true ,
                 'provider' => [ 'name' => 'offline' , 'mode' => 'offline' , 'model' => null , 'ready' => true , 'problem' => null ] ,
-                'tasks'    => [ 'connection-test' , 'medication-safety' ] ,
+                'tasks'    => [ 'connection-test' , 'medication-safety' , 'schedule-check' ] ,
             ] , $changes);
         }
 
         $sent = json_decode($request->body() , true);
         return array_replace_recursive([
             'contract_version' => '1' , 'request_id' => $sent['request_id'] , 'task' => basename($request->url()) , 'advisory' => true ,
-            'result' => str_ends_with($request->url() , '/v1/medication-safety') ? $this->medicationResult($sent['payload']['parts']) : [
-                'texts_sha256'            => array_map(static function ($text) { return hash('sha256' , $text); } , $sent['payload']['clinical_texts']) ,
-                'second_layer_redactions' => 0 ,
-                'provider_reply'          => 'ready' ,
-            ] ,
+            'result' => match (basename($request->url()))
+            {
+                'medication-safety' => $this->medicationResult($sent['payload']['parts']) ,
+                'schedule-check'    => $this->scheduleResult($sent['payload']['steps']) ,
+                default             => [
+                    'texts_sha256'            => array_map(static function ($text) { return hash('sha256' , $text); } , $sent['payload']['clinical_texts']) ,
+                    'second_layer_redactions' => 0 ,
+                    'provider_reply'          => 'ready' ,
+                ] ,
+            } ,
             'trace' => [ 'steps' => [ [ 'name' => 'verify_signature' , 'status' => 'ok' , 'duration_ms' => 0.1 , 'details' => [] ] ] ] ,
         ] , $changes);
     }
@@ -81,6 +86,23 @@ trait FakesAiService
             'allergies_recorded' => $has_allergies ,
             'knowledge_version'  => '1.1' ,
         ];
+    }
+
+    /**
+     * The answer of a service that can not decide. The tests use the real examples of ai-service/contracts for the others.
+     */
+    private function scheduleResult(array $steps): array
+    {
+        $durations = [];
+        foreach ( $steps as $step )
+        {
+            if( $step['minimum_minutes'] !== null )
+            {
+                $is_known    = isset($step['starts_at'] , $step['ends_at']);
+                $durations[] = [ 'step' => $step['id'] , 'status' => $is_known ? ($step['ends_at'] - $step['starts_at'] >= $step['minimum_minutes'] ? 'long_enough' : 'too_short') : 'not_checked' ];
+            }
+        }
+        return [ 'outcome' => 'undecided' , 'schedule' => null , 'conflict' => null , 'durations' => $durations ];
     }
 
     protected function signedAnswer(Request $request, array|string $content, int $status = 200, array $changes = [])

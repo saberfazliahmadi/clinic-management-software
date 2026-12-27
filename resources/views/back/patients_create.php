@@ -399,6 +399,7 @@ echo '
                                         <div >' ;
                                             $appointment_of_button = $key_2 ;
                                             include 'layout/appointment_cancel_button.php' ;
+                                            include 'layout/appointment_schedule_button.php' ;
                                             echo '
                                             <button type="submit" form="delete_form" formaction="'.route('appointments.destroy' , [ 'appointment_id' => $key_2->appointment_id ] ).'" style="color: white; font-size: 13px; background-color:#5A738E;border:1px solid #5A738E; " class="btn btn-success" title="Delete this Appointment" ' ; ?> onclick="return confirm('Are you sure to delete this appointment?')" <?php echo ' >
                                                 <i class="fa fa-trash-o" aria-hidden="true" ></i>

@@ -2,6 +2,7 @@
 namespace Tests\Bridge;
 
 use App\Models\ActivityLog;
+use App\Models\patients_appointment;
 use App\Models\User;
 use App\Services\AI\Http\AiClient;
 use App\Services\AI\Http\RequestSigner;
@@ -117,6 +118,76 @@ class AiServiceBridgeTest extends TestCase
 
         $response->assertSee($text);
         $last_name === 'Miller' ? $response->assertDontSee('incomplete') : $response->assertSee('The check is incomplete')->assertDontSee('No rule');
+    }
+
+    public function test_a_conflict_of_times_through_other_steps_names_exactly_its_entries(): void
+    {
+        $response = $this->post($this->addressOfScheduleCheck() , [
+            'steps' => [
+                2 => [ 'kind' => 'fasting' ] , 3 => [ 'kind' => 'blood_test' ] , 4 => [ 'kind' => 'infusion' ] , 5 => [ 'kind' => 'observation' , 'minimum_minutes' => 30 ] ,
+            ] ,
+            'relations' => [
+                1 => [ 'first' => 5 , 'phrase' => 'after'  , 'second' => 1 ] ,
+                2 => [ 'first' => 2 , 'phrase' => 'before' , 'second' => 3 ] ,
+                3 => [ 'first' => 3 , 'phrase' => 'within' , 'second' => 4 ] ,
+                4 => [ 'first' => 4 , 'phrase' => 'before' , 'second' => 2 ] ,
+            ] ,
+        ])->assertOk();
+
+        $response->assertSee('These entries can not all be true')->assertSee('If you leave out any one of them')->assertSee('Because of Step')->assertSee('shrink_conflict')->assertSee('duration not checked');
+        preg_match('~<ul id="conflict_entries" >(.*?)</ul>~s' , $response->getContent() , $list);
+        $this->assertSame([
+            'Step 2 (Fasting) ends before or exactly at the start of Step 3 (Blood test)' , 'Step 3 (Blood test) is completely within Step 4 (Infusion)' , 'Step 4 (Infusion) ends before or exactly at the start of Step 2 (Fasting)' ,
+        ] , array_values(array_filter(array_map('trim' , explode("\n" , strip_tags($list[1]))))));
+        $this->assertSame([ 'appointment.check_schedule' ] , ActivityLog::pluck('action')->all());
+    }
+
+    public static function lengthsOfFasting(): array
+    {
+        $since_the_evening = [ 'kind' => 'fasting' , 'start_day' => '-1' , 'start_time' => '22:00' , 'minimum_minutes' => 480 ];
+
+        return [
+            'long enough'     => [ [ 'end_day' => '0' , 'end_time' => '06:00' ] + $since_the_evening , 'One possible schedule was found' , '8 h: long enough' ] ,
+            'end not known'   => [ $since_the_evening , 'One possible schedule was found' , '8 h: duration not checked' ] ,
+            'one hour less'   => [ [ 'end_day' => '0' , 'end_time' => '05:00' ] + $since_the_evening , 'These entries can not all be true' , '8 h: too short' ] ,
+        ];
+    }
+
+    #[DataProvider('lengthsOfFasting')]
+    public function test_a_length_is_checked_only_with_clock_times(array $fasting , string $headline , string $length): void
+    {
+        $response = $this->post($this->addressOfScheduleCheck() , [
+            'steps'     => [ 2 => $fasting , 3 => [ 'kind' => 'blood_test' ] ] ,
+            'relations' => [ 1 => [ 'first' => 2 , 'phrase' => 'before' , 'second' => 3 ] , 2 => [ 'first' => 3 , 'phrase' => 'before' , 'second' => 1 ] ] ,
+        ]);
+
+        $response->assertOk()->assertSee($headline)->assertSee($length)->assertSee('Step 2 (Fasting)')->assertSee('2026-12-26 22:00' , false);
+    }
+
+    public function test_a_service_that_stops_does_not_stop_the_reception(): void
+    {
+        $address = $this->addressOfScheduleCheck();
+        $steps   = [ 'steps' => [ 2 => [ 'kind' => 'fasting' , 'minimum_minutes' => 30 ] ] ];
+        $this->post($address , $steps)->assertOk()->assertSee('One possible schedule was found');
+        self::$service->stop(0);
+        try
+        {
+            $this->assertLessThan(1 , $this->secondsFor($address , 'Check this schedule'));
+
+            $started_at = microtime(true);
+            $this->post($address , $steps)->assertOk()->assertSee('Nothing was checked')->assertSee('does not answer');
+            $this->assertLessThan(3.5 , microtime(true) - $started_at);
+
+            $started_at  = microtime(true);
+            $appointment = patients_appointment::sole();
+            $this->patch(route('appointments.cancel' , $appointment->appointment_id))->assertSessionHas('success_message' , 'The Selected Appointment Successfully Canceled');
+            $this->assertTrue($appointment->refresh()->isCanceled());
+            $this->assertLessThan(1 , microtime(true) - $started_at);
+        }
+        finally
+        {
+            self::startService();
+        }
     }
 
     public function test_the_first_request_after_a_start_is_accepted(): void
@@ -238,18 +309,29 @@ class AiServiceBridgeTest extends TestCase
         $this->post('/ai/connection-test');
         $patient = $this->createPatientOf($this->clinic_owner , [ 'patient_last_name' => 'Zimmermann' , 'patient_disease_background' => 'Zimmermann has epilepsy' ] + self::NO_HISTORY);
         $this->post(route('ehr.check_draft' , encryptDecrypt('encrypt' , $patient->patient_id)) , [ 'keyboard_medications_picker' => 'Dalfyra' ])->assertSee('possible conflict');
+        $this->post($this->addressOfScheduleCheck() , [ 'steps' => [ 2 => [ 'kind' => 'fasting' , 'start_time' => '03:21' , 'minimum_minutes' => 77 ] ] ])->assertSee('One possible schedule was found');
         $this->answerOf([ 'X-Matabe-Nonce' => 'Zimmermann' ] + $this->signedHeaders('GET' , '/v1/status'));
         usleep(200000);
 
         $log   = self::$service->getErrorOutput().self::$service->getOutput();
         $lines = array_map(static function ($line) { return json_decode($line , true , 512 , JSON_THROW_ON_ERROR); } , preg_split('/\R/' , trim($log)));
 
-        $this->assertSame([ 'start' , 'request' , 'request' , 'refused' ] , array_column($lines , 'event'));
+        $this->assertSame([ 'start' , 'request' , 'request' , 'request' , 'refused' ] , array_column($lines , 'event'));
         $this->assertSame([ '/v1/connection-test' , $this->clinic_owner->id ] , [ $lines[1]['path'] , $lines[1]['clinic_id'] ]);
-        foreach ( [ 'Penicillin' , '[NAME]' , 'Zimmermann' , 'epilepsy' , 'seizures' , 'Dalfyra' , 'fampridine' , self::$secret ] as $private )
+        // No field for the times of a schedule
+        $this->assertSame([ '/v1/schedule-check' , array_keys($lines[1]) ] , [ $lines[3]['path'] , array_keys($lines[3]) ]);
+        foreach ( [ 'Penicillin' , '[NAME]' , 'Zimmermann' , 'epilepsy' , 'seizures' , 'Dalfyra' , 'fampridine' , 'fasting' , self::$secret ] as $private )
         {
             $this->assertStringNotContainsString($private , $log);
         }
+    }
+
+    private function addressOfScheduleCheck(): string
+    {
+        $patient     = $this->createPatientOf($this->clinic_owner , [ 'patient_last_name' => 'Zimmermann' ]);
+        $appointment = $this->createAppointmentOf($patient , [ 'appointment_date' => '2026-12-27' , 'appointment_time' => '10:00' ]);
+
+        return route('appointments.schedule_check.run' , $appointment->appointment_id);
     }
 
     private function signedHeaders(string $method , string $path): array

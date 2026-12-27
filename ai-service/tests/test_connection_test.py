@@ -24,7 +24,7 @@ def test_the_status_names_versions_provider_and_tasks(sidecar: Sidecar) -> None:
         "service_version": "0.1.0",
         "advisory": True,
         "provider": {"name": "offline", "mode": "offline", "model": None, "ready": True, "problem": None},
-        "tasks": ["connection-test", "medication-safety"],
+        "tasks": ["connection-test", "medication-safety", "schedule-check"],
     }
 
 

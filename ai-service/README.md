@@ -1,6 +1,6 @@
 # AI service of MatabeOnline
 
-A small service that the [main application](../README.md) can ask for advice. At the moment it has one task for clinics, a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules. The application sends texts of patients only if it has `AI_CLINICAL_CHECKS=true`. Without it the only text is an invented one, for the connection test.
+A small service that the [main application](../README.md) can ask for advice. At the moment it has two tasks for clinics: a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules, and a check if the steps around an appointment fit together in time. The application uses them only if it has `AI_CLINICAL_CHECKS=true`, because the first one gets texts of patients. Without it the only text is an invented one, for the connection test.
 
 > Engineering and research prototype. It is not a certified medical device (no CE or MDR certification) and must not be used for diagnosis or treatment. Doctors decide on their own.
 
@@ -26,6 +26,7 @@ The service listens on `http://127.0.0.1:8100` and does not start without a secr
 | `GET /v1/status` | Yes | Version, provider, language model and tasks |
 | `POST /v1/connection-test` | Yes | Checks the whole way from the application to the provider |
 | `POST /v1/medication-safety` | Yes | Looks for conflicts of the prescribed drugs, see below |
+| `POST /v1/schedule-check` | Yes | Looks for a schedule that fits to all entries, see below |
 
 There are no documentation pages on the server. Every other address needs a signature too.
 
@@ -46,6 +47,20 @@ The order, the attempts and the fallback are a small behavior tree (`orchestrati
 **Knowledge.** `knowledge/drugs_v1.json` has 45 substances with their brands, `knowledge/rules_v1.json` has 17 rules, each with its sources, mostly EU and US product information. It is a small selection and not a complete interaction database, and it has not been reviewed by a medical professional. Brands whose substance could not be confirmed (Cinnotec, Diphosel, Progio, Ammorel) are listed as not mapped, so they are always reported as not checked and a language model cannot map them either.
 
 **Router.** `routing/` chooses between three sizes of a model with a fixed table, `policy_v1.json`. The table was learned with tabular Q-learning in an invented simulation: about 6.1 simulated cost units for a question instead of 26.1 with always the largest model, for 98.1 % instead of 100 % answered questions. These units are not money, and nothing was measured with a real model. Today one configured model serves all three sizes, so the choice is only recorded in the trace. To train again, which gives exactly the same file: `uv run python -m matabe_ai.routing.train`.
+
+## Schedule check
+
+The request has only numbers and codes: up to 12 steps with an optional start, end and shortest length in minutes, and up to 30 relations between two steps. A relation is a list of the 13 relations of Allen's interval algebra that are allowed. Minute 0 is midnight of the day of the appointment. There is no field for a text. [`contracts/schedule_v1.json`](contracts/schedule_v1.json) lists the codes and the meaning of the words in the form, and [`contracts/schedule_answer_v1.json`](contracts/schedule_answer_v1.json) has whole examples. The tests of both sides read them.
+
+These steps follow each other:
+
+1. **Path consistency** (PC-2, `temporal/path_consistency.py`): three steps at a time are compared with the composition table until nothing changes any more. Every result remembers the entries that it follows from. The table is computed from the end points, and the tests compare it with all intervals on a short time line.
+2. **Search** (`temporal/search.py`): path consistency alone is not enough, because some networks pass it although no schedule exists. One of them, with five steps, was found among 1,806 random networks and is a fixed test. So a search with backtracking has to find real times for every step, and these are compared with every entry again before they are returned.
+3. **Conflict** (`temporal/conflicts.py`): the search confirms every conflict. Then entries are left out one by one, until the others would fit without any single one of them. It is a small conflict but not always the smallest one, and only one is reported.
+4. **Durations:** a shortest length is `long_enough` only if the entries leave no shorter time for this step. Otherwise it is `not_checked`.
+5. **Report:** the outcome is `schedule_found`, `conflict` or `undecided`. The last one means that the search used up its limit, one to two seconds of work. The search runs in a thread, so other requests do not wait for it.
+
+A step takes at least one minute, and all times are whole minutes. If the length of a step is not known, the example shows 15 minutes where possible. The order of the steps is a behavior tree here too, and the answer has its audit trace.
 
 ## Signature
 

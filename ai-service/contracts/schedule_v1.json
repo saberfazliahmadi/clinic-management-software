@@ -1,0 +1,40 @@
+{
+  "about": "What Laravel and the service have to agree on for POST /v1/schedule-check. PHPUnit and pytest read this file. The service gets numbers and these codes only, never the name of a step.",
+  "outcomes": ["schedule_found", "conflict", "undecided"],
+  "durations": ["long_enough", "too_short", "not_checked"],
+  "entries": ["relation", "starts_at", "ends_at", "minimum_minutes"],
+  "found_by": ["path_consistency", "search"],
+  "max_steps": 12,
+  "max_relations": 30,
+  "min_minute": -10080,
+  "max_minute": 10080,
+  "about_relations": "The 13 relations of Allen. Each example has the start and the end of the first and of the second step.",
+  "relations": {
+    "before": [[0, 1], [2, 3]],
+    "meets": [[0, 1], [1, 2]],
+    "overlaps": [[0, 2], [1, 3]],
+    "finished_by": [[0, 2], [1, 2]],
+    "contains": [[0, 3], [1, 2]],
+    "starts": [[0, 1], [0, 2]],
+    "equals": [[0, 1], [0, 1]],
+    "started_by": [[0, 2], [0, 1]],
+    "during": [[1, 2], [0, 3]],
+    "finishes": [[1, 2], [0, 2]],
+    "overlapped_by": [[1, 3], [0, 2]],
+    "met_by": [[1, 2], [0, 1]],
+    "after": [[2, 3], [0, 1]]
+  },
+  "about_phrases": "The choices of the form in Laravel and the relations that each of them allows.",
+  "phrases": {
+    "before": ["before", "meets"],
+    "before_with_a_gap": ["before"],
+    "directly_before": ["meets"],
+    "after": ["met_by", "after"],
+    "within": ["starts", "equals", "during", "finishes"],
+    "apart": ["before", "meets", "met_by", "after"],
+    "sharing_time": ["overlaps", "finished_by", "contains", "starts", "equals", "started_by", "during", "finishes", "overlapped_by"],
+    "starting_together": ["starts", "equals", "started_by"],
+    "ending_together": ["finished_by", "equals", "finishes"],
+    "same_time": ["equals"]
+  }
+}

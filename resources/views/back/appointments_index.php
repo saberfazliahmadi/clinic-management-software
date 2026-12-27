@@ -296,6 +296,7 @@ echo '
                             <div class="col-md-12" style="margin-bottom:5px;" >' ;
                                 $appointment_of_button = $key ;
                                 include 'layout/appointment_cancel_button.php' ;
+                                include 'layout/appointment_schedule_button.php' ;
                             echo '
                             </div>
 

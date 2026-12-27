@@ -97,7 +97,7 @@ class StateChangingRequestsTest extends TestCase
                 $checked_actions++ ;
             }
         }
-        $this->assertGreaterThanOrEqual(19 , $checked_actions);
+        $this->assertGreaterThanOrEqual(20 , $checked_actions);
     }
 
     #[DataProvider('actions')]
@@ -126,7 +126,18 @@ class StateChangingRequestsTest extends TestCase
             'test the AI connection'        => [ 'POST'   , '/ai/connection-test' ] ,
             'check a draft'                 => [ 'POST'   , '/ehr/{patient}/check_draft' , [ 'keyboard_medications_picker' => 'Rebif' ] ] ,
             'check a saved EHR'             => [ 'POST'   , '/ehr/{ehr}/check_saved' ] ,
+            'check a schedule'              => [ 'POST'   , '/appointments/{appointment}/schedule_check' ] ,
         ];
+    }
+
+    public function test_the_address_of_the_schedule_check_only_opens_its_form()
+    {
+        // The same address checks with POST, so a GET request with all fields must not do it
+        $response = $this->get($this->fillIds('/appointments/{appointment}/schedule_check?steps[2][kind]=fasting&steps[2][minimum_minutes]=30'));
+
+        $response->assertOk()->assertDontSee('check_outcome');
+        $this->assertDatabaseCount('activity_logs' , 0);
+        $this->assertNothingChanged();
     }
 
     /**

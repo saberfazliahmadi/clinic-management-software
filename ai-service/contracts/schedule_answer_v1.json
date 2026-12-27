@@ -1,0 +1,94 @@
+{
+  "about": "Real questions and answers of POST /v1/schedule-check. pytest checks that the service still answers like this, and PHPUnit that Laravel can use it.",
+  "examples": {
+    "schedule_found": {
+      "payload": {
+        "steps": [
+          {"id": 1, "starts_at": 600, "ends_at": null, "minimum_minutes": null},
+          {"id": 2, "starts_at": -120, "ends_at": null, "minimum_minutes": 480},
+          {"id": 3, "starts_at": null, "ends_at": null, "minimum_minutes": null}
+        ],
+        "relations": [
+          {"id": 1, "first": 2, "second": 3, "allowed": ["meets"]},
+          {"id": 2, "first": 3, "second": 1, "allowed": ["before", "meets"]}
+        ]
+      },
+      "result": {
+        "outcome": "schedule_found",
+        "schedule": [
+          {"step": 1, "starts_at": 600, "ends_at": 615},
+          {"step": 2, "starts_at": -120, "ends_at": 360},
+          {"step": 3, "starts_at": 360, "ends_at": 375}
+        ],
+        "conflict": null,
+        "durations": [{"step": 2, "status": "not_checked"}]
+      }
+    },
+    "conflict": {
+      "payload": {
+        "steps": [
+          {"id": 1, "starts_at": 600, "ends_at": null, "minimum_minutes": null},
+          {"id": 2, "starts_at": null, "ends_at": null, "minimum_minutes": null},
+          {"id": 3, "starts_at": null, "ends_at": null, "minimum_minutes": null},
+          {"id": 4, "starts_at": null, "ends_at": null, "minimum_minutes": null},
+          {"id": 5, "starts_at": null, "ends_at": null, "minimum_minutes": 30}
+        ],
+        "relations": [
+          {"id": 1, "first": 2, "second": 3, "allowed": ["before", "meets"]},
+          {"id": 2, "first": 3, "second": 4, "allowed": ["before", "meets"]},
+          {"id": 3, "first": 5, "second": 1, "allowed": ["met_by", "after"]},
+          {"id": 4, "first": 4, "second": 5, "allowed": ["before", "meets"]},
+          {"id": 5, "first": 5, "second": 2, "allowed": ["before", "meets"]}
+        ]
+      },
+      "result": {
+        "outcome": "conflict",
+        "schedule": null,
+        "conflict": {
+          "entries": [
+            {"kind": "relation", "number": 1},
+            {"kind": "relation", "number": 2},
+            {"kind": "relation", "number": 4},
+            {"kind": "relation", "number": 5}
+          ],
+          "is_minimal": true,
+          "found_by": "path_consistency",
+          "reasons": [
+            {"first": 2, "via": 3, "second": 4, "allowed": ["before"]},
+            {"first": 2, "via": 5, "second": 4, "allowed": []}
+          ]
+        },
+        "durations": [{"step": 5, "status": "not_checked"}]
+      }
+    },
+    "conflict_of_times": {
+      "payload": {
+        "steps": [
+          {"id": 1, "starts_at": 600, "ends_at": null, "minimum_minutes": null},
+          {"id": 2, "starts_at": -60, "ends_at": null, "minimum_minutes": 480},
+          {"id": 3, "starts_at": 390, "ends_at": null, "minimum_minutes": null}
+        ],
+        "relations": [
+          {"id": 1, "first": 2, "second": 3, "allowed": ["before", "meets"]},
+          {"id": 2, "first": 3, "second": 1, "allowed": ["before", "meets"]}
+        ]
+      },
+      "result": {
+        "outcome": "conflict",
+        "schedule": null,
+        "conflict": {
+          "entries": [
+            {"kind": "starts_at", "number": 2},
+            {"kind": "minimum_minutes", "number": 2},
+            {"kind": "starts_at", "number": 3},
+            {"kind": "relation", "number": 1}
+          ],
+          "is_minimal": true,
+          "found_by": "search",
+          "reasons": []
+        },
+        "durations": [{"step": 2, "status": "too_short"}]
+      }
+    }
+  }
+}

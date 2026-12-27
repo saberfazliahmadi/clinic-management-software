@@ -5,6 +5,7 @@ use App\Http\Controllers\HeaderController ;
 use App\Http\Controllers\FinancialTransactionController;
 use App\Http\Controllers\PatientsAppointmentController;
 use App\Http\Controllers\PatientsGeneralInfoController;
+use App\Http\Controllers\ScheduleCheckController;
 use App\Http\Controllers\UserController;
 use AppEHR\Http\Controller\PatientsEHRDocumentController;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +57,9 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
             Route::delete('/{appointment_id}'                  , [ PatientsAppointmentController::class , 'destroy'])->name('appointments.destroy' )->whereNumber('appointment_id')->middleware('CheckValidityOfAppointmentID');
             Route::patch('/{appointment_id}/cancel'            , [ PatientsAppointmentController::class , 'cancel' ])->name('appointments.cancel'  )->whereNumber('appointment_id')->middleware('CheckValidityOfAppointmentID');
             Route::patch('/{appointment_id}/restore'           , [ PatientsAppointmentController::class , 'restore'])->name('appointments.restore' )->whereNumber('appointment_id')->middleware('CheckValidityOfAppointmentID');
+            // The schedule check only advises. The page asks the AI service only after its button was pressed
+            Route::get('/{appointment_id}/schedule_check'      , [ ScheduleCheckController::class , 'show'  ])->name('appointments.schedule_check'     )->whereNumber('appointment_id')->middleware('CheckValidityOfAppointmentID');
+            Route::post('/{appointment_id}/schedule_check'     , [ ScheduleCheckController::class , 'check' ])->name('appointments.schedule_check.run' )->whereNumber('appointment_id')->middleware([ 'CheckValidityOfAppointmentID' , 'throttle:10,1,schedule_check' ]);
         });
 
         // All Routes related to financial_transactions model

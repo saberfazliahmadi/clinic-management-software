@@ -674,6 +674,7 @@ if ( isset($count_of_appointment_in_header) && $count_of_appointment_in_header >
                 <div style="float:left;clear:left;margin-bottom:5px;" >' ;
                     $appointment_of_button = $key_appointment ;
                     include 'appointment_cancel_button.php' ;
+                    include 'appointment_schedule_button.php' ;
                 echo '
                 </div>
 

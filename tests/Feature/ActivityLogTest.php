@@ -58,6 +58,7 @@ class ActivityLogTest extends TestCase
     private const STAFF          = [ 'name' => 'Ali Karimi' , 'email' => 'ali@example.com' , 'phone' => '+989121112233' , 'level_of_user' => '1' , 'password' => 'a-long-password' , 'password_confirmation' => 'a-long-password' ];
     private const STAFF_SETTINGS = [ 'name_of_user' => 'Shirin Admin' , 'id_of_user' => '{admin}' , 'status_of_user' => 'activated' , 'level_of_user' => '2' ];
     private const NEW_PASSWORD   = [ 'password' => self::PASSWORD , 'new_password' => 'another-password' , 're_type_new_password' => 'another-password' ];
+    private const SCHEDULE       = [ 'steps' => [ 2 => [ 'kind' => 'fasting' , 'minimum_minutes' => '480' ] ] ];
     private const PERSONAL_DATA  = [ 'Wolfgang' , 'Zimmermann' , '09359998877' , '5512345678' , 'Lindenstrasse' , 'wolfgang@example.com' , 'sclerosis' , 'Laser' , 'Keller' , '2027-01-15' , '7000' , 'Rebif' , 'Avonex' , 'Ali Karimi' , 'ali@example.com' , '989121112233' , 'Shirin' , 'shirin@example.com' , 'Leila' , 'Sibelius' , 'password' , '127.0.0.1' , 'http' ];
 
     /** @var User */
@@ -166,6 +167,7 @@ class ActivityLogTest extends TestCase
             'send a message'         => [ 'admin' , 'POST'   , '/ehr/{ehr}/send_message'      , [ 'channel' => 'sms' ] , [ 'ehr.send_message' , 'ehr.send_message' , 'EHR' , 401 ] , [ 'users' , [ 'id' => 11 , 'notif_sms_credit' => 99 ] ] ] ,
             'check a draft'          => [ 'admin' , 'POST'   , '/ehr/{patient}/check_draft'   , [ 'keyboard_medications_picker' => 'Rebif' ] , [ 'ehr.check_draft' , 'ehr.check_draft' , 'Patient' , 101 ] , null ] ,
             'check a saved EHR'      => [ 'admin' , 'POST'   , '/ehr/{ehr}/check_saved'       , [] , [ 'ehr.check_saved' , 'ehr.check_saved' , 'EHR' , 401 ] , null ] ,
+            'check a schedule'       => [ 'admin' , 'POST'   , '/appointments/201/schedule_check' , self::SCHEDULE , [ 'appointments.schedule_check.run' , 'appointment.check_schedule' , 'Appointment' , 201 ] , null ] ,
             'add a staff member'     => [ 'owner' , 'POST'   , '/users'                       , self::STAFF , [ 'users.store' , 'staff.create' , 'User' , 13 ] , [ 'users' , [ 'id' => 13 , 'email' => 'ali@example.com' ] ] ] ,
             'change a staff member'  => [ 'owner' , 'PUT'    , '/users/update_group'          , self::STAFF_SETTINGS + self::settingsForm() , [ 'users.update.group' , 'staff.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
             'change own settings'    => [ 'admin' , 'PUT'    , '/users/update'                , self::settingsForm() , [ 'users.update' , 'settings.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
@@ -221,6 +223,8 @@ class ActivityLogTest extends TestCase
             'message, error of the database'             => [ 'admin' , 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'sms' ] , 'WAS NOT Sent' , [ 'UPDATE' , 'users' ] ] ,
             'checked draft of another clinic'            => [ 'admin' , 'POST'   , '/ehr/{other patient}/check_draft' , [ 'keyboard_medications_picker' => 'Rebif' ] , 'Does Not Exist' ] ,
             'checked EHR of another clinic'              => [ 'admin' , 'POST'   , '/ehr/{other ehr}/check_saved' , [] , 'Does Not Exist' ] ,
+            'checked schedule of another clinic'         => [ 'admin' , 'POST'   , '/appointments/200/schedule_check' , self::SCHEDULE , 'Does Not Exist' ] ,
+            'checked schedule without a question'        => [ 'admin' , 'POST'   , '/appointments/201/schedule_check' , [] , 'relations' ] ,
             'staff with a used email'                    => [ 'owner' , 'POST'   , '/users' , [ 'email' => 'shirin@example.com' ] + self::STAFF , 'email' ] ,
             'staff, error of the database'               => [ 'owner' , 'POST'   , '/users' , self::STAFF , 'error to add' , [ 'INSERT' , 'users' ] ] ,
             'settings of staff with the name of another' => [ 'owner' , 'PUT'    , '/users/update_group' , [ 'name_of_user' => 'Leila Owner' ] + self::STAFF_SETTINGS + self::settingsForm() , 'error to update' ] ,
@@ -256,6 +260,7 @@ class ActivityLogTest extends TestCase
             'settings'     => [ '/users/edit' ] ,
             'activity log' => [ '/users/activities_logs' ] ,
             'AI status'    => [ '/ai/status' ] ,
+            'schedule'     => [ '/appointments/201/schedule_check' ] ,
         ];
     }
 

@@ -110,27 +110,9 @@ else
 
     echo '
         <h4>How this answer was made</h4>
-        <p>Version of the rules: '.e($report['knowledge_version']).'. This list is only shown here and not saved. The cost units are simulated.</p>
-        <div class="table-responsive" >
-            <table id="audit_trace" class="table table-striped table-bordered" style="background-color:white;text-align:left;font-size:13px;" >
-                <thead>
-                    <tr><th>Step</th><th>Status</th><th>Milliseconds</th><th>Details</th></tr>
-                </thead>
-                <tbody>' ;
-                foreach ( $report['steps'] as $step )
-                {
-                    $details = [] ;
-                    foreach ( $step['details'] as $name => $value )
-                    {
-                        $details[] = $name.': '.(is_bool($value) ? ($value ? 'yes' : 'no') : $value) ;
-                    }
-                    echo '
-                    <tr><td>'.e($step['name']).'</td><td>'.e($step['status']).'</td><td>'.e($step['duration_ms']).'</td><td>'.e(implode(', ' , $details)).'</td></tr>' ;
-                }
-                echo '
-                </tbody>
-            </table>
-        </div>' ;
+        <p>Version of the rules: '.e($report['knowledge_version']).'. This list is only shown here and not saved. The cost units are simulated.</p>' ;
+    $steps_of_trace = $report['steps'] ;
+    include '../resources/views/back/layout/ai_audit_trace.php' ;
 }
 
 echo '

@@ -197,6 +197,17 @@ class patients_appointment extends Model
         ->get() ;
     }
 
+    // One appointment of this clinic with the name of its patient, or null
+    public static function fetchAppointmentWithItsPatient($request_appointment_id)
+    {
+        return self::
+        joinPatientsOfTheSameClinic()
+        ->select('patients_appointments.appointment_id' , 'patients_appointments.appointment_date' , 'patients_appointments.appointment_time' , 'patients_general_infos.patient_first_name' , 'patients_general_infos.patient_last_name' )
+        ->equalThisToAdminIdFromUserTable('patients_appointments.appointment_dr_related_id')
+        ->where('patients_appointments.appointment_id' , $request_appointment_id)
+        ->first() ;
+    }
+
     public static function CheckValidityOfAppointmentID( $trick_of_appointment_id )
     {
         return self::
