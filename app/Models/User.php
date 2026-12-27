@@ -110,6 +110,28 @@ class User extends Authenticatable
         return $query->where($equal_this, findAdminIdFromUsersTable()) ;
     }
 
+    /** The name of the clinic and its SMS credit count only on the row of the owner, not on the rows of the staff **/
+    public static function ownerOfThisClinic()
+    {
+        return self::find(findAdminIdFromUsersTable()) ;
+    }
+
+    public function nameOfClinic() : string
+    {
+        return trim((string) $this->college_branch) !== '' ? $this->college_branch : $this->name ;
+    }
+
+    /** One conditional update, so two requests can not use the same credit. Gives false when there is no credit **/
+    public static function useOneSmsCreditOfThisClinic() : bool
+    {
+        return self::id(findAdminIdFromUsersTable())->where('notif_sms_credit' , '>' , 0)->decrement('notif_sms_credit') === 1 ;
+    }
+
+    public static function giveBackOneSmsCreditOfThisClinic() : void
+    {
+        self::id(findAdminIdFromUsersTable())->increment('notif_sms_credit') ;
+    }
+
     public static function fetchMainSettingsOfSoftwareFormData()
     {
         return self::

@@ -2,13 +2,17 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use AppEHR\Models\PatientsEHRDocument;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Monolog\Handler\StreamHandler;
 use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class PatientDataInLogsTest extends TestCase
@@ -125,6 +129,68 @@ class PatientDataInLogsTest extends TestCase
 
         $this->assertStringContainsString('"Route Name":"ehr.show"' , $this->log());
         $this->assertStringNotContainsString($encrypted_patient_name , $this->log());
+    }
+
+    /**
+     * The keys of the providers are a part of the address of their requests, and an error of the connection names this address.
+     */
+    #[DataProvider('messages')]
+    public function test_a_message_to_a_patient_is_logged_without_address_text_and_key(string $channel , string $answer , array $client)
+    {
+        config([ 'mail.from.address' => 'clinic@clinic.test' , 'services.kavenegar.api_key' => 'sms-key-55555' , 'services.bale.bot_token' => '77777:bale-token' ]);
+        $this->clinic_owner->update([ 'college_branch' => 'Clinic Realname' ]);
+        $patient      = $this->createPatientOf($this->clinic_owner , [ 'patient_email_address' => 'wolfgang@mail.test' , 'patient_from_external_platform_id' => 123456789 ] + $this->patientFormWithPersonalData());
+        $ehr_document = PatientsEHRDocument::forceCreate([
+            'EHR_document_id'                          => 987654 ,
+            'EHR_document_patient_related_id'          => $patient->patient_id ,
+            'EHR_document_dr_related_id'               => $this->clinic_owner->id ,
+            'EHR_document_prescribed_common_drug'      => encryptDecrypt('encrypt' , 'Rebif,') ,
+            'EHR_document_prescribed_next_appointment' => 'After the blood test,' ,
+        ]);
+        Http::preventStrayRequests();
+        Http::fake(function ($request) use ($answer)
+        {
+            return [
+                'accepted'  => Http::response([ 'return' => [ 'status' => 200 , 'message' => 'OK' ] , 'ok' => true , 'entries' => [ [ 'receptor' => self::MOBILE_NUMBER , 'message' => 'Rebif' ] ] ]) ,
+                'refused'   => Http::response([ 'return' => [ 'status' => 411 , 'message' => self::MOBILE_NUMBER ] , 'ok' => false , 'description' => self::MOBILE_NUMBER ] , 400) ,
+                'no answer' => Http::failedConnection('cURL error 28: Operation timed out for '.$request->url().' '.self::MOBILE_NUMBER) ,
+            ][$answer];
+        });
+        if( $channel === 'email' && $answer !== 'accepted' )
+        {
+            Mail::shouldReceive('to')->once()->andThrow(new TransportException('550 wolfgang@mail.test: '.$answer));
+        }
+
+        $this->post(route('ehr.send_message' , encryptDecrypt('encrypt' , $ehr_document->EHR_document_id)) , [ 'channel' => $channel , 'include_medications' => '1' ] + $client);
+
+        $this->assertSame($answer === 'accepted' ? 1 : 0 , DB::table('activity_logs')->where('action' , 'ehr.send_message')->count());
+        $this->assertLogHasNoPersonalData();
+        foreach ( [ 'wolfgang@mail.test' , '123456789' , 'Rebif' , 'blood test' , 'sms-key-55555' , 'bale-token' , '77777' , 'https:' ] as $private_text )
+        {
+            $this->assertStringNotContainsString($private_text , $this->log());
+        }
+        $this->assertStringContainsString('"Route Name":"ehr.send_message"' , $this->log());
+        $this->assertStringContainsString('"ehr_id":987654' , $this->log());
+        $answer === 'accepted' ?: $this->assertStringContainsString('"Exception":"' , $this->log());
+        // The number of the error helps to find the reason
+        $answer !== 'refused' || $channel === 'email' ?: $this->assertStringContainsString($channel === 'sms' ? '"Code":411' : '"Code":400' , $this->log());
+    }
+
+    public static function messages(): array
+    {
+        $messages = [];
+        foreach ( [ 'email' , 'sms' , 'bale' ] as $channel )
+        {
+            foreach ( [ 'accepted' , 'refused' , 'no answer' ] as $answer )
+            {
+                foreach ( self::clients() as $client => $fields )
+                {
+                    $messages[$channel.', '.$answer.', '.$client] = [ $channel , $answer , $fields[0] ];
+                }
+            }
+        }
+
+        return $messages;
     }
 
     public function test_the_activity_log_shows_nothing_of_the_log_file()

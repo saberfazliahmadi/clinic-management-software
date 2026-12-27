@@ -39,6 +39,11 @@ class MailSettingsTest extends TestCase
         $this->assertSame($connection , (string) Mail::mailer('smtp')->getSymfonyTransport());
     }
 
+    public function test_a_mail_server_that_does_not_answer_stops_the_request_only_for_some_seconds()
+    {
+        $this->assertSame(10.0 , (float) Mail::mailer('smtp')->getSymfonyTransport()->getStream()->getTimeout());
+    }
+
     public static function schemes(): array
     {
         return [

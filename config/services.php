@@ -32,7 +32,14 @@ return [
 
     'bale' => [
         'bot_token' => env('BALE_BOT_TOKEN'),
-        'admin_chat_id' => env('BALE_ADMIN_CHAT_ID'),
+        'base_url' => env('BALE_BASE_URL', 'https://tapi.bale.ai'),
+    ],
+
+    // SMS. Without a sender, the standard line of the account is used
+    'kavenegar' => [
+        'api_key' => env('KAVENEGAR_API_KEY'),
+        'sender' => env('KAVENEGAR_SENDER'),
+        'base_url' => env('KAVENEGAR_BASE_URL', 'https://api.kavenegar.com'),
     ],
 
 ];

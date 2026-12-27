@@ -32,6 +32,7 @@ class ActivityLog extends Model
         'ehr.open'            => [ 'Patient'     , 'Opened the health records of a patient' ] ,
         'ehr.create'          => [ 'EHR'         , 'Saved a new health record' ] ,
         'ehr.view'            => [ 'EHR'         , 'Opened a saved health record' ] ,
+        'ehr.send_message'    => [ 'EHR'         , 'Sent a message to a patient' ] ,
         'staff.create'        => [ 'User'        , 'Added a staff member' ] ,
         'staff.update'        => [ 'User'        , 'Changed a staff member' ] ,
         'settings.update'     => [ 'User'        , 'Changed their own settings' ] ,

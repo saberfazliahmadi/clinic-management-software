@@ -64,9 +64,20 @@ The EHR module is a separate Composer package inside this repository, with its o
 - Upload photos (JPEG, PNG or GIF) and view them in the browser.
 - See the earlier records and photos of the patient.
 
+### Messages to patients
+
+After a visit is saved, the page of the health record shows a message for the patient. **Nothing is sent automatically:** the patient gets it only when an Admin or the owner presses a button.
+
+- The message is a reminder with the name of the clinic and the next visit. Medications and recommendations are added only if the sender chooses that, next to a note that SMS and standard email are not end-to-end encrypted.
+- The page shows the exact text that is sent. The receiver and the text come from the saved records, never from the form.
+- Send by email or by SMS ([Kavenegar](https://kavenegar.com)). There is also a driver for the Bale messenger, but [patients cannot be connected to it yet](#known-limitations).
+- Each SMS uses one credit of the clinic owner, also when staff sends it. Without credit nothing is sent, and a message that the provider refuses or does not confirm costs no credit.
+- A channel without its settings, or a patient without an address, switches the button off and the page says why.
+- A double click sends one message, and nothing is repeated automatically. If a provider does not answer, the page says that the result is not known.
+
 ### Activity log
 
-- Each clinic has its own log of who did what and when: added, changed and deleted records, canceled, restored and sent appointments, new staff, settings, passwords and sign-ins.
+- Each clinic has its own log of who did what and when: added, changed and deleted records, canceled, restored and sent appointments, messages to patients, new staff, settings, passwords and sign-ins.
 - Opening the health records of a patient is recorded too. Opening a single photo is not.
 - The clinic owner reads it in the menu under **Activity Log**, newest first, 50 entries on a page. Records are shown only with their number, for example "Patient #12".
 - Entries are kept forever. There is no automatic cleanup.
@@ -77,7 +88,7 @@ The EHR module is a separate Composer package inside this repository, with its o
 |---|---|---|
 | 0 | Guest | No clinic pages. Not used for new accounts |
 | 1 | User | Patients, appointments, financials, own password |
-| 2 | Admin | Level 1, plus health records and own settings |
+| 2 | Admin | Level 1, plus health records, messages to patients and own settings |
 | 3 | SuperAdmin | Level 2, plus adding staff, changing their settings and reading the activity log. Given at registration |
 
 SuperAdmin is the **owner of one clinic**, not an administrator of the whole installation.
@@ -108,6 +119,7 @@ flowchart TB
     database[("MySQL or MariaDB<br/>rows belong to a clinic")]
     views["PHP views<br/>escaped output"]
     photos[("Private disk<br/>EHR photos of each clinic")]
+    providers["Mail server, Kavenegar, Bale<br/>only after a click"]
 
     browser --> guard --> rules
     rules --> app
@@ -118,6 +130,7 @@ flowchart TB
     ehr --> database
     ehr --> views
     ehr --> photos
+    ehr --> providers
 ```
 
 | Part | Technology |
@@ -135,7 +148,7 @@ app/
   Http/Requests/        validation of each form
   Models/  Rules/       data access limited to the clinic, validation rules
   LogTypes/             logging without patient data
-AppEHR/src/             EHR package: Routes, Http, Services, Repositories, Models, Views, Database
+AppEHR/src/             EHR package: Routes, Http, Services, Drivers, Repositories, Models, Views, Database
 database/               migrations, factories and seeders
 public/back/            styles and scripts of the dashboard
 resources/views/back/   pages of the dashboard
@@ -153,8 +166,9 @@ Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patie
 | Clinic isolation | Ids in addresses and forms are checked against the clinic of the signed-in user, and queries are limited to that clinic. |
 | Access levels | Pages above the level of the user answer with 403. Banned accounts are signed out. |
 | Private EHR photos | Stored outside the public folder with random names, one folder for each clinic and patient. They open only for level 2 or higher of the same clinic. |
+| Messages to patients | Sent only on a click by level 2 or higher of the same clinic, with a CSRF token and at most 10 requests a minute. Medications are left out unless the sender adds them. |
 | Activity log without patient data | The table has no column for free text: only the ids of the clinic, the user and the record, an action from a fixed list, the route name, the method and the time. An entry is saved after the change is confirmed. If it cannot be saved, the change stays and the error goes to the log file. |
-| Logs without patient data | Logs hold user id, route, action, record ids and the location of an error, never form input or error messages. |
+| Logs without patient data | Logs hold user id, route, action, record ids and the location of an error, never form input or error messages. This also holds for messages to patients: no phone number, email address, text or API key. |
 
 Record ids in addresses are encrypted only to hide them. The protection comes from the ownership checks.
 
@@ -206,12 +220,25 @@ Node.js is not needed. The styles and scripts are part of the repository.
 
 Password reset by email also needs the `MAIL_*` settings. Leave `MAIL_SCHEME=null` for most mail servers, or set `smtps` if the connection must be encrypted from the start on a port other than 465. On a public server set `APP_ENV=production` and `APP_DEBUG=false`.
 
+### Messages to patients
+
+Each channel works only after its settings are in `.env`:
+
+| Channel | Settings |
+|---|---|
+| Email | The `MAIL_*` settings with a real `MAIL_FROM_ADDRESS`. An address at `example.com` and the mailer `log` count as not set. |
+| SMS | `KAVENEGAR_API_KEY`, and `KAVENEGAR_SENDER` for an own line. Without a sender, Kavenegar uses the standard line of the account. |
+| Bale | `BALE_BOT_TOKEN` |
+
+Every new clinic starts with 100 SMS credits, which are paid from the Kavenegar account of the installation. Anyone who can open `/register` can create a clinic, so protect that page before you set the key on a public server.
+
 ### Updating an older installation
 
 1. Install PHP 8.3 or newer, then run `composer install` and `php artisan migrate`. If the settings are cached, also run `php artisan config:cache`.
 2. In `.env`, replace `MAIL_ENCRYPTION` with `MAIL_SCHEME`. The old value `tls` does not work there: use `null`, or `smtps` instead of `ssl`.
 3. If EHR photos are still in `public/storage/images/`, move the content of that folder to `storage/app/private/ehr_photos/` and keep the folders inside it. Until then anyone who knows the address can open these photos.
-4. Accounts keep their level. Earlier versions gave level 1 to everyone who registered, so an owner who still has level 1 has to be changed once by hand:
+4. To send messages, add the settings from [Messages to patients](#messages-to-patients-1). `BALE_ADMIN_CHAT_ID` is not used any more.
+5. Accounts keep their level. Earlier versions gave level 1 to everyone who registered, so an owner who still has level 1 has to be changed once by hand:
 
    ```bash
    php artisan tinker --execute="App\Models\User::where('email', 'owner@example.com')->whereNull('parent_id')->update(['user_level' => 3]);"
@@ -223,7 +250,7 @@ Password reset by email also needs the `MAIL_*` settings. Leave `MAIL_SCHEME=nul
 php vendor/bin/phpunit
 ```
 
-The suite has 596 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, the activity log, and logging.
+The suite has 692 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, and logging.
 
 ## Known Limitations
 
@@ -231,14 +258,17 @@ The suite has 596 tests. It uses only an in-memory SQLite database and stops if 
 - A name or an email can be used by only one account of the whole installation, also when the accounts belong to different clinics.
 - Later changes in the owner's settings do not reach the staff, because every user has their own copy.
 - Health records cannot be edited or deleted after they are saved.
-- Sending messages does not work yet. The email, SMS and bot drivers in `AppEHR/src/Drivers` are unfinished.
+- Patients cannot be connected to the Bale bot, so the Bale button stays off.
+- There is no page to add SMS credit to a clinic. A long SMS costs one credit, but the provider can charge it as several parts.
+- "Sent" means that the mail server or provider accepted the message. The application does not check whether it arrived.
+- In a message, every comma of the saved record starts a new line.
 - The interface is in English. Only a few texts are translated into Persian, and the language cannot be changed.
 
 ## Planned Roadmap
 
 Nothing in this list is implemented yet.
 
-1. **Messaging:** finish the email, SMS and bot drivers for prescriptions and appointment reminders.
+1. **Bale:** connect patients to the bot of the clinic, so that they can get their messages there.
 2. **AI clinical decision support:** suggestions for the doctor during a visit. The doctor makes the decision.
 
 ## License

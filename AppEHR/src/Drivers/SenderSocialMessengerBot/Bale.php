@@ -1,59 +1,49 @@
 <?php
 namespace AppEHR\Drivers\SenderSocialMessengerBot;
-class Bale
-{
-    public function send( $message , $detail )
-    {
-        echo 'The message send by Bale bot'.$message.$detail ;
 
-        //// https://iamamir.ir/%d8%b1%d8%a8%d8%a7%d8%aa-%d8%a8%d9%84%d9%87-%d8%a8%d8%a7-php
-        //// https://github.com/Eleirbag89/TelegramBotPHP
-        //include 'Telegram.php';
-        //
-        //$bot_token = config('services.bale.bot_token');
-        //$telegram = new Telegram($bot_token);
-        //
-        //$admin_chat_id = config('services.bale.admin_chat_id');
-        //
-        //$text       = $telegram->Text();
-        //$username   = $telegram->Username();
-        //$name       = $telegram->FirstName();
-        //$family     = $telegram->LastName();
-        //$message_id = $telegram->MessageID();
-        //$user_id    = $telegram->UserID();
-        //$chat_id    = $telegram->ChatID();
-        //$msgType    = $telegram->getUpdateType();
-        //
-        //// handle command
-        //if($text == '/start'){
-        //    $content = array('chat_id' => $chat_id,'reply_to_message_id' => $message_id, 'text' => "سلام رفیق");
-        //    $telegram->sendMessage($content);
-        //    die();
-        //}else if($text == '/help'){
-        //    $content = array('chat_id' => $chat_id,'reply_to_message_id' => $message_id, 'text' => 'کمک لازم داره؟');
-        //    $telegram->sendMessage($content);
-        //    die();
-        //}
-        //
-        ////send message information
-        //$content = array('chat_id' => $admin_chat_id, 'text' => "اطلاعات پیام: \n
-        //chat id: ".$chat_id."\nfirst name: ".$name."\nusername: @".$username);
-        //$telegram->sendMessage($content);
-        //
-        //// forward message to admin
-        //$content = array('chat_id' => $admin_chat_id,'message_id' => $message_id, 'from_chat_id' => $chat_id );
-        //$telegram->forwardMessage($content);
-        //
-        //// say sent success
-        //$content = array('chat_id' => $chat_id,'reply_to_message_id' => $message_id, 'text' => 'پیام باموفقیت دریافت شد');
-        //$telegram->sendMessage($content);
-        //
-        ///** مقدار BOT_TOKEN رو به توکن ربات خودتون و YOUR_CHAT_ID رو با چت آیدی خودتون جایگزین کنین.
-        //و در آخر webhook تون رو ست کنید:
-        // * ست کردن وب ‌هوک ربات بله دقبقا مثل ربات تلگرام هست
-        //فقط کافی هست مقدار [BOT_TOKEN] و [YOUR_DOMAIN] با توکن و ادرس خودن عوض کنید!
-        // */
-        //// https://tapi.bale.ai/bot[BOT_TOKEN]/setwebhook?url=https://[YOUR_DOMAIN]
-        //// $response = Http::post("");
+use App\Models\patients_general_info;
+use AppEHR\Exceptions\MessageRefusedException;
+use AppEHR\Exceptions\UnknownAnswerException;
+use AppEHR\Interfaces\MessageDriverInterface;
+use Illuminate\Support\Facades\Http;
+
+/** https://docs.bale.ai/#sendmessage
+ The token is a part of the address of the request. Never log this address or the message of an exception, which can contain it **/
+class Bale implements MessageDriverInterface
+{
+    // Bale reads every text as Markdown and can not be told not to. These signs look the same and stay as they are
+    private const SIGNS_OF_MARKDOWN = [ '*' => '∗' , '](' => '] (' , '```' => "'''" ] ;
+
+    public function isConfigured() : bool
+    {
+        return (string) config('services.bale.bot_token') !== '' ;
+    }
+
+    public function addressOf(patients_general_info $patient) : ?string
+    {
+        // The id of the chat of the patient with the bot. No page of the app saves it yet
+        $chat_id = (int) $patient->patient_from_external_platform_id ;
+        return $chat_id > 0 ? (string) $chat_id : null ;
+    }
+
+    public function maximumLength() : ?int
+    {
+        return 4096 ;
+    }
+
+    public function send(string $address , string $text , string $name_of_clinic) : void
+    {
+        $response = Http::asForm()->connectTimeout(5)->timeout(10)->withoutRedirecting()
+            ->post(config('services.bale.base_url').'/bot'.config('services.bale.bot_token').'/sendMessage' , [ 'chat_id' => $address , 'text' => strtr($text , self::SIGNS_OF_MARKDOWN) ]) ;
+
+        $is_sent = $response->json('ok') ;
+        if( ! is_bool($is_sent) )
+        {
+            throw new UnknownAnswerException($response->status()) ;
+        }
+        if( ! $is_sent )
+        {
+            throw new MessageRefusedException((int) ($response->json('error_code') ?? $response->status())) ;
+        }
     }
 }

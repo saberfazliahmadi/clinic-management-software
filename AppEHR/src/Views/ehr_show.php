@@ -1,5 +1,4 @@
 <?php
-use Illuminate\Support\Facades\Auth;
 // Add your custom css files here.
 $extra_links_header = '' ;
 // Add your custom js files here.
@@ -61,24 +60,6 @@ require_once '../resources/views/back/layout/header.php' ;
 
 <?php
 
-$cms_menu_title = explode("," , Auth::user()->cms_menu_title)  ;
-$telegram_text_content = '' ;
-if( strlen((string) $EHR_document_prescribed_common_drug) > 0 )
-{
-    $telegram_text_content .= $cms_menu_title[4].":\n".str_replace( "," , "\n" , $EHR_document_prescribed_common_drug ) ;
-}
-
-if( strlen((string) $EHR_document_prescribed_common_diet) > 0 )
-{
-    $telegram_text_content .= "\n".$cms_menu_title[3].":\n".str_replace( "," , "\n" , $EHR_document_prescribed_common_diet ) ;
-}
-
-if( strlen((string) $EHR_document_prescribed_next_appointment) > 0 )
-{
-    $common_return_date_text = str_replace( "," , "\n" , $EHR_document_prescribed_next_appointment ) 			 ;
-    $telegram_text_content  .= "\n".$cms_menu_title[2].":\n".$common_return_date_text ;
-}
-
 $trick_of_is_photo_uploaded = '';
 if( isset($is_photo_uploaded) && $is_photo_uploaded === 'true')
 {
@@ -117,33 +98,98 @@ echo '
 <br>
 <br>
 <center>
-    <div style="margin-top:15px;" class="col-md-12 col-sm-12 col-xs-12" align="center" >
+    <div style="margin-top:15px;font-size:17px;" class="col-md-12 col-sm-12 col-xs-12" align="center" >
         <h1 style="text-align:center;font-size:17pt;margin-top:10px;" align="center" >
-            <div class="col-md-12 col-sm-12 col-xs-12" >
-                The information mentioned below<br>
-                will be sent to the Smartphone of the patient<br>
-                by BOT automatically<br>
-                <br>
-                <div class="smartphone">
-                    <div class="contentphone" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >
-                        <br>
-                        In the name of God
-                        <br>
-                        <br>
-                        '.nl2br(e($telegram_text_content)).'
-                        <br>
-                        Your health is our wish
-                        <br>
-                        This message was sent to you on date '.date("Y/m/d").'
-                    </div>
-                </div>
-            </div>
-            <br>
-            <br>
+            Message for the patient
         </h1>
+        <p>
+            Nothing is sent automatically. The patient gets the text below only when you press one of the buttons.
+        </p>
+        <div class="smartphone">
+            <div class="contentphone" style="overflow-wrap: break-word; word-wrap: break-word; hyphens: auto;" >
+                <br>
+                <div id="message_reminder" >'.nl2br(e($message_reminder)).'</div>
+                <div id="message_with_medications" style="display:none;" >'.nl2br(e($message_with_medications)).'</div>
+                <br>
+            </div>
+        </div>
+        <br>
+        <form method="post" action="'.route('ehr.send_message' , $encrypted_ehr_id).'" id="message_form" >
+            <input type="hidden" name="_token" value="'.csrf_token().'" >
+            <label style="cursor:pointer;" >
+                <input type="checkbox" name="include_medications" value="1" id="include_medications" autocomplete="off" >
+                Include the medications and the diet
+            </label>
+            <div class="alert alert-warning" role="alert" style="max-width:700px;" >
+                SMS and standard email are not end-to-end encrypted: the providers, and everyone who can see the phone or the mailbox of the patient, can read the message.
+                Include the medications only if the patient agrees.
+                <br>
+                Read the text before you send it. Every comma in the saved EHR starts a new line.
+            </div>' ;
+
+foreach ( $message_channels as $channel => $message_channel )
+{
+    $is_channel_usable = $message_channel['reason'] === null ;
+    echo '
+            <div id="channel_'.e($channel).'" style="margin-bottom:20px;" >
+                <button type="submit" name="channel" value="'.e($channel).'" class="btn btn-success btn-lg" '.($is_channel_usable ? '' : 'disabled').' >
+                    Send by '.e($message_channel['name']).'
+                </button>
+                <br>
+                '.e($is_channel_usable ? 'To: '.$message_channel['address'] : $message_channel['reason']) ;
+                if( $is_channel_usable && $message_channel['sms_credit'] !== null )
+                {
+                    echo '
+                <br>
+                SMS credit left: '.e($message_channel['sms_credit']) ;
+                }
+    echo '
+            </div>' ;
+}
+
+echo '
+        </form>
     </div>
 </center>
-</div>' ;
+</div>
+<script>
+    (function() {
+        var form     = document.getElementById("message_form") ;
+        var checkbox = document.getElementById("include_medications") ;
+        var is_sent  = false ;
+
+        function showChosenText()
+        {
+            document.getElementById("message_reminder").style.display         = checkbox.checked ? "none" : "" ;
+            document.getElementById("message_with_medications").style.display = checkbox.checked ? "" : "none" ;
+        }
+
+        checkbox.addEventListener("change" , showChosenText) ;
+        // Enter on the checkbox would press the first button of the form
+        checkbox.addEventListener("keydown" , function(event)
+        {
+            if( event.key === "Enter" )
+            {
+                event.preventDefault() ;
+            }
+        }) ;
+        // A double click. The server refuses the second message too
+        form.addEventListener("submit" , function(event)
+        {
+            if( is_sent )
+            {
+                event.preventDefault() ;
+            }
+            is_sent = true ;
+        }) ;
+        // Also after the back button, which can show this page as it was left
+        window.addEventListener("pageshow" , function()
+        {
+            is_sent = false ;
+            showChosenText() ;
+        }) ;
+    })() ;
+</script>' ;
 
 // Call the footer
 require_once '../resources/views/back/layout/footer.php' ;

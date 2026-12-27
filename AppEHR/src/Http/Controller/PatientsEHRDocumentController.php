@@ -4,11 +4,16 @@ namespace AppEHR\Http\Controller ;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Responses\Responses;
+use AppEHR\Exceptions\MessageRefusedException;
 use AppEHR\Http\Requests\PatientsEHRDocumentStoreRequest;
+use AppEHR\Http\Requests\SendMessageRequest;
+use AppEHR\MessageSender;
+use AppEHR\Services\PatientMessagesService;
 use AppEHR\Services\PatientsEHRDocumentsService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Throwable;
 
 /** In this controller, according to the Single Responsibility and Open-Closed Principles of SOLID
  we use DB::transaction via middleware for some methods like store().
@@ -23,9 +28,11 @@ use Illuminate\Support\Facades\Auth;
 class PatientsEHRDocumentController extends Controller
 {
     private $PatientsEHRDocumentsService ;
-    public function __construct(PatientsEHRDocumentsService $PatientsEHRDocumentsService)
+    private $PatientMessagesService ;
+    public function __construct(PatientsEHRDocumentsService $PatientsEHRDocumentsService , PatientMessagesService $PatientMessagesService)
     {
         $this->PatientsEHRDocumentsService = $PatientsEHRDocumentsService ;
+        $this->PatientMessagesService      = $PatientMessagesService ;
     }
 
     public function create(Request $request)
@@ -104,26 +111,7 @@ class PatientsEHRDocumentController extends Controller
         {
             $result_show_new_saved_ehr = $this->PatientsEHRDocumentsService->resultOfShowNewSavedEHR($request->encrypted_ehr_id) ;
             ActivityLog::record('ehr.view' , $result_show_new_saved_ehr->EHR_document_id) ;
-            /** Use Facade and Strategy Design Pattern to switch between different drivers
-            driver->('Telegram') or driver->('SMS') or driver->('Email') to send message to patient **/
-            // Strategy Design Pattern with Facade
-            // MessageSenderFacade::driver('SmsSenderKavehNegar')->send( $result_show_new_saved_ehr->EHR_document_patient_related_id , $result_show_new_saved_ehr->EHR_document_prescribed_common_drug );
-            // Strategy Design Pattern With app() method
-            // app(MessageSender::class)->driver('SmsSenderKavehNegar')->send( $result_show_new_saved_ehr->EHR_document_patient_related_id , $result_show_new_saved_ehr->EHR_document_prescribed_common_drug );
-            // resolve('', '' ) ;
-            // dd(app()->make('PatientsGeneralInfoController')->hello());
-            // app()->extend();
-            //Event::listen('a' , static function ($data)
-            //{
-            //    dd($data);
-            //});
-            // $a = Event::dispatch('a' , '1111111111111111' , true ) ;
-            // echo $a ;
-            //$saber = Event::dispatch(EHRRepositoryInterface::class, 'aaaaaaaaaaaaaa', true) ;
-            // $saber = Event::dispatch('saber', '');
-            //dd($saber);
 
-            
             return Responses::view('EHR::ehr_show' ,
             [
                 'title_of_page'                            => 'The new EHR information for '.encryptDecrypt('decrypt', $request->encrypted_patient_name)."\nwas successfully saved on the date ".date("Y/m/d") ,
@@ -134,12 +122,56 @@ class PatientsEHRDocumentController extends Controller
                 'EHR_document_related_clinic_doctor_name'  => $result_show_new_saved_ehr->EHR_document_related_clinic_doctor_name ,
                 'EHR_document_charts'                      => $result_show_new_saved_ehr->chartsWithTitles(explode(',' , Auth::user()->cms_menu_title)) ,
                 'EHR_document_dr_related_id'               => findAdminIdFromUsersTable() ,
-                'is_photo_uploaded'                        => $request->is_photo_uploaded
-            ] ) ;
+                'is_photo_uploaded'                        => $request->is_photo_uploaded ,
+                'encrypted_ehr_id'                         => encryptDecrypt('encrypt' , $result_show_new_saved_ehr->EHR_document_id)
+            ] + $this->PatientMessagesService->resultOfPreview($result_show_new_saved_ehr) ) ;
         }
         catch (QueryException $exception)
         {
             return Responses::failedWithException( 'home' , '' , 'Can not show new saved EHR!' , $exception);
+        }
+    }
+
+    // The id is a parameter, because $request->encrypted_ehr_id reads the fields of the form before the address
+    public function sendMessage(SendMessageRequest $request , string $encrypted_ehr_id)
+    {
+        $channel          = $request->validated('channel') ;
+        $about_sms_credit = $channel === 'sms' ? ' No SMS credit was used.' : '' ;
+        $page_of_ehr      = [] ;
+        try
+        {
+            $ehr_document = $this->PatientsEHRDocumentsService->resultOfShowNewSavedEHR($encrypted_ehr_id) ;
+            if( $ehr_document === null )
+            {
+                return Responses::failed( 'home' , '' , 'The Requested EHR Document Does Not Exist!' ) ;
+            }
+            $patient = $this->PatientsEHRDocumentsService->fetchInfoOfThisPatientId($ehr_document->EHR_document_patient_related_id) ;
+            if( $patient === null )
+            {
+                return Responses::failed( 'home' , '' , 'The Patient of This EHR Does Not Exist!' ) ;
+            }
+
+            $page_of_ehr = [ 'encrypted_ehr_id' => $encrypted_ehr_id , 'encrypted_patient_name' => encryptDecrypt('encrypt' , $patient->patient_first_name.' '.$patient->patient_last_name) ] ;
+            $reason      = $this->PatientMessagesService->send($ehr_document , $channel , $request->boolean('include_medications')) ;
+            if( $reason !== null )
+            {
+                return Responses::failed( 'ehr.show' , $page_of_ehr , 'The Message WAS NOT Sent: '.$reason ) ;
+            }
+
+            ActivityLog::record('ehr.send_message' , $ehr_document->EHR_document_id) ;
+            return Responses::success( 'ehr.show' , $page_of_ehr , 'The Message Was Sent By '.MessageSender::CHANNELS[$channel] ) ;
+        }
+        catch (QueryException $exception)
+        {
+            return Responses::failedWithException( 'home' , '' , 'The Message WAS NOT Sent: We have an error in the database.' , $exception ) ;
+        }
+        catch (MessageRefusedException $exception)
+        {
+            return Responses::failedWithException( 'ehr.show' , $page_of_ehr , 'The Message WAS NOT Sent: The provider refused it.'.$about_sms_credit , $exception ) ;
+        }
+        catch (Throwable $exception)
+        {
+            return Responses::failedWithException( 'ehr.show' , $page_of_ehr , 'We Do Not Know If The Message Was Sent: The provider did not answer as expected. Ask the patient before you send it again.'.$about_sms_credit , $exception ) ;
         }
     }
 }

@@ -5,6 +5,9 @@ use App\Models\financial_transaction;
 use App\Models\patients_appointment;
 use App\Models\patients_general_info;
 use App\Models\User;
+use AppEHR\Models\PatientsEHRDocument;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
@@ -26,6 +29,8 @@ class StateChangingRequestsTest extends TestCase
     private $received_payment ;
     /** @var financial_transaction */
     private $paid_payment ;
+    /** @var PatientsEHRDocument */
+    private $ehr_document ;
 
     public function setUp(): void
     {
@@ -38,6 +43,16 @@ class StateChangingRequestsTest extends TestCase
         $this->received_payment     = $this->createPaymentOf($this->patient , '+');
         $this->paid_payment         = $this->createPaymentOf($this->patient , '-');
         $this->actingAs($this->clinic_owner);
+        $this->ehr_document         = PatientsEHRDocument::create([
+            'EHR_document_patient_related_id'          => $this->patient->patient_id ,
+            'EHR_document_dr_related_id'               => $this->clinic_owner->id ,
+            'EHR_document_prescribed_next_appointment' => 'Two weeks,' ,
+        ]);
+
+        // A message to the patient could be sent if the request was accepted
+        Mail::fake();
+        Http::fake();
+        config([ 'mail.from.address' => 'clinic@clinic.test' , 'services.kavenegar.api_key' => 'sms-key-55555' ]);
     }
 
     #[DataProvider('addressesOfActions')]
@@ -61,6 +76,7 @@ class StateChangingRequestsTest extends TestCase
             'restore appointment'          => [ '/appointments/{canceled_appointment}/restore' ] ,
             'delete payment'               => [ '/financial/{payment}' ] ,
             'delete payment, old link'     => [ '/financial/{payment}/destroy' ] ,
+            'send message to patient'      => [ '/ehr/{ehr}/send_message?channel=sms' ] ,
         ];
     }
 
@@ -75,7 +91,7 @@ class StateChangingRequestsTest extends TestCase
                 $checked_actions++ ;
             }
         }
-        $this->assertGreaterThanOrEqual(15 , $checked_actions);
+        $this->assertGreaterThanOrEqual(16 , $checked_actions);
     }
 
     #[DataProvider('actions')]
@@ -99,6 +115,8 @@ class StateChangingRequestsTest extends TestCase
             'restore appointment'           => [ 'PATCH'  , '/appointments/{canceled_appointment}/restore' ] ,
             'cancel appointment, as a form' => [ 'POST'   , '/appointments/{appointment}/cancel' , [ '_method' => 'patch' ] ] ,
             'delete payment'                => [ 'DELETE' , '/financial/{payment}' ] ,
+            'send email to patient'         => [ 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'email' ] ] ,
+            'send SMS to patient'           => [ 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'sms' ] ] ,
         ];
     }
 
@@ -194,6 +212,8 @@ class StateChangingRequestsTest extends TestCase
         $this->assertNull($this->appointment->fresh()->appointment_canceling_status);
         $this->assertSame('t' , $this->canceled_appointment->fresh()->appointment_canceling_status);
         $this->assertDatabaseCount('financial_transactions' , 2);
+        Mail::assertNothingOutgoing();
+        Http::assertNothingSent();
     }
 
     /**
@@ -206,6 +226,7 @@ class StateChangingRequestsTest extends TestCase
             '{appointment}'          => $this->appointment->appointment_id ,
             '{canceled_appointment}' => $this->canceled_appointment->appointment_id ,
             '{payment}'              => $this->received_payment->financial_transaction_id ,
+            '{ehr}'                  => encryptDecrypt('encrypt' , $this->ehr_document->EHR_document_id) ,
         ]);
     }
 

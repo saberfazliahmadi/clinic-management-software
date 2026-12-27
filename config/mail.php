@@ -42,7 +42,8 @@ return [
             'scheme' => env('MAIL_SCHEME'),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            // Seconds for the connection and for each answer of the server
+            'timeout' => 10,
             'auth_mode' => null,
         ],
 

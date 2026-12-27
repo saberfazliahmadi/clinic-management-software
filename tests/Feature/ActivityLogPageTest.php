@@ -49,7 +49,7 @@ class ActivityLogPageTest extends TestCase
 
         $descriptions = array_column($this->rowsOn($this->parsePage($this->get('/users/activities_logs'))) , 2);
 
-        $this->assertCount(18 , array_unique($descriptions));
+        $this->assertCount(19 , array_unique($descriptions));
         $this->assertSame([] , preg_grep('/\./' , $descriptions));
     }
 

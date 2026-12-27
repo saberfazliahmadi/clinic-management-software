@@ -10,6 +10,7 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -72,6 +73,8 @@ class ActivityLogTest extends TestCase
         $this->working_directory = getcwd();
         chdir(public_path());
         Storage::fake('ehr_photos' , config('filesystems.disks.ehr_photos'));
+        Http::fake([ 'api.kavenegar.com/*' => Http::response([ 'return' => [ 'status' => 200 ] ]) ]);
+        config([ 'services.kavenegar.api_key' => 'sms-key-55555' , 'services.bale.bot_token' => null ]);
 
         $this->createClinic([ 'id' => 10 ] , 100);
         $money_is_on        = [ 'options_for_user' => serialize([ 't' ]) , 'financial_management' => 'Visit: 5000' ];
@@ -154,6 +157,8 @@ class ActivityLogTest extends TestCase
             'open the EHR form'      => [ 'admin' , 'GET'    , '/ehr/create/{patient}'        , [] , [ 'ehr.create' , 'ehr.open' , 'Patient' , 101 ] , null ] ,
             'save an EHR'            => [ 'admin' , 'POST'   , '/ehr/{patient}/store'         , self::EHR , [ 'ehr.store' , 'ehr.create' , 'EHR' , 402 ] , [ 'patients_e_h_r_documents' , [ 'EHR_document_id' => 402 , 'EHR_document_patient_related_id' => 101 ] ] ] ,
             'open a saved EHR'       => [ 'admin' , 'GET'    , '/ehr/{ehr}/{name}'            , [] , [ 'ehr.show' , 'ehr.view' , 'EHR' , 401 ] , null ] ,
+            // The SMS uses one of the 100 credits of the clinic
+            'send a message'         => [ 'admin' , 'POST'   , '/ehr/{ehr}/send_message'      , [ 'channel' => 'sms' ] , [ 'ehr.send_message' , 'ehr.send_message' , 'EHR' , 401 ] , [ 'users' , [ 'id' => 11 , 'notif_sms_credit' => 99 ] ] ] ,
             'add a staff member'     => [ 'owner' , 'POST'   , '/users'                       , self::STAFF , [ 'users.store' , 'staff.create' , 'User' , 13 ] , [ 'users' , [ 'id' => 13 , 'email' => 'ali@example.com' ] ] ] ,
             'change a staff member'  => [ 'owner' , 'PUT'    , '/users/update_group'          , self::STAFF_SETTINGS + self::settingsForm() , [ 'users.update.group' , 'staff.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
             'change own settings'    => [ 'admin' , 'PUT'    , '/users/update'                , self::settingsForm() , [ 'users.update' , 'settings.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
@@ -203,6 +208,9 @@ class ActivityLogTest extends TestCase
             'EHR form of another clinic'                 => [ 'admin' , 'GET'    , '/ehr/create/{other patient}' , [] , 'Does Not Exist' ] ,
             'EHR that was rolled back'                   => [ 'admin' , 'POST'   , '/ehr/{patient}/store' , self::EHR , 'CAN NOT save' , [ 'INSERT' , 'patients_e_h_r_documents' ] ] ,
             'saved EHR of another clinic'                => [ 'admin' , 'GET'    , '/ehr/{other ehr}/{name}' , [] , 'Does Not Exist' ] ,
+            'message of another clinic'                  => [ 'admin' , 'POST'   , '/ehr/{other ehr}/send_message' , [ 'channel' => 'sms' ] , 'Does Not Exist' ] ,
+            'message by a channel that is not set up'    => [ 'admin' , 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'bale' ] , 'WAS NOT Sent' ] ,
+            'message, error of the database'             => [ 'admin' , 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'sms' ] , 'WAS NOT Sent' , [ 'UPDATE' , 'users' ] ] ,
             'staff with a used email'                    => [ 'owner' , 'POST'   , '/users' , [ 'email' => 'shirin@example.com' ] + self::STAFF , 'email' ] ,
             'staff, error of the database'               => [ 'owner' , 'POST'   , '/users' , self::STAFF , 'error to add' , [ 'INSERT' , 'users' ] ] ,
             'settings of staff with the name of another' => [ 'owner' , 'PUT'    , '/users/update_group' , [ 'name_of_user' => 'Leila Owner' ] + self::STAFF_SETTINGS + self::settingsForm() , 'error to update' ] ,
@@ -402,6 +410,7 @@ class ActivityLogTest extends TestCase
             'EHR_document_patient_related_id'         => $patient_id ,
             'EHR_document_dr_related_id'              => $clinic_owner->id ,
             'EHR_document_related_clinic_doctor_name' => 'Dr Keller' ,
+            'EHR_document_prescribed_next_appointment' => 'Two weeks,' ,
         ]);
 
         return $clinic_owner;

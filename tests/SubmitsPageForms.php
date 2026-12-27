@@ -46,6 +46,10 @@ trait SubmitsPageForms
         {
             $body[$input->getAttribute('name')] = $input->getAttribute('value');
         }
+        if( $button->getAttribute('name') !== '' )
+        {
+            $body[$button->getAttribute('name')] = $button->getAttribute('value');
+        }
 
         return $this->from($this->app['url']->full())->call(
             strtoupper($form->getAttribute('method')) ,
