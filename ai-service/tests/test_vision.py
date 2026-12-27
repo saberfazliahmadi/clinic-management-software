@@ -1,6 +1,9 @@
 """The fixed rules for photos: what is refused, what should be taken again, and which part stands out."""
 
+import json
 import struct
+import subprocess
+import sys
 import zlib
 from typing import Any, get_args
 
@@ -12,7 +15,9 @@ from conftest import read_contract
 from evaluation import photos
 from evaluation.photos import Box, Drawing, blurred, encoded, exposed, film, noisy, page, spot
 from matabe_ai.ingestion.document import RefusedDocumentError
-from matabe_ai.vision import header, photo, policy, roi, worker
+from matabe_ai.ingestion.process import MAX_MEMORY_BYTES
+from matabe_ai.tasks import photo_check
+from matabe_ai.vision import header, photo, policy, process, roi, worker
 from matabe_ai.vision.photo import Pixels
 from matabe_ai.vision.quality import Measures, measure
 from matabe_ai.vision.worker import look_at
@@ -344,13 +349,40 @@ def test_a_preview_of_pure_noise_is_not_too_large(monkeypatch: pytest.MonkeyPatc
     assert 50_000 < len(worker._jpeg_of(noise)) <= 150_000
 
 
-def test_the_largest_photo_fits_into_time_and_memory() -> None:
-    pixels = cv2.resize(page().pixels, (5_000, 8_000)).astype(np.uint8)
+@pytest.mark.parametrize(("ending", "kind"), [(".jpg", "jpeg"), (".png", "png")])
+def test_the_largest_photo_fits_into_time_and_memory(ending: str, kind: str) -> None:
+    # Blocks of 10 x 10 pixels, because with noise in every pixel the PNG would be larger than a file may be
+    pixels = film(width=500, height=800).pixels.repeat(10, axis=0).repeat(10, axis=1)
+    content = encoded(pixels, ending)
+    assert pixels.shape[0] * pixels.shape[1] == CONTRACT["max_pixels"]
+    assert len(content) <= CONTRACT["max_file_bytes"]
 
-    result = look_at(encoded(pixels))
+    # The real process with its limits, not the function in this one
+    result = process.look_in_own_process(content, photo_check.SECONDS_FOR_A_PHOTO)
 
-    assert result["photo"] == {"type": "jpeg", "width": 5_000, "height": 8_000}
-    assert all(len(preview) <= CONTRACT["max_preview_bytes"] for preview in result["previews"].values())
+    assert result["photo"] == {"type": kind, "width": 5_000, "height": 8_000}
+    assert result["disposition"] == "ADVISORY_ONLY"
+    assert result["region"] is not None
+    assert set(result["previews"]) == {"frame", "region"}
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such limit")
+def test_the_process_limits_its_own_memory() -> None:
+    code = (
+        "import resource, sys; from matabe_ai.vision import worker; worker.main(); "
+        "sys.stderr.write(str(resource.getrlimit(resource.RLIMIT_AS)))"
+    )
+    finished = subprocess.run(  # noqa: S603
+        [sys.executable, "-I", "-c", code],
+        input=encoded(spot().pixels),
+        capture_output=True,
+        env=process.environment(),
+        timeout=30,
+        check=True,
+    )
+
+    assert json.loads(finished.stdout)["disposition"] == "ADVISORY_ONLY"
+    assert finished.stderr.decode() == str((MAX_MEMORY_BYTES, MAX_MEMORY_BYTES))
 
 
 @pytest.mark.parametrize("name", photos.PHOTOS)

@@ -388,7 +388,7 @@ php vendor/bin/phpunit
 
 The suite has 1,586 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check and the clinic guidelines with a fake service.
 
-The AI service has its own 1,274 tests, and 44 more tests let the application talk to the real service on your computer:
+The AI service has its own 1,276 tests, and 44 more tests let the application talk to the real service on your computer:
 
 ```bash
 cd ai-service && uv sync && uv run pytest && cd ..
