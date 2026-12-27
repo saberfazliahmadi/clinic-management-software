@@ -3,6 +3,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use DOMXPath;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -71,6 +72,105 @@ class RegistrationTest extends TestCase
     public function test_a_new_form_has_one_selected_gender()
     {
         $this->assertSame([ 'Male' ] , $this->checkedGenders($this->parsePage($this->get('/register'))));
+    }
+
+    #[DataProvider('requestsToRegister')]
+    public function test_a_closed_registration_makes_no_clinic(string $method , array $client)
+    {
+        config([ 'auth.allow_registration' => false ]);
+
+        $response = $this->call($method , '/register' , $client + ( $method === 'POST' ? $this->form() : [] ));
+
+        $response->assertForbidden();
+        $message = 'Registration is closed on this server. The owner of your clinic can add an account for you.' ;
+        $client === [] ? $response->assertSee($message)->assertDontSee('<form' , false) : $response->assertExactJson([ 'Message' => $message ]);
+        $this->assertDatabaseCount('users' , 0);
+        $this->assertGuest();
+    }
+
+    public static function requestsToRegister(): array
+    {
+        return [
+            'page, html' => [ 'GET'  , [] ] ,
+            'page, json' => [ 'GET'  , [ 'client' => 'json' ] ] ,
+            'form, html' => [ 'POST' , [] ] ,
+            'form, json' => [ 'POST' , [ 'client' => 'json' ] ] ,
+        ];
+    }
+
+    #[DataProvider('pagesOfGuests')]
+    public function test_the_link_to_the_registration_is_only_shown_when_it_is_open(string $page)
+    {
+        foreach ( [ 1 => true , 0 => false ] as $links => $is_open )
+        {
+            config([ 'auth.allow_registration' => $is_open ]);
+
+            $dom = $this->parsePage($this->get($page));
+
+            $this->assertSame($links , $dom->query('//a[@href="'.route('register').'"]')->length);
+            $this->assertSame(1 , $dom->query('//a[@href="'.route('login').'"]')->length);
+        }
+    }
+
+    public static function pagesOfGuests(): array
+    {
+        return [
+            'start page'     => [ '/' ] ,
+            'login'          => [ '/login' ] ,
+            'password reset' => [ '/password/reset' ] ,
+        ];
+    }
+
+    public function test_existing_accounts_and_new_staff_do_not_need_an_open_registration()
+    {
+        config([ 'auth.allow_registration' => false ]);
+        $owner = $this->createClinicOwner([ 'email' => 'owner@clinic.test' , 'password' => bcrypt('a-long-password') ]);
+
+        $this->post('/login' , [ 'email' => 'owner@clinic.test' , 'password' => 'a-long-password' ])->assertRedirect('/home');
+        $this->post('/users' , [ 'name' => 'Ali Karimi' , 'email' => 'ali@clinic.test' , 'phone' => '09121112233' , 'level_of_user' => '1' , 'password' => 'a-long-password' , 'password_confirmation' => 'a-long-password' ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('users' , [ 'email' => 'ali@clinic.test' , 'parent_id' => $owner->id ]);
+    }
+
+    #[DataProvider('valuesOfTheSetting')]
+    public function test_only_a_clear_yes_opens_the_registration(?string $value , bool $is_open)
+    {
+        $before = $_SERVER['ALLOW_REGISTRATION'] ?? null;
+        try
+        {
+            // The value of the .env file, read again by the real config file
+            unset($_SERVER['ALLOW_REGISTRATION']);
+            if( $value !== null )
+            {
+                $_SERVER['ALLOW_REGISTRATION'] = $value;
+            }
+
+            $this->assertSame($is_open , (require config_path('auth.php'))['allow_registration']);
+        }
+        finally
+        {
+            unset($_SERVER['ALLOW_REGISTRATION']);
+            if( $before !== null )
+            {
+                $_SERVER['ALLOW_REGISTRATION'] = $before;
+            }
+        }
+    }
+
+    public static function valuesOfTheSetting(): array
+    {
+        return [
+            'not in the file, as before the setting existed' => [ null    , true  ] ,
+            'true'                                           => [ 'true'  , true  ] ,
+            'one'                                            => [ '1'     , true  ] ,
+            'false'                                          => [ 'false' , false ] ,
+            'zero'                                           => [ '0'     , false ] ,
+            'off'                                            => [ 'off'   , false ] ,
+            'no'                                             => [ 'no'    , false ] ,
+            'empty'                                          => [ ''      , false ] ,
+            'null'                                           => [ 'null'  , false ] ,
+            'a typing mistake'                               => [ 'flase' , false ] ,
+        ];
     }
 
     private function form(array $fields = []): array

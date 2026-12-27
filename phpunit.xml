@@ -22,6 +22,7 @@
         <ini name="date.timezone" value="Asia/Tehran"/>
         <server name="APP_ENV" value="testing"/>
         <server name="APP_TIMEZONE" value="Asia/Tehran"/>
+        <server name="ALLOW_REGISTRATION" value="true"/>
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="CACHE_DRIVER" value="array"/>
         <!-- Tests run only on in-memory SQLite. tests/CreatesApplication.php stops the run otherwise. -->

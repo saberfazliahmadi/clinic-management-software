@@ -638,14 +638,6 @@ echo '
                                                  </div>
                                             </div>
                                             
-                                          <div class="form-group col-md-12 col-sm-12 col-xs-12" style="margin-top:30px;margin-bottom:150px;" >                  
-                                            <center>
-                                                <label class="control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:5px;margin-top:5px;font-size:19px;font-weight:normal;" >
-                                                     Remaining SMS credit: ' . e($key->notif_sms_credit) . '
-                                                </label>
-                                            </center>
-                                          </div>
-                                          
                                           <div class="modal-footer">
                                             <button type="button" class="btn btn-primary btn-lg btn-block" data-dismiss="modal">Close X</button>
                                           </div>

@@ -42,11 +42,13 @@ class FinancialTransactionController extends Controller
         try
         {
             $result_store_show_submit_financial_transaction_form = financial_transaction::storeShowSubmitFinancialTransactionForm($medical_document_number_of_patient, $request_validated['financial_transaction_type'], $request_validated['financial_transaction_date'], $request_validated['financial_transaction_time'], $request_validated['title_of_payment'] , $amount_of_payment, $financial_transaction_child_dr_related_name ) ;
-            if($result_store_show_submit_financial_transaction_form->exists)
+            if( !$result_store_show_submit_financial_transaction_form->exists )
             {
-                ActivityLog::record('payment.create' , $result_store_show_submit_financial_transaction_form->financial_transaction_id) ;
-                $response_message = "The New Financial Transaction with\nDate: ".$request_validated['financial_transaction_date']."\nTitle: ".$request_validated['title_of_payment']."\nAmount: ".$amount_of_payment."\nSuccessfully Submitted" ;
+                return Responses::failed( 'back_to_previous_page' , '' , $response_message ) ;
             }
+
+            ActivityLog::record('payment.create' , $result_store_show_submit_financial_transaction_form->financial_transaction_id) ;
+            $response_message = "The New Financial Transaction with\nDate: ".$request_validated['financial_transaction_date']."\nTitle: ".$request_validated['title_of_payment']."\nAmount: ".$amount_of_payment."\nSuccessfully Submitted" ;
             return Responses::success( 'back_to_previous_page' , '' , $response_message ) ;
         }
         catch (\Exception $exception)
@@ -90,7 +92,7 @@ class FinancialTransactionController extends Controller
         {
             if( !(financial_transaction::destroyThisFinancialTransaction($financial_id)) )
             {
-                return Responses::success( 'home' , '' , 'The selected financial transaction that you want to destroy Does Not Exist!' ) ;
+                return Responses::failed( 'home' , '' , 'The selected financial transaction that you want to destroy Does Not Exist!' ) ;
             }
             ActivityLog::record('payment.delete' , (int) $financial_id) ;
             return Responses::success( 'back_to_previous_page' , '' , 'The selected financial transaction is Successfully Deleted' ) ;

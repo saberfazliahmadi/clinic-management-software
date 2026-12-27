@@ -1,11 +1,13 @@
 <?php
 namespace Tests\Feature;
 
+use App\Models\financial_transaction;
 use App\Models\patients_general_info;
 use App\Responses\HtmlResponses\HtmlResponses;
 use App\Responses\JsonResponses\JsonResponses;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -77,6 +79,53 @@ class FailedSaveTest extends TestCase
             'html' => [ [] ] ,
             'json' => [ [ 'client' => 'json' ] ] ,
         ];
+    }
+
+    /**
+     * The user reads the same message either way, but the log file has to call it a failure.
+     */
+    #[DataProvider('failures')]
+    public function test_a_failure_is_not_logged_as_a_success(string $method , string $address , array $fields , ?string $trigger , string $page , string $message , array $client)
+    {
+        $trigger === null ?: DB::unprepared($trigger);
+        // A model that refuses to be saved, without an error of the database
+        financial_transaction::creating(function () { return false; });
+        $logged = [];
+        Log::listen(function ($entry) use (&$logged) { $logged[] = $entry->message; });
+
+        $response = $this->from('/financial/create')->call($method , str_replace('{patient}' , encryptDecrypt('encrypt' , $this->patient->patient_id) , $address) , $client + $fields);
+
+        $this->assertSame([ 'Failed Action' ] , $logged);
+        if( $client === [] || $page === '/financial/create' )
+        {
+            $response->assertRedirect(str_replace('{patient}' , encryptDecrypt('encrypt' , $this->patient->patient_id) , $page))->assertSessionHas('success_message' , $message);
+        }
+        else
+        {
+            $response->assertOk()->assertExactJson([ 'Message' => $message ]);
+        }
+    }
+
+    public static function failures(): array
+    {
+        $payment  = [ 'financial_transaction_type' => '+' , 'financial_transaction_date' => '2027-01-15' , 'financial_transaction_time' => '10:30' , 'title_of_payment' => 'Visit' , 'amount_of_payment' => '5000' , 'medical_document_number' => '' , 'financial_transaction_child_dr_related_name' => '' ];
+        $failures = [
+            'patient, nothing was changed'   => [ 'PUT'    , '/patients/{patient}' , self::patientForm() , "CREATE TRIGGER skip_changes BEFORE UPDATE ON patients_general_infos BEGIN SELECT RAISE(IGNORE); END" , '/patients/{patient}/edit' , "Mary Smith's Information WAS NOT Updated" ] ,
+            'patient, error of the database' => [ 'PUT'    , '/patients/{patient}' , self::patientForm() , "CREATE TRIGGER refuse_changes BEFORE UPDATE ON patients_general_infos BEGIN SELECT RAISE(ABORT, 'refused'); END" , '/patients/{patient}/edit' , "Mary Smith's Information WAS NOT Updated" ] ,
+            'payment that does not exist'    => [ 'DELETE' , '/financial/999999'   , [] , null , '/home' , 'The selected financial transaction that you want to destroy Does Not Exist!' ] ,
+            'payment that was not saved'     => [ 'POST'   , '/financial'          , $payment , null , '/financial/create' , 'We Have an Error To Save This New Financial Transaction' ] ,
+        ];
+
+        $cases = [];
+        foreach ( $failures as $name => $failure )
+        {
+            foreach ( self::clients() as $client => $fields )
+            {
+                $cases[$name.', '.$client] = array_merge($failure , $fields);
+            }
+        }
+
+        return $cases;
     }
 
     /**

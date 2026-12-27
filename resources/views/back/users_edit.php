@@ -529,7 +529,7 @@ echo '
     
                         <center>
                             <label class="control-label col-md-12 col-sm-12 col-xs-12" style="margin-bottom:5px;margin-top:5px;font-size:19px;font-weight:normal;" >
-                                 Remaining SMS credit: ' . e($result_show_main_settings_of_software_form->notif_sms_credit) . '
+                                 '.( $result_show_main_settings_of_software_form->isClinicOwner() ? 'Remaining SMS credit: ' . e($result_show_main_settings_of_software_form->notif_sms_credit) : '' ).'
                             </label>
                         </center>
                       </div>

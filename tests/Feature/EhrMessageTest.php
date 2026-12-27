@@ -618,6 +618,38 @@ class EhrMessageTest extends TestCase
         $page->assertOk()->assertSee(self::MOBILE_NUMBER)->assertDontSee('Send Group Message')->assertDontSee('submit_send_sms_notif_turn_to_all_patient' , false);
     }
 
+    /**
+     * Only the credit of the owner is used, so the number of a staff account says nothing.
+     */
+    public function test_only_the_owner_sees_sms_credit_in_the_settings()
+    {
+        $settings = function (User $user) { return $this->actingAs($user)->get('/users/edit')->assertOk()->assertSee('Update Settings of Software'); };
+
+        $settings($this->clinic_owner)->assertSee('Remaining SMS credit: 5');
+        $settings($this->admin)->assertDontSee('SMS credit');
+        $this->actingAs($this->clinic_owner)->get('/users/edit_group')->assertOk()->assertSee('Shirin Admin')->assertDontSee('SMS credit');
+    }
+
+    #[DataProvider('listsOfAppointments')]
+    public function test_a_patient_with_a_chat_id_has_no_link_that_leads_nowhere(string $address , string $list)
+    {
+        $this->patient->update([ 'patient_from_external_platform_id' => 123456789 ]);
+        $this->createAppointmentOf($this->patient , [ 'appointment_date' => now()->format('Y-m-d') ]);
+
+        $dom = $this->parsePage($this->get(str_replace('{today}' , now()->format('Y-m-d') , $address)));
+
+        $this->assertSame(1 , $dom->query($list.'//a[contains(@href , "/edit") and contains(@class , "btn-success")]')->length , 'The link next to it stays');
+        $this->assertSame(0 , $dom->query($list.'//a[not(@href) or @href=""]')->length);
+    }
+
+    public static function listsOfAppointments(): array
+    {
+        return [
+            'header'         => [ '/home' , '//*[@id="today_turn_res"]' ] ,
+            'list of a date' => [ '/appointments/show?show_all_appointments_on_this_date={today}' , '//*[@role="main"]' ] ,
+        ];
+    }
+
     private function createEhrOf(patients_general_info $patient): PatientsEHRDocument
     {
         return PatientsEHRDocument::create([

@@ -4,6 +4,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Registration
+    |--------------------------------------------------------------------------
+    |
+    | Everyone who registers at /register becomes the owner of a new clinic.
+    | Any value other than true, 1, on or yes closes the registration, so a
+    | typing mistake does not leave it open. Staff is added by the owner.
+    |
+    */
+
+    'allow_registration' => filter_var(env('ALLOW_REGISTRATION', true), FILTER_VALIDATE_BOOLEAN),
+
+    /*
+    |--------------------------------------------------------------------------
     | Authentication Defaults
     |--------------------------------------------------------------------------
     |

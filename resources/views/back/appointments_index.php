@@ -238,17 +238,7 @@ echo '
                                 </div>';
                             }
                             echo '
-                            <div class="col-md-12" style="'.$opacity_appointment_trick.';" > ';
-                                // If the patient has mobile number and active ROBOT then make link of send message by BOT.
-                                if( strlen($key->patient_mobile_number) > 0  && strlen((string) $key->patient_from_external_platform_id) > 0)
-                                {
-                                    echo '
-                                    <a href="" class="uiuxtrick" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" >
-                                        <i class="glyphicon glyphicon-envelope" aria-hidden="true" title="Send a reminder SMS with the BALE robot to this patient" ></i>
-                                    </a>';
-                                }
-
-                                echo '
+                            <div class="col-md-12" style="'.$opacity_appointment_trick.';" >
                                 <a href="'.route('patients.edit', $encrypted_patient_id ).'" style="float:left;color: white; font-size: 13px; float: left;background-color:#5A738E;border:1px solid #5A738E; " class="uiuxtrick btn btn-success" >
                                      <i class="fa fa-edit" aria-hidden="true" ></i>
                                      Edit Patient Info

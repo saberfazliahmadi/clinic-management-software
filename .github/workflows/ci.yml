@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [developing, master]
+  pull_request:
+    branches: [developing, master]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests on PHP 8.4
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, fileinfo, mbstring, openssl, pdo_sqlite
+          coverage: none
+        env:
+          fail-fast: 'true'
+
+      - name: Install the PHP packages
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Check the packages for known vulnerabilities
+        run: composer audit
+
+      # The tests set their own database (in-memory SQLite) in phpunit.xml and send nothing
+      - name: Create the settings file and the application key
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run the tests
+        run: php vendor/bin/phpunit
+
+      # Laravel hides PHP deprecations in tests. This run writes them to stderr and also fails on risky tests
+      - name: Run the tests again with visible deprecations
+        env:
+          LOG_DEPRECATIONS_WHILE_TESTING: 'true'
+          LOG_DEPRECATIONS_CHANNEL: stderr
+        run: |
+          php vendor/bin/phpunit --display-all-issues --fail-on-all-issues 2> deprecations.txt || { cat deprecations.txt; exit 1; }
+          if grep -i deprecated deprecations.txt; then
+            echo "The lines above are PHP deprecations. Fix them, for example by casting NULL: strlen((string) \$x)"
+            exit 1
+          fi

@@ -53,7 +53,7 @@
                         <a href="{{ route('login') }}" class="btn btn-link">{{ __('Login') }}</a>
                     @endif
 
-                    @if (Route::has('register'))
+                    @if (config('auth.allow_registration'))
                         <a href="{{ route('register') }}" class="btn btn-link">{{ __('Register') }}</a>
                     @endif
                 @else

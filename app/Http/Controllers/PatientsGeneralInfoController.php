@@ -121,14 +121,14 @@ class PatientsGeneralInfoController extends Controller
         {
             if( !(patients_general_info::resultUpdateThisPatientId($decrypted_update_this_patient_id, $request->validated())) )
             {
-                return Responses::success( 'patients.edit' , $request->encrypted_patient_id , $response_message_failed ) ;
+                return Responses::failed( 'patients.edit' , $request->encrypted_patient_id , $response_message_failed ) ;
             }
             ActivityLog::record('patient.update' , (int) $decrypted_update_this_patient_id) ;
             return Responses::success( 'patients.edit' , $request->encrypted_patient_id , $response_message_success ) ;
         }
         catch (\Exception $exception)
         {
-            return Responses::success( 'patients.edit' , $request->encrypted_patient_id , $response_message_failed ) ;
+            return Responses::failed( 'patients.edit' , $request->encrypted_patient_id , $response_message_failed ) ;
         }
     }
 

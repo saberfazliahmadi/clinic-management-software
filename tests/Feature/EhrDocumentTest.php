@@ -54,6 +54,29 @@ class EhrDocumentTest extends TestCase
         $this->assertSame($shown , $this->chartsOn($this->parsePage($this->formPage())));
     }
 
+    #[DataProvider('momentsOfSaving')]
+    public function test_the_heading_shows_the_date_on_which_the_record_was_saved(?string $moment , string $heading)
+    {
+        $this->travelTo('2027-03-01 12:00:00');
+        $response = $this->saveForm([]);
+        PatientsEHRDocument::query()->update([ 'created_at' => $moment === null ? null : now()->parse($moment)->setTimezone(config('app.timezone')) ]);
+        $this->travelTo('2027-05-20 12:00:00');
+
+        $title = $this->parsePage($this->get($response->headers->get('Location')))->query('//span[contains(@class , "glyphicon-ok")]/parent::div')->item(0);
+
+        $this->assertStringEndsWith($heading , trim(preg_replace('/\s+/' , ' ' , $title->textContent)));
+        $this->assertStringNotContainsString('2027/05/20' , $title->textContent);
+    }
+
+    public static function momentsOfSaving(): array
+    {
+        return [
+            'months ago'                                       => [ '2027-03-01 12:00:00 Asia/Tehran' , 'was successfully saved on the date 2027/03/01' ] ,
+            'after midnight in the clinic, before it in UTC'   => [ '2027-03-01 21:30:00 UTC'         , 'was successfully saved on the date 2027/03/02' ] ,
+            'a record that was imported without its date'      => [ null                              , 'was successfully saved' ] ,
+        ];
+    }
+
     public function test_only_the_charts_with_a_value_are_shown()
     {
         $response = $this->saveForm([ 'keyboard_chart_3' => '0' ]);

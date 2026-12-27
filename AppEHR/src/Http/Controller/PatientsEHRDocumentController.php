@@ -111,10 +111,12 @@ class PatientsEHRDocumentController extends Controller
         {
             $result_show_new_saved_ehr = $this->PatientsEHRDocumentsService->resultOfShowNewSavedEHR($request->encrypted_ehr_id) ;
             ActivityLog::record('ehr.view' , $result_show_new_saved_ehr->EHR_document_id) ;
+            // Saved and read in the time zone of the clinic (APP_TIMEZONE). A record that was imported can have no date
+            $saved_at = $result_show_new_saved_ehr->created_at ;
 
             return Responses::view('EHR::ehr_show' ,
             [
-                'title_of_page'                            => 'The new EHR information for '.encryptDecrypt('decrypt', $request->encrypted_patient_name)."\nwas successfully saved on the date ".date("Y/m/d") ,
+                'title_of_page'                            => 'The new EHR information for '.encryptDecrypt('decrypt', $request->encrypted_patient_name)."\nwas successfully saved".($saved_at === null ? '' : ' on the date '.$saved_at->format('Y/m/d')) ,
                 'EHR_document_patient_related_id'          => $result_show_new_saved_ehr->EHR_document_patient_related_id ,
                 'EHR_document_prescribed_common_drug'      => $result_show_new_saved_ehr->EHR_document_prescribed_common_drug ,
                 'EHR_document_prescribed_common_diet'      => $result_show_new_saved_ehr->EHR_document_prescribed_common_diet ,

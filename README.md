@@ -1,5 +1,7 @@
 # MatabeOnline Clinic Management Software
 
+[![CI](https://github.com/saberfazliahmadi/clinic-management-software/actions/workflows/ci.yml/badge.svg)](https://github.com/saberfazliahmadi/clinic-management-software/actions/workflows/ci.yml)
+
 MatabeOnline is a web application for the daily work of a medical clinic: patients, appointments, payments and patient visit records. It is built with Laravel, and several clinics can use one installation without seeing each other's data.
 
 <p align="center">
@@ -51,7 +53,7 @@ Small clinics often keep patients, schedules and payments in separate places. Ma
 
 ### Users and settings
 
-- Sign-in, password reset by email and password change. Registration creates a new clinic, and the person who registers is its owner.
+- Sign-in, password reset by email and password change. Registration creates a new clinic, and the person who registers is its owner. It can be closed for the whole installation.
 - Lists of doctors, service prices, medications, diets, return dates and medical conditions, and custom menu titles.
 - The clinic owner adds staff with a first password. A new staff account is a User or an Admin and starts with a copy of the owner's settings.
 - The clinic owner edits the settings, access level (User or Admin) and status of the staff of their own clinic.
@@ -164,6 +166,7 @@ Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patie
 | Changes need a CSRF token | Everything that changes data is a POST, PUT, PATCH or DELETE request with a token. Without one, only a request that the browser marks as coming from the application itself is accepted. A test fails if one of these actions gets a GET route. |
 | Escaped output | Text is saved as typed and escaped in the views. A test opens the pages with hostile data in the fields. |
 | Clinic isolation | Ids in addresses and forms are checked against the clinic of the signed-in user, and queries are limited to that clinic. |
+| Registration can be closed | With `ALLOW_REGISTRATION=false` the registration page and its form answer with 403 and the link disappears. Any unclear value also closes it. |
 | Access levels | Pages above the level of the user answer with 403. Banned accounts are signed out. |
 | Private EHR photos | Stored outside the public folder with random names, one folder for each clinic and patient. They open only for level 2 or higher of the same clinic. |
 | Messages to patients | Sent only on a click by level 2 or higher of the same clinic, with a CSRF token and at most 10 requests a minute. Medications are left out unless the sender adds them. |
@@ -218,6 +221,14 @@ Node.js is not needed. The styles and scripts are part of the repository.
 
 5. Open <http://localhost:8000/register> and create an account. It is the owner of a new clinic. Add the staff of the clinic in the menu under **Users Management**; do not let them register, because every registration creates another clinic.
 
+6. On a public server, close the registration after your clinics have registered:
+
+   ```env
+   ALLOW_REGISTRATION=false
+   ```
+
+   Owners can still add staff. If the settings are cached, run `php artisan config:cache` after the change.
+
 Password reset by email also needs the `MAIL_*` settings. Leave `MAIL_SCHEME=null` for most mail servers, or set `smtps` if the connection must be encrypted from the start on a port other than 465. On a public server set `APP_ENV=production` and `APP_DEBUG=false`.
 
 ### Messages to patients
@@ -230,14 +241,14 @@ Each channel works only after its settings are in `.env`:
 | SMS | `KAVENEGAR_API_KEY`, and `KAVENEGAR_SENDER` for an own line. Without a sender, Kavenegar uses the standard line of the account. |
 | Bale | `BALE_BOT_TOKEN` |
 
-Every new clinic starts with 100 SMS credits, which are paid from the Kavenegar account of the installation. Anyone who can open `/register` can create a clinic, so protect that page before you set the key on a public server.
+Every new clinic starts with 100 SMS credits, which are paid from the Kavenegar account of the installation. Anyone who can open `/register` can create a clinic, so set `ALLOW_REGISTRATION=false` before you set the key on a public server.
 
 ### Updating an older installation
 
 1. Install PHP 8.3 or newer, then run `composer install` and `php artisan migrate`. If the settings are cached, also run `php artisan config:cache`.
 2. In `.env`, replace `MAIL_ENCRYPTION` with `MAIL_SCHEME`. The old value `tls` does not work there: use `null`, or `smtps` instead of `ssl`.
 3. If EHR photos are still in `public/storage/images/`, move the content of that folder to `storage/app/private/ehr_photos/` and keep the folders inside it. Until then anyone who knows the address can open these photos.
-4. To send messages, add the settings from [Messages to patients](#messages-to-patients-1). `BALE_ADMIN_CHAT_ID` is not used any more.
+4. The registration stays open until you add `ALLOW_REGISTRATION=false` to `.env`. To send messages, add the settings from [Messages to patients](#messages-to-patients-1). `BALE_ADMIN_CHAT_ID` is not used any more.
 5. Accounts keep their level. Earlier versions gave level 1 to everyone who registered, so an owner who still has level 1 has to be changed once by hand:
 
    ```bash
@@ -250,7 +261,13 @@ Every new clinic starts with 100 SMS credits, which are paid from the Kavenegar 
 php vendor/bin/phpunit
 ```
 
-The suite has 692 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, and logging.
+The suite has 724 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, and logging.
+
+GitHub Actions runs the same suite on PHP 8.4 for every push and pull request to `developing` and `master` ([ci.yml](.github/workflows/ci.yml)). It also checks the packages with `composer audit` and fails on PHP deprecations, which Laravel hides in a normal test run. To see them on your computer:
+
+```bash
+LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/bin/phpunit
+```
 
 ## Known Limitations
 
