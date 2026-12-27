@@ -43,6 +43,13 @@ return [
             'throw' => true,
         ],
 
+        // Guidelines of the clinics. Also only outside the public folder, and opened only as a download
+        'guidelines' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/guidelines'),
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

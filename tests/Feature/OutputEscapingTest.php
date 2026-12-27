@@ -3,6 +3,7 @@ namespace Tests\Feature;
 
 use AppEHR\Models\PatientsEHRDocument;
 use App\Models\financial_transaction;
+use App\Models\GuidelineReview;
 use App\Models\patients_appointment;
 use App\Models\patients_general_info;
 use App\Models\patients_photo;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\FakesAiService;
+use Tests\GuidelineFixtures;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -23,6 +25,7 @@ class OutputEscapingTest extends TestCase
 {
     use SubmitsPageForms;
     use FakesAiService;
+    use GuidelineFixtures;
 
     /** @var User */
     private $clinic_owner ;
@@ -207,6 +210,33 @@ class OutputEscapingTest extends TestCase
             $entry = strstr($this->attackIn($field) , ';' , true);
             $this->assertSame(1 , $dom->query('//*[@id="not_checked"]/li[contains(. , "'.$field.'") and contains(. , "<script>alert(1)</script>")]')->length , $entry);
         }
+    }
+
+    public function test_the_text_of_a_guideline_is_shown_only_as_text()
+    {
+        $this->turnClinicalChecksOn();
+        $this->fakeGuidelineDisk();
+        $guideline = $this->createGuidelineOf($this->clinic_owner , [ 'title' => $this->attackIn('guideline_title') , 'status' => 'extracted' ]);
+        $entry     = $this->createEntryOf($guideline , [ 'section' => $this->attackIn('section') , 'original_text' => $this->attackIn('quote') , 'refined_text' => $this->attackIn('refined') , 'status' => 'confirmed' , 'trust_level' => 1 ]);
+        GuidelineReview::add($entry , 'confirm' , $this->clinic_owner->id);
+
+        foreach ( [ '/guidelines' => [ 'guideline_title' ] , '/guidelines/'.$guideline->id.'?status=all' => [ 'guideline_title' , 'section' , 'quote' , 'refined' , 'Owner_name' ] ] as $address => $names )
+        {
+            $dom = $this->parsePage($this->get($address)->assertOk());
+            $this->assertNothingInjected($dom);
+            $this->assertShown($names , $dom);
+        }
+    }
+
+    public function test_a_wrong_upload_shows_the_typed_title_only_as_text()
+    {
+        $this->turnClinicalChecksOn();
+        $this->from('/guidelines/create')->post('/guidelines' , [ 'title' => $this->attackIn('typed_title') , 'language' => [ 'x' ] ]);
+
+        $dom = $this->parsePage($this->get('/guidelines/create')->assertOk());
+
+        $this->assertNothingInjected($dom);
+        $this->assertShown([ 'typed_title' ] , $dom);
     }
 
     public function test_the_schedule_check_shows_names_and_typed_values_only_as_text()

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\FakesAiService;
+use Tests\GuidelineFixtures;
 use Tests\TestCase;
 
 /**
@@ -25,6 +26,7 @@ use Tests\TestCase;
 class ActivityLogTest extends TestCase
 {
     use FakesAiService;
+    use GuidelineFixtures;
 
     // Of the user factory
     private const PASSWORD = '12345678' ;
@@ -59,6 +61,7 @@ class ActivityLogTest extends TestCase
     private const STAFF_SETTINGS = [ 'name_of_user' => 'Shirin Admin' , 'id_of_user' => '{admin}' , 'status_of_user' => 'activated' , 'level_of_user' => '2' ];
     private const NEW_PASSWORD   = [ 'password' => self::PASSWORD , 'new_password' => 'another-password' , 're_type_new_password' => 'another-password' ];
     private const SCHEDULE       = [ 'steps' => [ 2 => [ 'kind' => 'fasting' , 'minimum_minutes' => '480' ] ] ];
+    private const PASSAGE        = [ 'review_round' => '1' , 'text' => 'Rebif for Zimmermann' , 'kind' => 'dose' , 'population' => 'adult' ];
     private const PERSONAL_DATA  = [ 'Wolfgang' , 'Zimmermann' , '09359998877' , '5512345678' , 'Lindenstrasse' , 'wolfgang@example.com' , 'sclerosis' , 'Laser' , 'Keller' , '2027-01-15' , '7000' , 'Rebif' , 'Avonex' , 'Ali Karimi' , 'ali@example.com' , '989121112233' , 'Shirin' , 'shirin@example.com' , 'Leila' , 'Sibelius' , 'password' , '127.0.0.1' , 'http' ];
 
     /** @var User */
@@ -77,6 +80,7 @@ class ActivityLogTest extends TestCase
         $this->working_directory = getcwd();
         chdir(public_path());
         Storage::fake('ehr_photos' , config('filesystems.disks.ehr_photos'));
+        $this->fakeGuidelineDisk();
         Http::fake([ 'api.kavenegar.com/*' => Http::response([ 'return' => [ 'status' => 200 ] ]) ]);
         config([ 'services.kavenegar.api_key' => 'sms-key-55555' , 'services.bale.bot_token' => null ]);
         $this->turnClinicalChecksOn();
@@ -85,6 +89,8 @@ class ActivityLogTest extends TestCase
         $this->createClinic([ 'id' => 10 ] , 100);
         $money_is_on        = [ 'options_for_user' => serialize([ 't' ]) , 'financial_management' => 'Visit: 5000' ];
         $this->clinic_owner = $this->createClinic([ 'id' => 11 , 'name' => 'Leila Owner' ] + $money_is_on , 101);
+        // Without passages, so it was not read yet
+        $this->createGuidelineOf($this->clinic_owner , [ 'id' => 503 ]);
         $this->admin        = $this->createClinicOwner([ 'id' => 12 , 'name' => 'Shirin Admin' , 'email' => 'shirin@example.com' , 'parent_id' => 11 , 'user_level' => '2' ] + $money_is_on);
 
         Event::listen(MessageLogged::class , function (MessageLogged $log)
@@ -134,7 +140,7 @@ class ActivityLogTest extends TestCase
         $response = $this->send($actor , $method , $address , $fields);
 
         $this->assertActionSucceeded($saved_row);
-        $this->assertNull($response->exception);
+        $this->assertNull($response->baseResponse->exception ?? null);
         $this->assertSame([] , $this->entries());
         $this->assertCount(1 , $this->errors);
         $this->assertSame('Illuminate\Database\QueryException' , $this->errors[0]->context['Exception']);
@@ -168,6 +174,13 @@ class ActivityLogTest extends TestCase
             'check a draft'          => [ 'admin' , 'POST'   , '/ehr/{patient}/check_draft'   , [ 'keyboard_medications_picker' => 'Rebif' ] , [ 'ehr.check_draft' , 'ehr.check_draft' , 'Patient' , 101 ] , null ] ,
             'check a saved EHR'      => [ 'admin' , 'POST'   , '/ehr/{ehr}/check_saved'       , [] , [ 'ehr.check_saved' , 'ehr.check_saved' , 'EHR' , 401 ] , null ] ,
             'check a schedule'       => [ 'admin' , 'POST'   , '/appointments/201/schedule_check' , self::SCHEDULE , [ 'appointments.schedule_check.run' , 'appointment.check_schedule' , 'Appointment' , 201 ] , null ] ,
+            'upload a guideline'     => [ 'admin' , 'POST'   , '/guidelines'                  , self::guidelineForm([ 'title' => 'Zimmermann' ]) , [ 'guidelines.store' , 'guideline.upload' , 'Guideline' , 504 ] , [ 'guidelines' , [ 'id' => 504 , 'clinic_id' => 11 , 'uploader_user_id' => 12 ] ] ] ,
+            'read a guideline'       => [ 'admin' , 'POST'   , '/guidelines/503/extract'      , [] , [ 'guidelines.extract' , 'guideline.extract' , 'Guideline' , 503 ] , [ 'guidelines' , [ 'id' => 503 , 'status' => 'extracted' ] ] ] ,
+            'download a guideline'   => [ 'admin' , 'GET'    , '/guidelines/501/file'         , [] , [ 'guidelines.file' , 'guideline.view_file' , 'Guideline' , 501 ] , null ] ,
+            'delete a guideline'     => [ 'admin' , 'DELETE' , '/guidelines/501'              , [] , [ 'guidelines.destroy' , 'guideline.delete' , 'Guideline' , 501 ] , [ 'guidelines' , [ 'id' => 501 ] , false ] ] ,
+            'confirm a passage'      => [ 'admin' , 'PATCH'  , '/guidelines/501/entries/601/confirm' , [ 'review_round' => '1' ] , [ 'guidelines.entries.confirm' , 'guideline_entry.confirm' , 'Guideline passage' , 601 ] , [ 'guideline_reviews' , [ 'guideline_entry_id' => 601 , 'reviewer_user_id' => 12 , 'decision' => 'confirm' ] ] ] ,
+            'change a passage'       => [ 'admin' , 'PATCH'  , '/guidelines/501/entries/601/refine' , self::PASSAGE , [ 'guidelines.entries.refine' , 'guideline_entry.refine' , 'Guideline passage' , 601 ] , [ 'guideline_entries' , [ 'id' => 601 , 'refined_text' => 'Rebif for Zimmermann' ] ] ] ,
+            'reject a passage'       => [ 'admin' , 'PATCH'  , '/guidelines/501/entries/601/reject' , [ 'review_round' => '1' ] , [ 'guidelines.entries.reject' , 'guideline_entry.reject' , 'Guideline passage' , 601 ] , [ 'guideline_entries' , [ 'id' => 601 , 'status' => 'rejected' ] ] ] ,
             'add a staff member'     => [ 'owner' , 'POST'   , '/users'                       , self::STAFF , [ 'users.store' , 'staff.create' , 'User' , 13 ] , [ 'users' , [ 'id' => 13 , 'email' => 'ali@example.com' ] ] ] ,
             'change a staff member'  => [ 'owner' , 'PUT'    , '/users/update_group'          , self::STAFF_SETTINGS + self::settingsForm() , [ 'users.update.group' , 'staff.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
             'change own settings'    => [ 'admin' , 'PUT'    , '/users/update'                , self::settingsForm() , [ 'users.update' , 'settings.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
@@ -225,6 +238,15 @@ class ActivityLogTest extends TestCase
             'checked EHR of another clinic'              => [ 'admin' , 'POST'   , '/ehr/{other ehr}/check_saved' , [] , 'Does Not Exist' ] ,
             'checked schedule of another clinic'         => [ 'admin' , 'POST'   , '/appointments/200/schedule_check' , self::SCHEDULE , 'Does Not Exist' ] ,
             'checked schedule without a question'        => [ 'admin' , 'POST'   , '/appointments/201/schedule_check' , [] , 'relations' ] ,
+            'guideline without a title'                  => [ 'admin' , 'POST'   , '/guidelines' , self::guidelineForm([ 'title' => '' ]) , 'title' ] ,
+            'guideline, error of the database'           => [ 'admin' , 'POST'   , '/guidelines' , self::guidelineForm() , 'WAS NOT uploaded' , [ 'INSERT' , 'guidelines' ] ] ,
+            'read guideline of another clinic'           => [ 'admin' , 'POST'   , '/guidelines/500/extract' , [] , 'does not exist' ] ,
+            'read guideline that was rolled back'        => [ 'admin' , 'POST'   , '/guidelines/503/extract' , [] , 'error to read' , [ 'INSERT' , 'guideline_entries' ] ] ,
+            'deleted guideline of another clinic'        => [ 'admin' , 'DELETE' , '/guidelines/500' , [] , 'does not exist' ] ,
+            'deleted guideline, error of the database'   => [ 'admin' , 'DELETE' , '/guidelines/501' , [] , 'WAS NOT deleted' , [ 'DELETE' , 'guidelines' ] ] ,
+            'confirmed passage of another clinic'        => [ 'admin' , 'PATCH'  , '/guidelines/500/entries/600/confirm' , [ 'review_round' => '1' ] , 'does not exist' ] ,
+            'confirmed passage with another text'        => [ 'admin' , 'PATCH'  , '/guidelines/501/entries/601/confirm' , [ 'review_round' => '2' ] , 'in the meantime' ] ,
+            'changed passage, error of the database'     => [ 'admin' , 'PATCH'  , '/guidelines/501/entries/601/refine' , self::PASSAGE , 'error to save' , [ 'UPDATE' , 'guideline_entries' ] ] ,
             'staff with a used email'                    => [ 'owner' , 'POST'   , '/users' , [ 'email' => 'shirin@example.com' ] + self::STAFF , 'email' ] ,
             'staff, error of the database'               => [ 'owner' , 'POST'   , '/users' , self::STAFF , 'error to add' , [ 'INSERT' , 'users' ] ] ,
             'settings of staff with the name of another' => [ 'owner' , 'PUT'    , '/users/update_group' , [ 'name_of_user' => 'Leila Owner' ] + self::STAFF_SETTINGS + self::settingsForm() , 'error to update' ] ,
@@ -261,6 +283,8 @@ class ActivityLogTest extends TestCase
             'activity log' => [ '/users/activities_logs' ] ,
             'AI status'    => [ '/ai/status' ] ,
             'schedule'     => [ '/appointments/201/schedule_check' ] ,
+            'guidelines'   => [ '/guidelines' ] ,
+            'guideline'    => [ '/guidelines/501' ] ,
         ];
     }
 
@@ -428,6 +452,9 @@ class ActivityLogTest extends TestCase
             'EHR_document_related_clinic_doctor_name' => 'Dr Keller' ,
             'EHR_document_prescribed_next_appointment' => 'Two weeks,' ,
         ]);
+
+        $guideline = $this->createGuidelineOf($clinic_owner , [ 'id' => $patient_id + 400 , 'title' => 'Zimmermann' ]);
+        $this->createEntryOf($guideline , [ 'id' => $patient_id + 500 ]);
 
         return $clinic_owner;
     }

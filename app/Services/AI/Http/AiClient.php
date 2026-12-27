@@ -123,7 +123,12 @@ class AiClient
         }
         if( $response->status() !== 200 )
         {
-            return AiResult::unavailable($response->serverError() ? AiResult::FAILED : AiResult::REFUSED) ;
+            return AiResult::unavailable(match (true)
+            {
+                $response->serverError()    => AiResult::FAILED ,
+                $response->status() === 429 => AiResult::BUSY ,
+                default                     => AiResult::REFUSED ,
+            }) ;
         }
 
         $answer = json_decode($response->body() , true) ;

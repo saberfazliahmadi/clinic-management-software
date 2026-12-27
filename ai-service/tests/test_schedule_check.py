@@ -364,7 +364,7 @@ def test_the_examples_for_the_application_are_real_answers(sidecar: Sidecar) -> 
 
 
 def test_the_status_names_the_task(sidecar: Sidecar) -> None:
-    assert sidecar.get("/v1/status").json()["tasks"] == ["connection-test", "medication-safety", "schedule-check"]
+    assert "schedule-check" in sidecar.get("/v1/status").json()["tasks"]
 
 
 def test_a_schedule_that_does_not_fit_leads_to_no_answer(sidecar: Sidecar, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -26,3 +26,6 @@ class Task[PayloadT: BaseModel, ResultT: BaseModel]:
     run: Callable[[TaskContext, PayloadT], Awaitable[ResultT]]
     # Only for a task that asks the provider also when it is offline
     offline_rule: OfflineRule | None = None
+    # Only for a task that gets whole files. All others share the small limit of the settings
+    max_body_bytes: int | None = None
+    at_once: int = 1

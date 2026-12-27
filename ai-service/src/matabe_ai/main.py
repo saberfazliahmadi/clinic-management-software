@@ -17,7 +17,7 @@ from matabe_ai.providers.base import Provider, ProviderError
 from matabe_ai.providers.offline import OfflineProvider
 from matabe_ai.providers.openai_compatible import OpenAiCompatibleProvider
 from matabe_ai.reasoning.findings import TooManyNamesError, VerificationError
-from matabe_ai.security.middleware import BridgeMiddleware
+from matabe_ai.security.middleware import BridgeMiddleware, LargeBodies
 from matabe_ai.security.nonces import NoncesInMemory
 from matabe_ai.settings import Settings
 from matabe_ai.tasks import TASKS
@@ -53,6 +53,9 @@ def create_app(
         keys=settings.keys,
         nonces=NoncesInMemory(settings.nonce_capacity),
         max_body_bytes=settings.max_body_bytes,
+        large_bodies={
+            "/v1/" + task.name: LargeBodies(task.max_body_bytes, task.at_once) for task in TASKS if task.max_body_bytes
+        },
         clock=clock,
         # Whole seconds, because a request in the second of the start has a time before it
         started_at=math.floor(clock()),

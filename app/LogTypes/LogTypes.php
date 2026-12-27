@@ -55,7 +55,10 @@ class LogTypes
             'patient_id'     => encryptDecrypt('decrypt' , (string) $route->parameter('encrypted_patient_id')) ,
             'ehr_id'         => encryptDecrypt('decrypt' , (string) $route->parameter('encrypted_ehr_id')) ,
             'appointment_id' => $route->parameter('appointment_id') ,
-            'financial_id'   => $route->parameter('financial_id')
+            'financial_id'   => $route->parameter('financial_id') ,
+            // Only the addresses of the guidelines use these two names
+            'guideline_id'       => $route->parameter('id') ,
+            'guideline_entry_id' => $route->parameter('entry')
         ] ;
         return array_map('intval' , array_filter($entity_ids , static function ($entity_id)
         {

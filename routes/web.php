@@ -1,5 +1,7 @@
 <?php
 use App\Http\Controllers\AiServiceController ;
+use App\Http\Controllers\GuidelineController ;
+use App\Http\Controllers\GuidelineReviewController ;
 use App\Http\Controllers\HomeController ;
 use App\Http\Controllers\HeaderController ;
 use App\Http\Controllers\FinancialTransactionController;
@@ -116,6 +118,21 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
             Route::get('/edit_password'   , [ UserController::class , 'editPassword'   ] )->name('users.edit.password'  );
             Route::put('/update_password' , [ UserController::class , 'updatePassword' ] )->name('users.update.password');
         });
+    });
+
+    // The guidelines of the clinic. Keep the addresses with a word before "/{id}"
+    Route::prefix('/guidelines')->middleware([ 'CheckPageAccessibilityBasedOnLevelOfUser:Admin' , 'CheckGuidelinesAreTurnedOn' , 'ProvideHeaderData' ])->group(function()
+    {
+        Route::get(''                               , [ GuidelineController::class , 'index'    ])->name('guidelines.index'  );
+        Route::get('/create'                        , [ GuidelineController::class , 'create'   ])->name('guidelines.create' );
+        Route::post(''                              , [ GuidelineController::class , 'store'    ])->name('guidelines.store'  );
+        Route::get('/{id}'                          , [ GuidelineController::class , 'show'     ])->name('guidelines.show'   )->whereNumber('id');
+        Route::get('/{id}/file'                     , [ GuidelineController::class , 'showFile' ])->name('guidelines.file'   )->whereNumber('id');
+        Route::post('/{id}/extract'                 , [ GuidelineController::class , 'extract'  ])->name('guidelines.extract')->whereNumber('id')->middleware('throttle:10,1,guideline_extract');
+        Route::delete('/{id}'                       , [ GuidelineController::class , 'destroy'  ])->name('guidelines.destroy')->whereNumber('id');
+        Route::patch('/{id}/entries/{entry}/confirm' , [ GuidelineReviewController::class , 'confirm' ])->name('guidelines.entries.confirm')->whereNumber([ 'id' , 'entry' ]);
+        Route::patch('/{id}/entries/{entry}/refine'  , [ GuidelineReviewController::class , 'refine'  ])->name('guidelines.entries.refine' )->whereNumber([ 'id' , 'entry' ]);
+        Route::patch('/{id}/entries/{entry}/reject'  , [ GuidelineReviewController::class , 'reject'  ])->name('guidelines.entries.reject' )->whereNumber([ 'id' , 'entry' ]);
     });
 
     // The connection to the AI service, only for the owner of the clinic. No other page needs this service

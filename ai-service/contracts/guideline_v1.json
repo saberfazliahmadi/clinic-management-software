@@ -1,0 +1,15 @@
+{
+  "about": "What Laravel and the service have to agree on for POST /v1/guideline-extract. PHPUnit and pytest read this file. The file of the clinic is sent as base64. The answer has quotes for the doctor, who decides about each of them.",
+  "file_types": ["pdf", "docx", "txt"],
+  "max_file_bytes": 10485760,
+  "max_pages": 40,
+  "outcomes": ["extracted", "refused"],
+  "problems": ["encrypted", "scan_only", "no_text", "unreadable", "tracked_changes", "too_large_inside", "too_many_pages", "too_slow"],
+  "kinds": ["recommendation", "contraindication", "dose", "red_flag", "info"],
+  "populations": ["adult", "child", "unclear"],
+  "sources": ["text", "table"],
+  "parts_not_read": ["content_controls", "footnotes", "hidden_text", "nested_tables", "pictures", "struck_text", "text_boxes"],
+  "max_entries": 500,
+  "max_quote_letters": 2000,
+  "max_section_letters": 250
+}

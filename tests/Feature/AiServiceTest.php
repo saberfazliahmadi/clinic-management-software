@@ -125,7 +125,7 @@ class AiServiceTest extends TestCase
             'on'  => [ true , 'are sent to the AI service, without the known personal data' , 'no data of your patients is sent' ] ,
             'on, for appointments' => [ true , 'The schedule check sends only clock times, lengths and the numbers of the steps' , 'are turned off' ] ,
             'off' => [ false , 'no data of your patients is sent' , 'are sent to the AI service' ] ,
-            'off, for appointments' => [ false , 'The medication check and the schedule check are turned off on this server' , 'The schedule check sends' ] ,
+            'off, for appointments' => [ false , 'The medication check, the schedule check and the guidelines are turned off on this server' , 'The schedule check sends' ] ,
         ];
     }
 
@@ -300,6 +300,7 @@ class AiServiceTest extends TestCase
             'provider does not answer'     => [ $error(503 , 'provider_unreachable') , 'failed' , true ] ,
             'clocks differ'                => [ $error(409 , 'clock_difference') , 'refused' , false ] ,
             'request is invalid'           => [ $error(422 , 'invalid_request') , 'refused' , false ] ,
+            'service is busy'              => [ $error(429 , 'busy') , 'busy' , false ] ,
             'no JSON'                      => [ static function (self $test , Request $request) { return $test->signedAnswer($request , '<html>'); } , 'invalid_answer' , false ] ,
             'another contract'             => [ $content([ 'contract_version' => '2' ]) , 'invalid_answer' , false ] ,
             'not advisory'                 => [ $content([ 'advisory' => false ]) , 'invalid_answer' , false ] ,

@@ -2,6 +2,7 @@
 namespace Tests\Feature;
 
 use App\Models\financial_transaction;
+use App\Models\GuidelineEntry;
 use App\Models\patients_appointment;
 use App\Models\patients_general_info;
 use App\Models\User;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\FakesAiService;
+use Tests\GuidelineFixtures;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
@@ -18,6 +20,7 @@ class StateChangingRequestsTest extends TestCase
 {
     use SubmitsPageForms;
     use FakesAiService;
+    use GuidelineFixtures;
 
     /** @var User */
     private $clinic_owner ;
@@ -33,6 +36,8 @@ class StateChangingRequestsTest extends TestCase
     private $paid_payment ;
     /** @var PatientsEHRDocument */
     private $ehr_document ;
+    /** @var GuidelineEntry */
+    private $guideline_entry ;
 
     public function setUp(): void
     {
@@ -50,6 +55,9 @@ class StateChangingRequestsTest extends TestCase
             'EHR_document_dr_related_id'               => $this->clinic_owner->id ,
             'EHR_document_prescribed_next_appointment' => 'Two weeks,' ,
         ]);
+
+        $this->fakeGuidelineDisk();
+        $this->guideline_entry      = $this->createEntryOf($this->createGuidelineOf($this->clinic_owner));
 
         // A message to the patient could be sent if the request was accepted
         Mail::fake();
@@ -83,6 +91,11 @@ class StateChangingRequestsTest extends TestCase
             'test the AI connection'       => [ '/ai/connection-test' ] ,
             'check a draft'                => [ '/ehr/{patient}/check_draft?keyboard_medications_picker=Rebif' ] ,
             'check a saved EHR'            => [ '/ehr/{ehr}/check_saved' ] ,
+            'read a guideline'             => [ '/guidelines/{guideline}/extract' ] ,
+            'delete a guideline, by name'  => [ '/guidelines/{guideline}/destroy' ] ,
+            'confirm a passage'            => [ '/guidelines/{guideline}/entries/{entry}/confirm?review_round=1' ] ,
+            'change a passage'             => [ '/guidelines/{guideline}/entries/{entry}/refine?review_round=1&text=x&kind=dose&population=adult' ] ,
+            'reject a passage'             => [ '/guidelines/{guideline}/entries/{entry}/reject?review_round=1' ] ,
         ];
     }
 
@@ -91,7 +104,7 @@ class StateChangingRequestsTest extends TestCase
         $checked_actions = 0 ;
         foreach ( Route::getRoutes() as $route )
         {
-            if( preg_match('/^(store|update|destroy|cancel|restore|send|test|check|ifUserClick)/i' , $route->getActionMethod()) )
+            if( preg_match('/^(store|update|destroy|cancel|restore|send|test|check|extract|confirm|refine|reject|ifUserClick)/i' , $route->getActionMethod()) )
             {
                 $this->assertNotContains('GET' , $route->methods() , $route->uri());
                 $checked_actions++ ;
@@ -126,6 +139,12 @@ class StateChangingRequestsTest extends TestCase
             'test the AI connection'        => [ 'POST'   , '/ai/connection-test' ] ,
             'check a draft'                 => [ 'POST'   , '/ehr/{patient}/check_draft' , [ 'keyboard_medications_picker' => 'Rebif' ] ] ,
             'check a saved EHR'             => [ 'POST'   , '/ehr/{ehr}/check_saved' ] ,
+            'upload a guideline'            => [ 'POST'   , '/guidelines' ] ,
+            'read a guideline'              => [ 'POST'   , '/guidelines/{guideline}/extract' ] ,
+            'delete a guideline'            => [ 'DELETE' , '/guidelines/{guideline}' ] ,
+            'confirm a passage'             => [ 'PATCH'  , '/guidelines/{guideline}/entries/{entry}/confirm' , [ 'review_round' => '1' ] ] ,
+            'change a passage'              => [ 'PATCH'  , '/guidelines/{guideline}/entries/{entry}/refine' , [ 'review_round' => '1' , 'text' => 'x' , 'kind' => 'dose' , 'population' => 'adult' ] ] ,
+            'reject a passage'              => [ 'PATCH'  , '/guidelines/{guideline}/entries/{entry}/reject' , [ 'review_round' => '1' ] ] ,
             'check a schedule'              => [ 'POST'   , '/appointments/{appointment}/schedule_check' ] ,
         ];
     }
@@ -232,6 +251,9 @@ class StateChangingRequestsTest extends TestCase
         $this->assertNull($this->appointment->fresh()->appointment_canceling_status);
         $this->assertSame('t' , $this->canceled_appointment->fresh()->appointment_canceling_status);
         $this->assertDatabaseCount('financial_transactions' , 2);
+        $this->assertDatabaseCount('guidelines' , 1);
+        $this->assertDatabaseHas('guidelines' , [ 'status' => 'uploaded' ]);
+        $this->assertEquals($this->guideline_entry->getAttributes() , $this->guideline_entry->fresh()->getAttributes());
         Mail::assertNothingOutgoing();
         Http::assertNothingSent();
     }
@@ -246,6 +268,8 @@ class StateChangingRequestsTest extends TestCase
             '{appointment}'          => $this->appointment->appointment_id ,
             '{canceled_appointment}' => $this->canceled_appointment->appointment_id ,
             '{payment}'              => $this->received_payment->financial_transaction_id ,
+            '{guideline}'            => $this->guideline_entry->guideline_id ,
+            '{entry}'                => $this->guideline_entry->id ,
             '{ehr}'                  => encryptDecrypt('encrypt' , $this->ehr_document->EHR_document_id) ,
         ]);
     }

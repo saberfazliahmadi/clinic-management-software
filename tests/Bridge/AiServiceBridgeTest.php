@@ -2,6 +2,8 @@
 namespace Tests\Bridge;
 
 use App\Models\ActivityLog;
+use App\Models\Guideline;
+use App\Models\GuidelineEntry;
 use App\Models\patients_appointment;
 use App\Models\User;
 use App\Services\AI\Http\AiClient;
@@ -10,8 +12,10 @@ use AppEHR\Models\PatientsEHRDocument;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
+use Tests\GuidelineFixtures;
 use Tests\TestCase;
 
 /**
@@ -20,6 +24,8 @@ use Tests\TestCase;
  */
 class AiServiceBridgeTest extends TestCase
 {
+    use GuidelineFixtures;
+
     private static ?Process $service = null ;
     private static string $secret ;
     private static int $port ;
@@ -55,6 +61,7 @@ class AiServiceBridgeTest extends TestCase
         $this->working_directory = getcwd();
         chdir(public_path());
         config([ 'services.ai' => [ 'enabled' => true , 'clinical_checks' => true , 'url' => 'http://127.0.0.1:'.self::$port , 'secret' => self::$secret , 'key_id' => 'k1' ] ]);
+        $this->fakeGuidelineDisk();
         $this->clinic_owner = $this->createClinicOwner();
         $this->actingAs($this->clinic_owner);
     }
@@ -162,6 +169,67 @@ class AiServiceBridgeTest extends TestCase
         ]);
 
         $response->assertOk()->assertSee($headline)->assertSee($length)->assertSee('Step 2 (Fasting)')->assertSee('2026-12-26 22:00' , false);
+    }
+
+    public static function guidelines(): array
+    {
+        return [
+            'PDF'  => [ 'quelvatrin_2025_de.pdf' , 12 , 'Bei Leukozyten unter 3 x 10⁹/l soll die Behandlung unterbrochen werden.' ] ,
+            'Word' => [ 'nebrulan_kinder_2023_de.docx' , 3 , 'Nebrulan darf bei Kindern unter 2 Jahren nicht angewendet werden.' ] ,
+            'text' => [ 'quelvatrin_2025_en.txt' , 3 , 'Quelvatrin must not be given to patients with severe liver disease.' ] ,
+        ];
+    }
+
+    #[DataProvider('guidelines')]
+    public function test_a_guideline_goes_from_the_upload_to_the_review_of_two_doctors(string $name , int $count , string $quote): void
+    {
+        $staff = $this->createStaffOf($this->clinic_owner , '2');
+        $this->post(route('guidelines.store') , self::guidelineForm([ 'file' => self::guidelineFile($name) ]))->assertSessionHasNoErrors();
+        $guideline = Guideline::sole();
+
+        $this->post(route('guidelines.extract' , $guideline->id))->assertSessionHas('success_message' , $count.' passages were found. None of them is used before a doctor of your clinic confirmed it.');
+
+        $this->assertSame($count , GuidelineEntry::count());
+        $this->assertSame(0 , GuidelineEntry::searchable()->count());
+        $entry   = GuidelineEntry::where('original_text' , $quote)->sole();
+        $address = route('guidelines.entries.confirm' , [ $guideline->id , $entry->id ]);
+        $this->get(route('guidelines.show' , $guideline->id))->assertOk()->assertSee($quote);
+
+        // Another clinic has no way to it
+        $this->actingAs($this->createClinicOwner());
+        $this->get(route('guidelines.file' , $guideline->id))->assertNotFound();
+        $this->patch($address , [ 'review_round' => 1 ])->assertSessionHas('success_message' , 'The requested passage does not exist!');
+        $this->assertSame('pending' , $entry->refresh()->status);
+
+        foreach ( [ $this->clinic_owner , $staff ] as $trust_before => $doctor )
+        {
+            $this->actingAs($doctor)->patch($address , [ 'review_round' => 1 ]);
+            $this->assertSame([ 'confirmed' , $trust_before + 1 ] , [ $entry->refresh()->status , $entry->trust_level ]);
+        }
+        $this->assertSame([ $entry->id ] , GuidelineEntry::searchable()->pluck('id')->all());
+        $this->assertSame([ 'guideline.upload' , 'guideline.extract' , 'guideline_entry.confirm' , 'guideline_entry.confirm' ] , ActivityLog::pluck('action')->all());
+    }
+
+    public function test_a_damaged_guideline_is_refused_and_the_service_goes_on(): void
+    {
+        $guideline = $this->createGuidelineOf($this->clinic_owner);
+        Storage::disk('guidelines')->put($guideline->pathOfFile() , '%PDF-1.7 broken');
+
+        $this->post(route('guidelines.extract' , $guideline->id));
+
+        $this->assertSame([ 'refused' , 'unreadable' ] , [ $guideline->refresh()->status , $guideline->problem ]);
+        $this->assertNull(app(AiClient::class)->status()->reason());
+    }
+
+    public function test_the_largest_guideline_goes_through(): void
+    {
+        $line      = "Adults should receive 5 mg of quelvatrin daily.\n\n";
+        $guideline = $this->createGuidelineOf($this->clinic_owner , [ 'file_type' => 'txt' ]);
+        Storage::disk('guidelines')->put($guideline->pathOfFile() , $line.str_repeat(' ' , 10 * 1024 * 1024 - strlen($line)));
+
+        $this->post(route('guidelines.extract' , $guideline->id));
+
+        $this->assertSame([ 'extracted' , 1 ] , [ $guideline->refresh()->status , GuidelineEntry::count() ]);
     }
 
     public function test_a_service_that_stops_does_not_stop_the_reception(): void

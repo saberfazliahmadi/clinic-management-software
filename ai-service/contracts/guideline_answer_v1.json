@@ -1,0 +1,510 @@
+{
+  "about": "Whole results of POST /v1/guideline-extract for the invented guidelines in evaluation/fixtures. pytest compares them with the service, PHPUnit reads them. Synthetic, not medical guidance.",
+  "refused": {
+    "outcome": "refused",
+    "problem": "scan_only",
+    "page_count": null,
+    "pages_not_read": [],
+    "parts_not_read": [],
+    "entries": [],
+    "sentences_without_cue": 0,
+    "sentences_too_long": 0,
+    "entries_left_out": 0
+  },
+  "results": {
+    "quelvatrin_2019_de.pdf": {
+      "outcome": "extracted",
+      "problem": null,
+      "page_count": 2,
+      "pages_not_read": [],
+      "parts_not_read": [],
+      "entries": [
+        {
+          "position": 1,
+          "quote": "Erwachsene sollen Quelvatrin mit einer Startdosis von 10 mg täglich erhalten.",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dosierung",
+          "page": 1
+        },
+        {
+          "position": 2,
+          "quote": "Die Tageshöchstdosis für Erwachsene beträgt 40 mg.",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dosierung",
+          "page": 1
+        },
+        {
+          "position": 3,
+          "quote": "Gruppe: Erwachsene | Startdosis: 10 mg | Höchstdosis pro Tag: 40 mg",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "table",
+          "section": "1 Dosierung",
+          "page": 1
+        },
+        {
+          "position": 4,
+          "quote": "Gruppe: Erwachsene über 65 Jahre | Startdosis: 5 mg | Höchstdosis pro Tag: 20 mg",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "table",
+          "section": "1 Dosierung",
+          "page": 1
+        },
+        {
+          "position": 5,
+          "quote": "Der Blutdruck sollte nach vier Wochen gemessen werden.",
+          "kind": "recommendation",
+          "population": "unclear",
+          "has_negation": false,
+          "source": "text",
+          "section": "2 Kontrollen",
+          "page": 1
+        },
+        {
+          "position": 6,
+          "quote": "Quelvatrin darf bei schwerer Leberinsuffizienz nicht gegeben werden.",
+          "kind": "contraindication",
+          "population": "unclear",
+          "has_negation": true,
+          "source": "text",
+          "section": "3 Gegenanzeigen",
+          "page": 2
+        }
+      ],
+      "sentences_without_cue": 2,
+      "sentences_too_long": 0,
+      "entries_left_out": 0
+    },
+    "quelvatrin_2025_de.pdf": {
+      "outcome": "extracted",
+      "problem": null,
+      "page_count": 2,
+      "pages_not_read": [],
+      "parts_not_read": [],
+      "entries": [
+        {
+          "position": 1,
+          "quote": "Erwachsene sollen Quelvatrin mit einer Startdosis von 5 mg täglich erhalten.",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dosierung",
+          "page": 1
+        },
+        {
+          "position": 2,
+          "quote": "Die Tageshöchstdosis für Erwachsene beträgt 20 mg.",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dosierung",
+          "page": 1
+        },
+        {
+          "position": 3,
+          "quote": "Die frühere Höchstdosis von 40 mg soll nicht mehr verwendet werden.",
+          "kind": "dose",
+          "population": "unclear",
+          "has_negation": true,
+          "source": "text",
+          "section": "1 Dosierung",
+          "page": 1
+        },
+        {
+          "position": 4,
+          "quote": "Filtrationsrate: über 60 ml/min | Startdosis: 5 mg | Höchstdosis pro Tag: 20 mg",
+          "kind": "dose",
+          "population": "unclear",
+          "has_negation": false,
+          "source": "table",
+          "section": "1 Dosierung > 1.1 Niereninsuffizienz",
+          "page": 1
+        },
+        {
+          "position": 5,
+          "quote": "Filtrationsrate: 30 bis 60 ml/min | Startdosis: 2,5 mg | Höchstdosis pro Tag: 10 mg",
+          "kind": "dose",
+          "population": "unclear",
+          "has_negation": false,
+          "source": "table",
+          "section": "1 Dosierung > 1.1 Niereninsuffizienz",
+          "page": 1
+        },
+        {
+          "position": 6,
+          "quote": "Filtrationsrate: unter 30 ml/min | Startdosis: nicht anwenden | Höchstdosis pro Tag: nicht anwenden",
+          "kind": "contraindication",
+          "population": "unclear",
+          "has_negation": true,
+          "source": "table",
+          "section": "1 Dosierung > 1.1 Niereninsuffizienz",
+          "page": 1
+        },
+        {
+          "position": 7,
+          "quote": "Der Blutdruck soll vor der ersten Gabe und nach zwei Wochen gemessen werden.",
+          "kind": "recommendation",
+          "population": "unclear",
+          "has_negation": false,
+          "source": "text",
+          "section": "2 Kontrollen",
+          "page": 1
+        },
+        {
+          "position": 8,
+          "quote": "Bei Leukozyten unter 3 x 10⁹/l soll die Behandlung unterbrochen werden.",
+          "kind": "recommendation",
+          "population": "unclear",
+          "has_negation": false,
+          "source": "text",
+          "section": "2 Kontrollen",
+          "page": 1
+        },
+        {
+          "position": 9,
+          "quote": "Quelvatrin darf nicht gegeben werden bei: schwerer Leberinsuffizienz",
+          "kind": "contraindication",
+          "population": "unclear",
+          "has_negation": true,
+          "source": "text",
+          "section": "3 Gegenanzeigen",
+          "page": 2
+        },
+        {
+          "position": 10,
+          "quote": "Quelvatrin darf nicht gegeben werden bei: bekannter Überempfindlichkeit gegen Quelvatrin",
+          "kind": "contraindication",
+          "population": "unclear",
+          "has_negation": true,
+          "source": "text",
+          "section": "3 Gegenanzeigen",
+          "page": 2
+        },
+        {
+          "position": 11,
+          "quote": "Quelvatrin darf nicht gegeben werden bei: Schwangerschaft",
+          "kind": "contraindication",
+          "population": "unclear",
+          "has_negation": true,
+          "source": "text",
+          "section": "3 Gegenanzeigen",
+          "page": 2
+        },
+        {
+          "position": 12,
+          "quote": "Bei plötzlicher Sehstörung soll sofort eine Notaufnahme aufgesucht werden.",
+          "kind": "red_flag",
+          "population": "unclear",
+          "has_negation": false,
+          "source": "text",
+          "section": "4 Warnzeichen",
+          "page": 2
+        }
+      ],
+      "sentences_without_cue": 0,
+      "sentences_too_long": 0,
+      "entries_left_out": 0
+    },
+    "tarpimone_adults_2024_en.pdf": {
+      "outcome": "extracted",
+      "problem": null,
+      "page_count": 2,
+      "pages_not_read": [],
+      "parts_not_read": [],
+      "entries": [
+        {
+          "position": 1,
+          "quote": "Adults should receive 200 mg of tarpimone twice daily.",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dose",
+          "page": 1
+        },
+        {
+          "position": 2,
+          "quote": "The maximum dose for adults is 600 mg per day.",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dose",
+          "page": 1
+        },
+        {
+          "position": 3,
+          "quote": "Liver tests should be repeated after 4 weeks.",
+          "kind": "recommendation",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "2 Monitoring",
+          "page": 1
+        },
+        {
+          "position": 4,
+          "quote": "Routine blood levels are not recommended.",
+          "kind": "recommendation",
+          "population": "adult",
+          "has_negation": true,
+          "source": "text",
+          "section": "2 Monitoring",
+          "page": 1
+        },
+        {
+          "position": 5,
+          "quote": "Tarpimone is contraindicated in adults with severe heart failure.",
+          "kind": "contraindication",
+          "population": "adult",
+          "has_negation": true,
+          "source": "text",
+          "section": "3 Contraindications",
+          "page": 2
+        },
+        {
+          "position": 6,
+          "quote": "Seek emergency care immediately if there is swelling of the face.",
+          "kind": "red_flag",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "4 Red flags",
+          "page": 2
+        }
+      ],
+      "sentences_without_cue": 0,
+      "sentences_too_long": 0,
+      "entries_left_out": 0
+    },
+    "tarpimone_children_2024_en.pdf": {
+      "outcome": "extracted",
+      "problem": null,
+      "page_count": 2,
+      "pages_not_read": [],
+      "parts_not_read": [],
+      "entries": [
+        {
+          "position": 1,
+          "quote": "Children should receive 5 mg/kg of tarpimone once daily.",
+          "kind": "dose",
+          "population": "child",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dose",
+          "page": 1
+        },
+        {
+          "position": 2,
+          "quote": "The maximum dose for children is 100 mg per day.",
+          "kind": "dose",
+          "population": "child",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dose",
+          "page": 1
+        },
+        {
+          "position": 3,
+          "quote": "Liver tests should be repeated after 2 weeks.",
+          "kind": "recommendation",
+          "population": "child",
+          "has_negation": false,
+          "source": "text",
+          "section": "2 Monitoring",
+          "page": 1
+        },
+        {
+          "position": 4,
+          "quote": "Tarpimone must not be given to children under 6 years.",
+          "kind": "contraindication",
+          "population": "child",
+          "has_negation": true,
+          "source": "text",
+          "section": "3 Contraindications",
+          "page": 2
+        },
+        {
+          "position": 5,
+          "quote": "Seek emergency care immediately if a child is unusually sleepy.",
+          "kind": "red_flag",
+          "population": "child",
+          "has_negation": false,
+          "source": "text",
+          "section": "4 Red flags",
+          "page": 2
+        }
+      ],
+      "sentences_without_cue": 0,
+      "sentences_too_long": 0,
+      "entries_left_out": 0
+    },
+    "nebrulan_erwachsene_2023_de.docx": {
+      "outcome": "extracted",
+      "problem": null,
+      "page_count": null,
+      "pages_not_read": [],
+      "parts_not_read": [],
+      "entries": [
+        {
+          "position": 1,
+          "quote": "Erwachsene sollen einmal täglich 30 mg Nebrulan erhalten.",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dosierung",
+          "page": null
+        },
+        {
+          "position": 2,
+          "quote": "Woche | Dosis",
+          "kind": "info",
+          "population": "adult",
+          "has_negation": false,
+          "source": "table",
+          "section": "1 Dosierung",
+          "page": null
+        },
+        {
+          "position": 3,
+          "quote": "1 bis 2 | 15 mg",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "table",
+          "section": "1 Dosierung",
+          "page": null
+        },
+        {
+          "position": 4,
+          "quote": "ab 3 | 30 mg",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "table",
+          "section": "1 Dosierung",
+          "page": null
+        },
+        {
+          "position": 5,
+          "quote": "Akute Blutung",
+          "kind": "contraindication",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "2 Gegenanzeigen",
+          "page": null
+        },
+        {
+          "position": 6,
+          "quote": "Behandlung mit Quelvatrin in den letzten 14 Tagen",
+          "kind": "contraindication",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "2 Gegenanzeigen",
+          "page": null
+        }
+      ],
+      "sentences_without_cue": 1,
+      "sentences_too_long": 0,
+      "entries_left_out": 0
+    },
+    "nebrulan_kinder_2023_de.docx": {
+      "outcome": "extracted",
+      "problem": null,
+      "page_count": null,
+      "pages_not_read": [],
+      "parts_not_read": [],
+      "entries": [
+        {
+          "position": 1,
+          "quote": "Kinder sollen einmal täglich 0,5 mg/kg Nebrulan erhalten.",
+          "kind": "dose",
+          "population": "child",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dosierung",
+          "page": null
+        },
+        {
+          "position": 2,
+          "quote": "Mehr als 15 mg pro Tag sind zu vermeiden.",
+          "kind": "dose",
+          "population": "child",
+          "has_negation": true,
+          "source": "text",
+          "section": "1 Dosierung",
+          "page": null
+        },
+        {
+          "position": 3,
+          "quote": "Nebrulan darf bei Kindern unter 2 Jahren nicht angewendet werden.",
+          "kind": "contraindication",
+          "population": "child",
+          "has_negation": true,
+          "source": "text",
+          "section": "2 Gegenanzeigen",
+          "page": null
+        }
+      ],
+      "sentences_without_cue": 1,
+      "sentences_too_long": 0,
+      "entries_left_out": 0
+    },
+    "quelvatrin_2025_en.txt": {
+      "outcome": "extracted",
+      "problem": null,
+      "page_count": null,
+      "pages_not_read": [],
+      "parts_not_read": [],
+      "entries": [
+        {
+          "position": 1,
+          "quote": "Adults should start with 5 mg of quelvatrin daily.",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dose",
+          "page": null
+        },
+        {
+          "position": 2,
+          "quote": "The maximum dose for adults is 20 mg per day.",
+          "kind": "dose",
+          "population": "adult",
+          "has_negation": false,
+          "source": "text",
+          "section": "1 Dose",
+          "page": null
+        },
+        {
+          "position": 3,
+          "quote": "Quelvatrin must not be given to patients with severe liver disease.",
+          "kind": "contraindication",
+          "population": "unclear",
+          "has_negation": true,
+          "source": "text",
+          "section": "2 Contraindications",
+          "page": null
+        }
+      ],
+      "sentences_without_cue": 2,
+      "sentences_too_long": 0,
+      "entries_left_out": 0
+    }
+  }
+}

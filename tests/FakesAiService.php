@@ -51,7 +51,7 @@ trait FakesAiService
             return array_replace_recursive([
                 'contract_version' => '1' , 'service_version' => '0.1.0' , 'advisory' => true ,
                 'provider' => [ 'name' => 'offline' , 'mode' => 'offline' , 'model' => null , 'ready' => true , 'problem' => null ] ,
-                'tasks'    => [ 'connection-test' , 'medication-safety' , 'schedule-check' ] ,
+                'tasks'    => [ 'connection-test' , 'medication-safety' , 'schedule-check' , 'guideline-extract' ] ,
             ] , $changes);
         }
 
@@ -62,6 +62,7 @@ trait FakesAiService
             {
                 'medication-safety' => $this->medicationResult($sent['payload']['parts']) ,
                 'schedule-check'    => $this->scheduleResult($sent['payload']['steps']) ,
+                'guideline-extract' => $this->guidelineResult($sent['payload']['file_type']) ,
                 default             => [
                     'texts_sha256'            => array_map(static function ($text) { return hash('sha256' , $text); } , $sent['payload']['clinical_texts']) ,
                     'second_layer_redactions' => 0 ,
@@ -103,6 +104,16 @@ trait FakesAiService
             }
         }
         return [ 'outcome' => 'undecided' , 'schedule' => null , 'conflict' => null , 'durations' => $durations ];
+    }
+
+    /**
+     * The real answer for one of the invented guidelines, whatever the file is.
+     */
+    private function guidelineResult(string $file_type): array
+    {
+        $names = [ 'pdf' => 'quelvatrin_2025_de.pdf' , 'docx' => 'nebrulan_erwachsene_2023_de.docx' , 'txt' => 'quelvatrin_2025_en.txt' ];
+
+        return json_decode(file_get_contents(dirname(__DIR__).'/ai-service/contracts/guideline_answer_v1.json') , true)['results'][$names[$file_type]];
     }
 
     protected function signedAnswer(Request $request, array|string $content, int $status = 200, array $changes = [])

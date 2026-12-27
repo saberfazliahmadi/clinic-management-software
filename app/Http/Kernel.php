@@ -67,6 +67,7 @@ class Kernel extends HttpKernel
         'PreventBannedUsers'                                  => \App\Http\Middleware\PreventBannedUsers::class,
         'CheckPageAccessibilityBasedOnLevelOfUser'            => \App\Http\Middleware\CheckPageAccessibilityBasedOnLevelOfUser::class,
         'CheckUserIsClinicOwner'                              => \App\Http\Middleware\CheckUserIsClinicOwner::class,
+        'CheckGuidelinesAreTurnedOn'                          => \App\Http\Middleware\CheckGuidelinesAreTurnedOn::class,
         'CheckRegistrationIsOpen'                             => \App\Http\Middleware\CheckRegistrationIsOpen::class,
         'CheckValidityOfPatientID'                            => \App\Http\Middleware\CheckValidityOfPatientID::class,
         'CheckValidityOfAppointmentID'                        => \App\Http\Middleware\CheckValidityOfAppointmentID::class,

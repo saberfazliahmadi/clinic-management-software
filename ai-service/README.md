@@ -1,6 +1,6 @@
 # AI service of MatabeOnline
 
-A small service that the [main application](../README.md) can ask for advice. At the moment it has two tasks for clinics: a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules, and a check if the steps around an appointment fit together in time. The application uses them only if it has `AI_CLINICAL_CHECKS=true`, because the first one gets texts of patients. Without it the only text is an invented one, for the connection test.
+A small service that the [main application](../README.md) can ask for advice. At the moment it has three tasks for clinics: a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules, a check if the steps around an appointment fit together in time, and a reader that finds passages in the guidelines of a clinic. The application uses them only if it has `AI_CLINICAL_CHECKS=true`, because they get texts of patients and whole files. Without it the only text is an invented one, for the connection test.
 
 > Engineering and research prototype. It is not a certified medical device (no CE or MDR certification) and must not be used for diagnosis or treatment. Doctors decide on their own.
 
@@ -27,6 +27,7 @@ The service listens on `http://127.0.0.1:8100` and does not start without a secr
 | `POST /v1/connection-test` | Yes | Checks the whole way from the application to the provider |
 | `POST /v1/medication-safety` | Yes | Looks for conflicts of the prescribed drugs, see below |
 | `POST /v1/schedule-check` | Yes | Looks for a schedule that fits to all entries, see below |
+| `POST /v1/guideline-extract` | Yes | Finds passages in the file of a guideline, see below |
 
 There are no documentation pages on the server. Every other address needs a signature too.
 
@@ -61,6 +62,25 @@ These steps follow each other:
 5. **Report:** the outcome is `schedule_found`, `conflict` or `undecided`. The last one means that the search used up its limit, one to two seconds of work. The search runs in a thread, so other requests do not wait for it.
 
 A step takes at least one minute, and all times are whole minutes. If the length of a step is not known, the example shows 15 minutes where possible. The order of the steps is a behavior tree here too, and the answer has its audit trace.
+
+## Guidelines
+
+The request has the type (`pdf`, `docx` or `txt`), the language (`de` or `en`), the group of patients of the whole guideline, its title and the file as Base64. [`contracts/guideline_v1.json`](contracts/guideline_v1.json) has the codes and limits, [`contracts/guideline_answer_v1.json`](contracts/guideline_answer_v1.json) a whole example. The tests of both sides read them.
+
+1. **Reading** (`ingestion/`): a separate process reads the file with pypdf or python-docx and is stopped after 8 seconds. Headings, lists and tables of a PDF are found by the size and place of the letters. Encrypted files, scans without text, archives that unpack to a very large size and Word files with tracked changes are refused with a code.
+2. **Passages** (`guidelines/`): fixed German and English words decide which sentences are kept, their kind (`dose`, `contraindication`, `red_flag` or `recommendation`), a negation and the group of patients. The nearest words decide: sentence, section, title, then the choice of the clinic.
+3. **Report:** quotes of the file with section and page, and what was not read. The text of a file is only data. No language model sees it.
+
+| Limit | Value |
+|---|---|
+| Size of the file | 10 MB (14,000,000 bytes for this request only, 256 KiB for the others) |
+| Pages of a PDF | 40 |
+| Passages | 500, each up to 2,000 letters |
+| Files at the same time | 2. A third one gets `429` |
+
+The limit of 40 pages was measured on a laptop with 4 cores: 40 very dense pages take about 7 seconds, 40 usual pages about 1 second, and 60 dense ones would take about 10. The application waits 10 seconds.
+
+`evaluation/` makes the example guidelines in German and English, always with the same bytes: `uv run python -m evaluation.generate`. They are invented, with invented drug names, and **not medical guidance**.
 
 ## Signature
 

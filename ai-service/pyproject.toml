@@ -7,8 +7,12 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.168,<0.169",
     "httpx>=0.29,<0.30",
+    "lxml>=6.2,<7",
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.16,<3",
+    "pypdf>=7.4,<8",
+    "python-docx>=1.2,<2",
+    "snowballstemmer>=3.2,<4",
     "uvicorn>=0.58,<0.59",
 ]
 
@@ -30,17 +34,19 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# For the generator of the invented guidelines
+pythonpath = ["."]
 addopts = "--strict-markers --strict-config -ra"
 filterwarnings = ["error"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "evaluation"]
 plugins = ["pydantic.mypy"]
 
 [tool.ruff]
 line-length = 120
-src = ["src", "tests"]
+src = ["src", "tests", "."]
 
 [tool.ruff.lint]
 select = ["A", "ASYNC", "B", "BLE", "C4", "E", "F", "I", "N", "PT", "RUF", "S", "SIM", "T20", "UP", "W"]
@@ -49,3 +55,11 @@ select = ["A", "ASYNC", "B", "BLE", "C4", "E", "F", "I", "N", "PT", "RUF", "S", 
 "tests/*" = ["S101", "S105", "S106"]
 # Persian digits are part of the texts
 "tests/test_extraction.py" = ["RUF001"]
+# These files have signs that look like others on purpose: spaces, raised numbers, dashes and the two signs for micro
+"src/matabe_ai/ingestion/*" = ["RUF001"]
+"src/matabe_ai/guidelines/*" = ["RUF001"]
+"tests/test_guideline_layout.py" = ["RUF001"]
+
+[[tool.mypy.overrides]]
+module = ["snowballstemmer.*", "lxml.*"]
+ignore_missing_imports = true

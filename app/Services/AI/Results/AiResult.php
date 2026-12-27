@@ -13,6 +13,8 @@ final class AiResult
     public const NOT_AUTHENTICATED = 'not_authenticated' ;
     // The service does not accept the request, for example because the clocks differ
     public const REFUSED           = 'refused' ;
+    // The service works, but it does as much as it can at the moment
+    public const BUSY              = 'busy' ;
     public const FAILED            = 'failed' ;
     public const INVALID_ANSWER    = 'invalid_answer' ;
     // Nothing was sent, because of the texts themselves

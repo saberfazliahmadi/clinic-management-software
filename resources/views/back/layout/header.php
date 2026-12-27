@@ -284,6 +284,19 @@ label
                                         </li>' ;
                                     }
 
+                                    if( Auth::user()->user_level >= config('global.admin_level') && \App\Services\AI\AiSettings::fromConfig()->allowsClinicalChecks() )
+                                    {
+                                        echo '
+                                        <li>
+                                            <span style="float:left;margin-top:15px;margin-left:15px;" >
+                                                <a href="'.route('guidelines.index').'">
+                                                    <span class="fa fa-book" aria-hidden="true" style="float:left;font-size:26px;margin-left:0px;"></span>
+                                                    &nbsp;Guidelines
+                                                </a>
+                                            </span>
+                                        </li>' ;
+                                    }
+
                                     // If the user has a upper level of global.super_admin_level then show route users.edit to him
                                     if( Auth::user()->user_level >= config('global.super_admin_level') )
                                     {
