@@ -630,6 +630,7 @@ echo '
                                     // If there was para-clinic data for this patient
                                     if( $count_result_of_patients_photo > 0)
                                     {
+                                        $count_of_shown_photos = 0 ;
                                         foreach ( $result_of_patients_photo as $key_patient_photo )
                                         {
                                             // show file title in all situations
@@ -661,6 +662,21 @@ echo '
                                                     </div>
                                                 </div>
                                             </a>';
+
+                                            // It sends its own small form at the end of the page, because this one would send all typed texts
+                                            if( $has_photo_checks )
+                                            {
+                                                echo '
+                                            <div class="col-md-3 col-sm-3 col-xs-3" style="font-size:12px;" >
+                                                <button type="submit" form="check_photo_form" formaction="'.route('ehr.check_photo' , encryptDecrypt('encrypt' , $key_patient_photo->patients_photos_id)).'" class="btn btn-info btn-sm" style="white-space:normal;" title="'.e(\App\Services\AI\AiNotice::TEXT).'" >
+                                                    Check the quality of photo #'.e($key_patient_photo->patients_photos_id).' (research prototype)
+                                                </button>
+                                                <br>
+                                                Opens a new tab and saves nothing. The photo goes unchanged to the AI service in the private network of this server.
+                                            </div>';
+                                                // Two photos with their buttons fill a row
+                                                echo ++$count_of_shown_photos % 2 === 0 ? '<div class="clearfix" ></div>' : '' ;
+                                            }
                                         }
                                     }
                                     // END of if there was para-clinic data for this patient
@@ -971,7 +987,17 @@ echo '
 
                 </div>
 
-          </form>
+          </form>' ;
+
+if( $has_photo_checks )
+{
+    echo '
+          <form method="POST" id="check_photo_form" target="_blank" style="display:none;" >
+              <input type="hidden" name="_token" value="'.csrf_token().'" >
+          </form>' ;
+}
+
+echo '
 
       </div>
 

@@ -49,6 +49,7 @@ class PatientsEHRDocumentController extends Controller
             [
                 'title_of_page'                             => 'EHR of Patient'                          ,
                 'has_clinical_checks'                       => AiSettings::fromConfig()->allowsClinicalChecks() ,
+                'has_photo_checks'                          => AiSettings::fromConfig()->allowsPhotoChecks() ,
                 'EHR_document_patient_related_id_encrypted' => $request->encrypted_patient_id            ,
                 'EHR_document_dr_related_id'                => findAdminIdFromUsersTable()               ,
                 'EHR_document_related_appointment_id'       => $request->appointment_id                  ,

@@ -91,6 +91,7 @@ class StateChangingRequestsTest extends TestCase
             'test the AI connection'       => [ '/ai/connection-test' ] ,
             'check a draft'                => [ '/ehr/{patient}/check_draft?keyboard_medications_picker=Rebif' ] ,
             'check a saved EHR'            => [ '/ehr/{ehr}/check_saved' ] ,
+            'check a photo'                => [ '/ehr/photo/{photo}/check' ] ,
             'read a guideline'             => [ '/guidelines/{guideline}/extract' ] ,
             'delete a guideline, by name'  => [ '/guidelines/{guideline}/destroy' ] ,
             'confirm a passage'            => [ '/guidelines/{guideline}/entries/{entry}/confirm?review_round=1' ] ,
@@ -139,6 +140,7 @@ class StateChangingRequestsTest extends TestCase
             'test the AI connection'        => [ 'POST'   , '/ai/connection-test' ] ,
             'check a draft'                 => [ 'POST'   , '/ehr/{patient}/check_draft' , [ 'keyboard_medications_picker' => 'Rebif' ] ] ,
             'check a saved EHR'             => [ 'POST'   , '/ehr/{ehr}/check_saved' ] ,
+            'check a photo'                 => [ 'POST'   , '/ehr/photo/{photo}/check' ] ,
             'upload a guideline'            => [ 'POST'   , '/guidelines' ] ,
             'read a guideline'              => [ 'POST'   , '/guidelines/{guideline}/extract' ] ,
             'ask the guidelines'            => [ 'POST'   , '/guidelines/ask' ] ,
@@ -271,6 +273,8 @@ class StateChangingRequestsTest extends TestCase
             '{payment}'              => $this->received_payment->financial_transaction_id ,
             '{guideline}'            => $this->guideline_entry->guideline_id ,
             '{entry}'                => $this->guideline_entry->id ,
+            // Nobody has to have such a photo: the request stops before
+            '{photo}'                => encryptDecrypt('encrypt' , 1) ,
             '{ehr}'                  => encryptDecrypt('encrypt' , $this->ehr_document->EHR_document_id) ,
         ]);
     }

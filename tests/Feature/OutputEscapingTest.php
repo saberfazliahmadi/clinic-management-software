@@ -11,6 +11,7 @@ use App\Models\User;
 use DOMXPath;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\FakesAiService;
@@ -209,6 +210,38 @@ class OutputEscapingTest extends TestCase
             // The sign ";" ends an entry
             $entry = strstr($this->attackIn($field) , ';' , true);
             $this->assertSame(1 , $dom->query('//*[@id="not_checked"]/li[contains(. , "'.$field.'") and contains(. , "<script>alert(1)</script>")]')->length , $entry);
+        }
+    }
+
+    public function test_the_result_of_the_photo_check_is_shown_only_as_text()
+    {
+        $this->turnClinicalChecksOn();
+        Storage::fake('ehr_photos' , config('filesystems.disks.ehr_photos'));
+        $photo   = patients_photo::firstOrFail();
+        // No attack in the name of the file, because Windows does not allow its signs
+        $photo->update([ 'patients_photos_file_name' => 'photo.jpg' ]);
+        Storage::disk('ehr_photos')->put($photo->pathOfFile() , file_get_contents(self::inventedPhoto('film.jpg')));
+        $preview = null;
+        $this->fakeAiService(function (Request $request) use (&$preview)
+        {
+            $answer = $this->contentOfAnswer($request);
+            $answer['result']['previews']['frame'] = $preview ?? $answer['result']['previews']['frame'];
+            return $this->signedAnswer($request , $answer);
+        });
+        $address = route('ehr.check_photo' , encryptDecrypt('encrypt' , $photo->patients_photos_id));
+
+        $this->assertNothingInjected($this->parsePage($this->get(route('ehr.create' , encryptDecrypt('encrypt' , $this->patient->patient_id)))->assertSee($address , false)));
+        $dom = $this->parsePage($this->post($address)->assertOk());
+        $this->assertNothingInjected($dom);
+        $this->assertShown([ 'first_name' , 'last_name' ] , $dom);
+        $this->assertSame(2 , $dom->query('//*[@role="main"]//img')->length);
+
+        // A preview that is no picture never gets into the page
+        foreach ( [ $this->attackIn('preview') , 'data:image/svg+xml;base64,'.base64_encode('<svg onload="alert(1)"/>') , base64_encode($this->attackIn('preview')) , 'javascript:alert(1)' ] as $preview )
+        {
+            $dom = $this->parsePage($this->post($address)->assertOk()->assertSee('Nothing was checked'));
+            $this->assertNothingInjected($dom);
+            $this->assertSame(0 , $dom->query('//*[@role="main"]//img')->length);
         }
     }
 

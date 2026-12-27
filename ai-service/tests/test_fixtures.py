@@ -18,7 +18,7 @@ def content_of(name: str) -> bytes:
 
 
 def test_the_saved_files_are_exactly_what_the_generator_makes() -> None:
-    assert sorted(file.name for file in FOLDER.iterdir()) == sorted(NAMES)
+    assert sorted(file.name for file in FOLDER.iterdir() if file.is_file()) == sorted(NAMES)
     for guideline in GUIDELINES:
         assert build(guideline) == content_of(guideline.file_name), guideline.file_name
 

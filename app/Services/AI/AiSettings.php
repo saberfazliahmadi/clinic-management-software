@@ -42,6 +42,12 @@ final class AiSettings implements JsonSerializable
         return $this->is_enabled && $this->has_clinical_checks ;
     }
 
+    /** A photo can not be scrubbed, so the service has to be in the private network, also with https **/
+    public function allowsPhotoChecks() : bool
+    {
+        return $this->allowsClinicalChecks() && $this->url !== null && $this->isPrivateHost(self::partsOf($this->url)['host']) ;
+    }
+
     public function isReady() : bool
     {
         return $this->is_enabled && isset($this->url , $this->key , $this->key_id) ;
@@ -75,12 +81,18 @@ final class AiSettings implements JsonSerializable
     // Only scheme, host and port. The texts are not encrypted with http, so it has to stay in the private network
     private function prepareUrl(string $url) : ?string
     {
+        $parts = self::partsOf($url) ;
+
+        return $parts !== null && ($parts['scheme'] === 'https' || $this->isPrivateHost($parts['host'])) ? rtrim($url , '/') : null ;
+    }
+
+    private static function partsOf(string $url) : ?array
+    {
         if( !preg_match('~\A(https?)://(\[[0-9a-f:]+\]|[a-z0-9.-]+)(?::([0-9]{1,5}))?/?\z~i' , $url , $parts) || (int) ($parts[3] ?? 1) > 65535 )
         {
             return null ;
         }
-
-        return strtolower($parts[1]) === 'https' || $this->isPrivateHost(strtolower($parts[2])) ? rtrim($url , '/') : null ;
+        return [ 'scheme' => strtolower($parts[1]) , 'host' => strtolower($parts[2]) ] ;
     }
 
     private function isPrivateHost(string $host) : bool

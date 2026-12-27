@@ -1,0 +1,38 @@
+{
+    "description": "Codes, limits and calculations of POST /v1/photo-check. The tests of both sides read this file. The limits were chosen with invented pictures and not with photos of patients.",
+    "max_file_bytes": 10289152,
+    "max_pixels": 40000000,
+    "preview_side": 480,
+    "max_preview_bytes": 200000,
+    "types": ["jpeg", "png", "gif"],
+    "dispositions": ["REFUSED", "RETAKE_OR_MANUAL_REVIEW", "ADVISORY_ONLY"],
+    "problems": ["not_a_photo", "incomplete", "too_many_pixels", "unreadable", "too_slow"],
+    "methods": ["stands_out", "border_trimmed", "full_frame"],
+    "limits": {
+        "smallest_side": 200,
+        "least_content": 0.005,
+        "most_blur": 2.5,
+        "darkest_highlight": 70,
+        "brightest_shadow": 195,
+        "least_contrast": 25,
+        "much_clipping": 0.3
+    },
+    "retake_reasons": ["too_small", "no_content", "blurry", "too_dark", "too_bright", "low_contrast"],
+    "notes": ["clipped", "region_at_edge"],
+    "patch_side": 28,
+    "token_side": 1568,
+    "decisions": [
+        {"measures": {"content": 0.4, "blur": 2.5, "shadow": 195, "highlight": 220, "black": 0.0, "white": 0.0}, "smaller_side": 200, "reasons": [], "clipped": false},
+        {"measures": {"content": 0.4, "blur": 2.51, "shadow": 20, "highlight": 220, "black": 0.0, "white": 0.0}, "smaller_side": 600, "reasons": ["blurry"], "clipped": false},
+        {"measures": {"content": 0.4, "blur": 0.0, "shadow": 0, "highlight": 69, "black": 0.2, "white": 0.1}, "smaller_side": 600, "reasons": ["too_dark"], "clipped": true},
+        {"measures": {"content": 0.4, "blur": 0.0, "shadow": 196, "highlight": 220, "black": 0.0, "white": 0.29}, "smaller_side": 600, "reasons": ["too_bright", "low_contrast"], "clipped": false},
+        {"measures": {"content": 0.005, "blur": 0.0, "shadow": 100, "highlight": 124, "black": 0.0, "white": 0.0}, "smaller_side": 199, "reasons": ["too_small", "low_contrast"], "clipped": false},
+        {"measures": {"content": 0.0049, "blur": null, "shadow": null, "highlight": null, "black": 1.0, "white": 0.0}, "smaller_side": 600, "reasons": ["no_content"], "clipped": true}
+    ],
+    "tokens": [
+        {"frame": [800, 600], "region": [800, 600], "frame_tokens": 638, "region_tokens": 638, "saved_permille": 0},
+        {"frame": [800, 600], "region": [28, 29], "frame_tokens": 638, "region_tokens": 2, "saved_permille": 996},
+        {"frame": [4000, 3000], "region": [1000, 1000], "frame_tokens": 2352, "region_tokens": 196, "saved_permille": 916},
+        {"frame": [3000, 4001], "region": [1, 4001], "frame_tokens": 2352, "region_tokens": 56, "saved_permille": 976}
+    ]
+}

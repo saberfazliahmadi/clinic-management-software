@@ -10,10 +10,9 @@ from typing import Any
 
 from matabe_ai.guidelines.candidates import extract
 from matabe_ai.ingestion.document import RefusedDocumentError
+from matabe_ai.ingestion.process import limit_memory
 from matabe_ai.ingestion.reader import read_document
 from matabe_ai.privacy.safe_log import location_of
-
-MAX_MEMORY_BYTES = 1_500_000_000
 
 
 def answer_to(request: bytes) -> dict[str, Any]:
@@ -32,14 +31,6 @@ def answer_to(request: bytes) -> dict[str, Any]:
         "parts_not_read": document.parts_not_read,
         **asdict(extraction),
     }
-
-
-def limit_memory() -> None:
-    # Windows has no such limit. There only the size of the file and the time protect the computer
-    if sys.platform != "win32":
-        import resource
-
-        resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY_BYTES, MAX_MEMORY_BYTES))
 
 
 def main() -> None:

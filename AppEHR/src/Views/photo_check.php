@@ -1,0 +1,123 @@
+<?php
+use App\Services\AI\Tasks\PhotoWords;
+
+// Add your custom css files here.
+$extra_links_header = '' ;
+// Add your custom js files here.
+$extra_links_footer = '' ;
+// Call the header
+require_once '../resources/views/back/layout/header.php' ;
+
+echo '
+<div class="right_col" role="main" >
+    <center>
+        <h3>'.e($title_of_page).'</h3>
+        <p>Patient: <strong>'.e($patient_name).'</strong>, <a href="'.e($address_of_photo).'" target="_blank" rel="noopener" >Photo #'.e($photo_id).'</a></p>
+    </center>
+
+    <div class="col-md-12 col-sm-12 col-xs-12" style="margin-bottom:100px;text-align:left;font-size:16px;overflow-wrap:break-word;" >
+        <div class="alert alert-warning" role="note" style="color:#333;text-shadow:none;" >
+            '.e($notice).'
+        </div>' ;
+
+if( $report === null )
+{
+    echo '
+        <h4 id="check_outcome" >Nothing was checked</h4>
+        <p>'.e($explanation).'</p>
+        <p>The photo is not changed and can still be opened. All other pages of the clinic work without this check.</p>' ;
+}
+else
+{
+    [ $headline , $meaning ] = PhotoWords::DISPOSITIONS[$report['disposition']] ;
+    echo '
+        <h4 id="check_outcome" >'.e($headline).'</h4>
+        <p>'.e($meaning).'</p>' ;
+    if( $report['problem'] !== null )
+    {
+        echo '
+        <p><strong>'.e(PhotoWords::PROBLEMS[$report['problem']]).'</strong></p>' ;
+    }
+
+    if( $report['reasons'] !== [] || $report['notes'] !== [] )
+    {
+        echo '
+        <ul id="photo_reasons" >' ;
+        foreach ( $report['reasons'] as $reason )
+        {
+            echo '
+            <li><strong>'.e(PhotoWords::REASONS[$reason]).'</strong></li>' ;
+        }
+        foreach ( $report['notes'] as $note )
+        {
+            echo '
+            <li>'.e(PhotoWords::NOTES[$note]).'</li>' ;
+        }
+        echo '
+        </ul>' ;
+    }
+    echo '
+        <p>This check only looks at the quality of the picture. It says nothing about a disease or about what the photo shows. Its limits were chosen with invented pictures and never compared with real photos.</p>' ;
+
+    if( $report['region'] !== null )
+    {
+        $region = $report['region'] ;
+        echo '
+        <div id="photo_region" >
+            <h4>'.e(PhotoWords::METHODS[$region['method']]).'</h4>
+            <p>'.e($region['width']).' x '.e($region['height']).' of '.e($report['photo']['width']).' x '.e($report['photo']['height']).' pixels. This part was found by its color and brightness. It can be the wrong one, and an important detail can be outside of it.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:16px;" >
+                <figure>
+                    <img src="'.e($report['previews']['frame']).'" alt="The photo with everything outside of this part covered in grey" style="max-width:100%;border:1px solid #ddd;" >
+                    <figcaption>Everything else is covered</figcaption>
+                </figure>
+                <figure>
+                    <img src="'.e($report['previews']['region']).'" alt="Only this part of the photo" style="max-width:100%;border:1px solid #ddd;" >
+                    <figcaption>Only this part</figcaption>
+                </figure>
+            </div>
+            <p>The covered picture hides only what is outside of this part. It is not anonymous: nobody looked for faces or written names in it.</p>
+            <p>A vision model would need about '.e($region['region_tokens']).' instead of '.e($region['frame_tokens']).' image tokens for this part ('.e(number_format($region['saved_permille'] / 10 , 1)).' % fewer). This is only an estimate, because no photo is sent to such a model.</p>
+        </div>' ;
+    }
+
+    if( $report['measures'] !== null )
+    {
+        $measures = $report['measures'] ;
+        $rows     =
+        [
+            'Share of the photo that shows something' => number_format($measures['content'] * 100 , 1).' %' ,
+            'Width of the blur at a longest side of 1024 pixels' => $measures['blur'] === null ? 'not measured' : number_format($measures['blur'] , 1).' pixels (limit: '.PhotoWords::LIMITS['most_blur'].')' ,
+            'Dark and bright end of the content, from 0 to 255'  => $measures['blur'] === null ? 'not measured' : $measures['shadow'].' and '.$measures['highlight'] ,
+            'Almost black, almost white'              => number_format($measures['black'] * 100 , 1).' %, '.number_format($measures['white'] * 100 , 1).' %' ,
+        ] ;
+        echo '
+        <h4>What was measured</h4>
+        <div class="table-responsive" >
+            <table id="photo_measures" class="table table-striped table-bordered" style="background-color:white;text-align:left;font-size:13px;" >
+                <tbody>' ;
+                foreach ( $rows as $name => $value )
+                {
+                    echo '
+                    <tr><th scope="row" >'.e($name).'</th><td>'.e($value).'</td></tr>' ;
+                }
+                echo '
+                </tbody>
+            </table>
+        </div>' ;
+    }
+
+    echo '
+        <h4>How this answer was made</h4>
+        <p>With fixed rules and no language model. This result is only shown here and not saved.</p>' ;
+    $steps_of_trace = $report['steps'] ;
+    include '../resources/views/back/layout/ai_audit_trace.php' ;
+}
+
+echo '
+        <p>You can close this tab. The page you came from is still open.</p>
+    </div>
+</div>' ;
+
+// Call the footer
+require_once '../resources/views/back/layout/footer.php' ;

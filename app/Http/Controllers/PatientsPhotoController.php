@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 and the show() method, which checks the clinic of the user, is the only way to open them **/
 class PatientsPhotoController extends Controller
 {
-    private const DISK = 'ehr_photos' ;
+    public const DISK = 'ehr_photos' ;
 
     public function show($encrypted_photo_id)
     {

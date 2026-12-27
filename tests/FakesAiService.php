@@ -54,7 +54,7 @@ trait FakesAiService
             return array_replace_recursive([
                 'contract_version' => '1' , 'service_version' => '0.1.0' , 'advisory' => true ,
                 'provider' => [ 'name' => 'offline' , 'mode' => 'offline' , 'model' => null , 'ready' => true , 'problem' => null ] ,
-                'tasks'    => [ 'connection-test' , 'medication-safety' , 'schedule-check' , 'guideline-extract' , 'guideline-index' , 'guideline-ask' ] ,
+                'tasks'    => [ 'connection-test' , 'medication-safety' , 'schedule-check' , 'guideline-extract' , 'guideline-index' , 'guideline-ask' , 'photo-check' ] ,
             ] , $changes);
         }
 
@@ -68,6 +68,7 @@ trait FakesAiService
                 'guideline-extract' => $this->guidelineResult($sent['payload']['file_type']) ,
                 'guideline-index'   => $this->indexResult($sent['payload']) ,
                 'guideline-ask'     => $this->askResult($sent['payload']) ,
+                'photo-check'       => $this->photoResult($sent['payload']) ,
                 default             => [
                     'texts_sha256'            => array_map(static function ($text) { return hash('sha256' , $text); } , $sent['payload']['clinical_texts']) ,
                     'second_layer_redactions' => 0 ,
@@ -162,6 +163,27 @@ trait FakesAiService
                 'conflicts'   => [] , 'answer' => null , 'check' => null ,
             ] ,
         ];
+    }
+
+    /**
+     * The real answer for one of the invented photos, and for every other file that it is no photo.
+     */
+    private function photoResult(array $payload): array
+    {
+        $contract = json_decode(file_get_contents(dirname(__DIR__).'/ai-service/contracts/photo_answer_v1.json') , true);
+        foreach ( $contract['results'] as $name => $result )
+        {
+            if( hash_equals(hash_file('sha256' , self::inventedPhoto($name)) , $payload['sha256']) )
+            {
+                return $result;
+            }
+        }
+        return $contract['refused'];
+    }
+
+    protected static function inventedPhoto(string $name): string
+    {
+        return dirname(__DIR__).'/ai-service/evaluation/fixtures/photos/'.$name;
     }
 
     protected function signedAnswer(Request $request, array|string $content, int $status = 200, array $changes = [])

@@ -1,0 +1,188 @@
+<?php
+namespace Tests\Unit\AI;
+
+use App\Services\AI\Results\PhotoReport;
+use App\Services\AI\Tasks\PhotoWords;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/** The answer comes with a valid signature, but the page still shows only what fits to the photo that was sent **/
+class PhotoReportTest extends TestCase
+{
+    private const TRACE = [ [ 'name' => 'look_at_photo' , 'status' => 'ok' , 'duration_ms' => 1.5 , 'details' => [ 'bytes' => 5 ] ] ] ;
+
+    private static function contract(string $name): array
+    {
+        return json_decode(file_get_contents(dirname(__DIR__ , 3).'/ai-service/contracts/'.$name) , true);
+    }
+
+    private static function photo(string $name): string
+    {
+        return file_get_contents(dirname(__DIR__ , 3).'/ai-service/evaluation/fixtures/photos/'.$name);
+    }
+
+    private static function reportOf(array $result , string $content): ?array
+    {
+        return PhotoReport::of([ 'result' => $result , 'trace' => [ 'steps' => self::TRACE ] ] , $content);
+    }
+
+    public function test_the_codes_and_limits_are_those_of_the_contract(): void
+    {
+        $contract = self::contract('photo_v1.json');
+
+        $this->assertSame($contract['max_file_bytes'] , PhotoWords::MAX_FILE_BYTES);
+        $this->assertSame([ $contract['preview_side'] , $contract['max_preview_bytes'] ] , [ PhotoWords::PREVIEW_SIDE , PhotoWords::MAX_PREVIEW_BYTES ]);
+        $this->assertSame([ $contract['patch_side'] , $contract['token_side'] ] , [ PhotoWords::PATCH_SIDE , PhotoWords::TOKEN_SIDE ]);
+        $this->assertSame($contract['limits'] , PhotoWords::LIMITS);
+        foreach ( [ 'types' => PhotoWords::TYPES , 'dispositions' => PhotoWords::DISPOSITIONS , 'problems' => PhotoWords::PROBLEMS , 'methods' => PhotoWords::METHODS , 'retake_reasons' => PhotoWords::REASONS , 'notes' => PhotoWords::NOTES ] as $name => $words )
+        {
+            $this->assertSame($contract[$name] , array_keys($words) , $name);
+        }
+    }
+
+    public static function realAnswers(): array
+    {
+        return array_map(static function ($name) { return [ $name ]; } , array_combine($names = [ 'spot.jpg' , 'page.png' , 'film.jpg' , 'blurred.jpg' , 'dark.jpg' ] , $names));
+    }
+
+    #[DataProvider('realAnswers')]
+    public function test_a_real_answer_is_accepted(string $name): void
+    {
+        $result = self::contract('photo_answer_v1.json')['results'][$name];
+        $report = self::reportOf($result , self::photo($name));
+
+        $this->assertSame([ $result['disposition'] , $result['reasons'] , $result['notes'] , self::TRACE ] , [ $report['disposition'] , $report['reasons'] , $report['notes'] , $report['steps'] ]);
+        if( $result['previews'] === null )
+        {
+            $this->assertNull($report['previews']);
+            return;
+        }
+        // The application writes the address itself
+        $this->assertSame([ 'frame' , 'region' ] , array_keys($report['previews']));
+        foreach ( $report['previews'] as $which => $address )
+        {
+            $this->assertSame('data:image/jpeg;base64,'.$result['previews'][$which] , $address);
+        }
+    }
+
+    public function test_a_refused_file_is_accepted_only_without_anything_else(): void
+    {
+        $refused = self::contract('photo_answer_v1.json')['refused'];
+
+        $this->assertSame([ 'REFUSED' , 'not_a_photo' , null ] , array_values(array_intersect_key(self::reportOf($refused , '<svg/>') , [ 'disposition' => 1 , 'problem' => 1 , 'previews' => 1 ])));
+        $this->assertNull(self::reportOf([ 'disposition' => 'ADVISORY_ONLY' ] + $refused , '<svg/>'));
+        $this->assertNull(self::reportOf([ 'problem' => null ] + $refused , '<svg/>'));
+        $this->assertNull(self::reportOf([ 'problem' => 'Zimmermann' ] + $refused , '<svg/>'));
+        $this->assertNull(self::reportOf([ 'reasons' => [ 'blurry' ] ] + $refused , '<svg/>'));
+        $this->assertNull(self::reportOf([ 'measures' => self::contract('photo_answer_v1.json')['results']['spot.jpg']['measures'] ] + $refused , '<svg/>'));
+    }
+
+    public static function decisions(): array
+    {
+        return array_map(static function ($example) { return [ $example ]; } , self::contract('photo_v1.json')['decisions']);
+    }
+
+    #[DataProvider('decisions')]
+    public function test_the_decision_is_worked_out_again(array $example): void
+    {
+        $this->assertSame($example['reasons'] , PhotoReport::reasonsToRetake($example['measures'] , $example['smaller_side']));
+        $this->assertSame($example['clipped'] , PhotoReport::isClipped($example['measures']));
+    }
+
+    public static function tokens(): array
+    {
+        return array_map(static function ($example) { return [ $example ]; } , self::contract('photo_v1.json')['tokens']);
+    }
+
+    #[DataProvider('tokens')]
+    public function test_the_tokens_are_estimated_again(array $example): void
+    {
+        $this->assertSame([ $example['frame_tokens'] , $example['region_tokens'] , $example['saved_permille'] ] , PhotoReport::estimateTokens($example['frame'] , $example['region']));
+    }
+
+    public static function answersThatDoNotFit(): array
+    {
+        $jpeg = static function (int $width , int $height)
+        {
+            // Only a header, but PHP reads the size from it
+            return base64_encode("\xff\xd8\xff\xc0\x00\x11\x08".pack('nn' , $height , $width)."\x03\x01\x11\x00\x02\x11\x00\x03\x11\x00\xff\xda\x00\x02\xff\xd9");
+        };
+
+        return [
+            'milder decision'            => [ 'blurred.jpg' , static function (array &$r) { $r['disposition'] = 'ADVISORY_ONLY'; } ] ,
+            'milder, without the reason' => [ 'blurred.jpg' , static function (array &$r) { $r['disposition'] = 'ADVISORY_ONLY'; $r['reasons'] = []; } ] ,
+            'stricter decision'          => [ 'spot.jpg' , static function (array &$r) { $r['disposition'] = 'RETAKE_OR_MANUAL_REVIEW'; } ] ,
+            'unknown decision'           => [ 'spot.jpg' , static function (array &$r) { $r['disposition'] = 'HEALTHY'; } ] ,
+            'other reason'               => [ 'blurred.jpg' , static function (array &$r) { $r['reasons'] = [ 'too_dark' ]; } ] ,
+            'missing note'               => [ 'film.jpg' , static function (array &$r) { $r['notes'] = []; } ] ,
+            'unknown note'               => [ 'film.jpg' , static function (array &$r) { $r['notes'][] = 'tumor'; } ] ,
+            'unknown field'              => [ 'spot.jpg' , static function (array &$r) { $r['diagnosis'] = 'melanoma'; } ] ,
+            'unknown measure'            => [ 'spot.jpg' , static function (array &$r) { $r['measures']['cancer'] = 0.9; } ] ,
+            'missing measure'            => [ 'spot.jpg' , static function (array &$r) { unset($r['measures']['blur']); } ] ,
+            'measure as a text'          => [ 'spot.jpg' , static function (array &$r) { $r['measures']['blur'] = '0'; } ] ,
+            'share above one'            => [ 'spot.jpg' , static function (array &$r) { $r['measures']['content'] = 1.1; } ] ,
+            'brightness above 255'       => [ 'spot.jpg' , static function (array &$r) { $r['measures']['highlight'] = 256; } ] ,
+            'shadow above highlight'     => [ 'spot.jpg' , static function (array &$r) { $r['measures']['shadow'] = 193; } ] ,
+            'only one measure missing'   => [ 'spot.jpg' , static function (array &$r) { $r['measures']['blur'] = null; } ] ,
+            'another type'               => [ 'spot.jpg' , static function (array &$r) { $r['photo']['type'] = 'png'; } ] ,
+            'another size'               => [ 'spot.jpg' , static function (array &$r) { $r['photo']['width'] = 801; } ] ,
+            'no photo'                   => [ 'spot.jpg' , static function (array &$r) { $r['photo'] = null; } ] ,
+            'problem'                    => [ 'spot.jpg' , static function (array &$r) { $r['problem'] = 'unreadable'; } ] ,
+            'no region'                  => [ 'spot.jpg' , static function (array &$r) { $r['region'] = null; $r['previews'] = null; } ] ,
+            'region outside'             => [ 'spot.jpg' , static function (array &$r) { $r['region']['left'] = 700; } ] ,
+            'region with minus'          => [ 'spot.jpg' , static function (array &$r) { $r['region']['top'] = -1; } ] ,
+            'unknown method'             => [ 'spot.jpg' , static function (array &$r) { $r['region']['method'] = 'lesion'; } ] ,
+            'whole frame that is a part' => [ 'spot.jpg' , static function (array &$r) { $r['region']['method'] = 'full_frame'; } ] ,
+            'more saved tokens'          => [ 'spot.jpg' , static function (array &$r) { $r['region']['saved_permille'] = 999; } ] ,
+            'other tokens'               => [ 'spot.jpg' , static function (array &$r) { $r['region']['region_tokens'] = 1; } ] ,
+            'region of a bad photo'      => [ 'blurred.jpg' , static function (array &$r) { $r['region'] = self::contract('photo_answer_v1.json')['results']['spot.jpg']['region']; } ] ,
+            'previews of a bad photo'    => [ 'blurred.jpg' , static function (array &$r) { $r['previews'] = self::contract('photo_answer_v1.json')['results']['spot.jpg']['previews']; } ] ,
+            'no previews'                => [ 'spot.jpg' , static function (array &$r) { $r['previews'] = null; } ] ,
+            'one preview'                => [ 'spot.jpg' , static function (array &$r) { unset($r['previews']['region']); } ] ,
+            'whole address as preview'   => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = 'data:image/jpeg;base64,'.$r['previews']['frame']; } ] ,
+            'address of a website'       => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = 'https://evil.example/a.jpg'; } ] ,
+            'end of the attribute'       => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] .= '" onerror="alert(1)'; } ] ,
+            'line break in the preview'  => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = chunk_split($r['previews']['frame']); } ] ,
+            'SVG as preview'             => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = base64_encode('<svg onload="alert(1)"/>'); } ] ,
+            'GIF as preview'             => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; } ] ,
+            'only the magic bytes'       => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = base64_encode("\xff\xd8\xff<script>alert(1)</script>"); } ] ,
+            'text behind the preview'    => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = base64_encode(base64_decode($r['previews']['frame']).'<script>'); } ] ,
+            'preview of another size'    => [ 'spot.jpg' , static function (array &$r) use ($jpeg) { $r['previews']['frame'] = $jpeg(480 , 361); } ] ,
+            'preview that is too large'  => [ 'spot.jpg' , static function (array &$r) { $jpeg = base64_decode($r['previews']['frame']); $r['previews']['frame'] = base64_encode(substr($jpeg , 0 , -2).str_repeat("\0" , 200000)."\xff\xd9"); } ] ,
+            'preview as a list'          => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = [ $r['previews']['frame'] ]; } ] ,
+        ];
+    }
+
+    #[DataProvider('answersThatDoNotFit')]
+    public function test_an_answer_that_does_not_fit_is_not_used(string $name , callable $change): void
+    {
+        $result = self::contract('photo_answer_v1.json')['results'][$name];
+        $change($result);
+
+        $this->assertNull(self::reportOf($result , self::photo($name)));
+    }
+
+    public function test_a_png_preview_gets_the_address_of_its_own_type(): void
+    {
+        $chunk  = static fn (string $name , string $data) => pack('N' , strlen($data)).$name.$data.pack('N' , crc32($name.$data));
+        $png    = base64_encode("\x89PNG\r\n\x1a\n".$chunk('IHDR' , pack('NNC5' , 480 , 360 , 8 , 2 , 0 , 0 , 0)).$chunk('IEND' , ''));
+        $result = self::contract('photo_answer_v1.json')['results']['spot.jpg'];
+        $result['previews']['frame'] = $png;
+
+        $this->assertSame('data:image/png;base64,'.$png , self::reportOf($result , self::photo('spot.jpg'))['previews']['frame']);
+    }
+
+    public function test_the_answer_for_another_photo_is_not_used(): void
+    {
+        $this->assertNull(self::reportOf(self::contract('photo_answer_v1.json')['results']['spot.jpg'] , self::photo('film.jpg')));
+        $this->assertNull(self::reportOf(self::contract('photo_answer_v1.json')['results']['spot.jpg'] , '<svg/>'));
+    }
+
+    public function test_a_trace_with_a_text_is_not_used(): void
+    {
+        $answer = [ 'result' => self::contract('photo_answer_v1.json')['results']['spot.jpg'] , 'trace' => [ 'steps' => [ [ 'details' => [ 'note' => 'Mary Smith' ] ] + self::TRACE[0] ] ] ];
+
+        $this->assertNull(PhotoReport::of($answer , self::photo('spot.jpg')));
+        $this->assertNull(PhotoReport::of([] , self::photo('spot.jpg')));
+    }
+}

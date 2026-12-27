@@ -1,0 +1,66 @@
+<?php
+namespace App\Services\AI\Tasks;
+
+/** The codes and limits of ai-service/contracts/photo_v1.json with the words of the page. Change both together **/
+final class PhotoWords
+{
+    // As in the form of the health record: 10048 KB
+    public const MAX_FILE_BYTES    = 10048 * 1024 ;
+    public const PREVIEW_SIDE      = 480 ;
+    public const MAX_PREVIEW_BYTES = 200000 ;
+    public const PATCH_SIDE        = 28 ;
+    public const TOKEN_SIDE        = 1568 ;
+
+    public const TYPES = [ 'jpeg' => IMAGETYPE_JPEG , 'png' => IMAGETYPE_PNG , 'gif' => IMAGETYPE_GIF ] ;
+
+    public const LIMITS =
+    [
+        'smallest_side'     => 200 ,
+        'least_content'     => 0.005 ,
+        'most_blur'         => 2.5 ,
+        'darkest_highlight' => 70 ,
+        'brightest_shadow'  => 195 ,
+        'least_contrast'    => 25 ,
+        'much_clipping'     => 0.3 ,
+    ];
+
+    // Each with its meaning, the strictest first
+    public const DISPOSITIONS =
+    [
+        'REFUSED'                 => [ 'This photo was not checked' , 'The file could not be used:' ] ,
+        'RETAKE_OR_MANUAL_REVIEW' => [ 'Take this photo again or look at it closely' , 'With these problems a check of details would only be a guess, so it stopped here. Doctors decide if the photo is good enough.' ] ,
+        'ADVISORY_ONLY'           => [ 'No quality problem was found' , 'The fixed rules found no blur and no wrong exposure. They can miss a problem, so please look at the photo on your own.' ] ,
+    ];
+
+    public const PROBLEMS =
+    [
+        'not_a_photo'     => 'It is not a JPEG, PNG or GIF photo.' ,
+        'incomplete'      => 'The end of the file is missing.' ,
+        'too_many_pixels' => 'The photo has more than 40 million pixels.' ,
+        'unreadable'      => 'The file is damaged or has an unusual format.' ,
+        'too_slow'        => 'Reading the photo took too long.' ,
+    ];
+
+    public const REASONS =
+    [
+        'too_small'    => 'The photo is too small: its shorter side has fewer than 200 pixels.' ,
+        'no_content'   => 'Nearly nothing can be seen in the photo.' ,
+        'blurry'       => 'The photo is blurry.' ,
+        'too_dark'     => 'The photo is too dark.' ,
+        'too_bright'   => 'The photo is too bright.' ,
+        'low_contrast' => 'Light and dark parts are nearly the same.' ,
+    ];
+
+    public const NOTES =
+    [
+        'clipped'        => 'A large part of the photo is almost black or almost white. This is normal for radiographs and scans of a page. In another photo, details can be missing there.' ,
+        'region_at_edge' => 'The part that stands out touches the edge of the photo, so a piece of it can be missing.' ,
+    ];
+
+    public const METHODS =
+    [
+        'stands_out'     => 'The part that stands out from a calm background' ,
+        'border_trimmed' => 'The photo without its empty border' ,
+        'full_frame'     => 'The whole photo, because no part of it stands out clearly' ,
+    ];
+}

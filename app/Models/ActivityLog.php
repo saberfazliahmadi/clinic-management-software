@@ -36,6 +36,7 @@ class ActivityLog extends Model
         'ehr.send_message'    => [ 'EHR'         , 'Sent a message to a patient' ] ,
         'ehr.check_draft'     => [ 'Patient'     , 'Checked the medications of a patient before saving' ] ,
         'ehr.check_saved'     => [ 'EHR'         , 'Checked the medications of a saved health record' ] ,
+        'ehr.check_photo'     => [ 'Photo'       , 'Checked the quality of a photo' ] ,
         'guideline.upload'       => [ 'Guideline' , 'Uploaded a guideline' ] ,
         'guideline.extract'      => [ 'Guideline' , 'Let the AI service look for the passages of a guideline' ] ,
         'guideline.view_file'    => [ 'Guideline' , 'Downloaded the file of a guideline' ] ,

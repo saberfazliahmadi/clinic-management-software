@@ -20,6 +20,9 @@ final class AiResult
     // Nothing was sent, because of the texts themselves
     public const NO_MEDICATION     = 'no_medication' ;
     public const TOO_LARGE         = 'too_large' ;
+    public const EMPTY_FILE        = 'empty_file' ;
+    // A photo is sent only inside of the private network
+    public const NOT_PRIVATE       = 'not_private' ;
     public const NOT_SCRUBBED      = 'not_scrubbed' ;
     public const NO_PASSAGES       = 'no_passages' ;
     // The service lost the passages again, right after it got them

@@ -11,17 +11,22 @@ from matabe_ai.privacy.safe_log import log_event
 
 # -I: neither the folder nor the environment can bring in other code
 _COMMAND = [sys.executable, "-I", "-m", "matabe_ai.ingestion.worker"]
+MAX_MEMORY_BYTES = 1_500_000_000
 
 
 def read_in_own_process(kind: str, content: bytes, seconds: float) -> dict[str, Any]:
+    return run_worker(_COMMAND, kind.encode() + b"\n" + content, seconds, environment())
+
+
+def run_worker(command: list[str], request: bytes, seconds: float, variables: dict[str, str]) -> dict[str, Any]:
     try:
         finished = subprocess.run(  # noqa: S603
-            _COMMAND,
-            input=kind.encode() + b"\n" + content,
+            command,
+            input=request,
             stdout=subprocess.PIPE,
             # A library could print a part of the file
             stderr=subprocess.DEVNULL,
-            env=environment(),
+            env=variables,
             timeout=seconds,
             check=False,
         )
@@ -50,3 +55,12 @@ def read_answer(output: bytes) -> dict[str, Any]:
     if "problem" in answer:
         raise RefusedDocumentError(answer["problem"])
     return answer
+
+
+def limit_memory() -> None:
+    """The process calls this itself before it reads anything."""
+    # Windows has no such limit. There only the size of the file and the time protect the computer
+    if sys.platform != "win32":
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY_BYTES, MAX_MEMORY_BYTES))

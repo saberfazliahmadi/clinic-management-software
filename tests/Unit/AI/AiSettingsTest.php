@@ -81,6 +81,24 @@ class AiSettingsTest extends TestCase
         $this->assertSame(rtrim($url , '/') , $settings->url());
     }
 
+    public static function addressesForPhotos(): array
+    {
+        return [
+            [ 'http://127.0.0.1:8100' , true ] , [ 'https://127.0.0.1:8100' , true ] , [ 'https://localhost' , true ] , [ 'http://[::1]:8100' , true ] , [ 'https://10.0.0.5' , true ] ,
+            [ 'https://AI-Service:8100' , true ] , [ 'http://host.docker.internal:8100' , true ] ,
+            [ 'https://ai.example.com' , false ] , [ 'https://8.8.8.8' , false ] , [ 'https://127.0.0.1.example.com' , false ] , [ 'https://169.254.169.254' , false ] ,
+            [ 'https://2130706433' , false ] , [ 'https://[2001:4860:4860::8888]' , false ] , [ 'http://8.8.8.8' , false ] , [ '' , false ] , [ null , false ] ,
+        ];
+    }
+
+    #[DataProvider('addressesForPhotos')]
+    public function test_photos_stay_in_the_private_network_also_with_https(?string $url , bool $is_allowed): void
+    {
+        $this->assertSame($is_allowed , self::settings([ 'url' => $url , 'clinical_checks' => true ])->allowsPhotoChecks());
+        $this->assertFalse(self::settings([ 'url' => $url ])->allowsPhotoChecks());
+        $this->assertFalse(self::settings([ 'url' => $url , 'clinical_checks' => true , 'enabled' => false ])->allowsPhotoChecks());
+    }
+
     public static function addressesThatAreNotSafe(): array
     {
         return [

@@ -124,8 +124,9 @@ class AiServiceTest extends TestCase
         return [
             'on'  => [ true , 'are sent to the AI service, without the known personal data' , 'no data of your patients is sent' ] ,
             'on, for appointments' => [ true , 'The schedule check sends only clock times, lengths and the numbers of the steps' , 'are turned off' ] ,
+            'on, for photos' => [ true , 'A photo of a patient is sent without any change when somebody presses its button' , 'are turned off' ] ,
             'off' => [ false , 'no data of your patients is sent' , 'are sent to the AI service' ] ,
-            'off, for appointments' => [ false , 'The medication check, the schedule check and the guidelines are turned off on this server' , 'The schedule check sends' ] ,
+            'off, for appointments' => [ false , 'The medication check, the schedule check, the guidelines and the photo check are turned off on this server' , 'The schedule check sends' ] ,
         ];
     }
 

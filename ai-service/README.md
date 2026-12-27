@@ -1,6 +1,6 @@
 # AI service of MatabeOnline
 
-A small service that the [main application](../README.md) can ask for advice. At the moment it has three tasks for clinics: a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules, a check if the steps around an appointment fit together in time, and a reader and a search for the guidelines of a clinic. The application uses them only if it has `AI_CLINICAL_CHECKS=true`, because they get texts of patients and whole files. Without it the only text is an invented one, for the connection test.
+A small service that the [main application](../README.md) can ask for advice. At the moment it has four tasks for clinics: a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules, a check if the steps around an appointment fit together in time, a reader and a search for the guidelines of a clinic, and a check of the quality of a photo. The application uses them only if it has `AI_CLINICAL_CHECKS=true`, because they get texts of patients, photos and whole files. Without it the only text is an invented one, for the connection test.
 
 > Engineering and research prototype. It is not a certified medical device (no CE or MDR certification) and must not be used for diagnosis or treatment. Doctors decide on their own.
 
@@ -30,6 +30,7 @@ The service listens on `http://127.0.0.1:8100` and does not start without a secr
 | `POST /v1/guideline-extract` | Yes | Finds passages in the file of a guideline, see below |
 | `POST /v1/guideline-index` | Yes | Loads the confirmed passages of a clinic into the memory, in place of the old ones |
 | `POST /v1/guideline-ask` | Yes | Finds the loaded passages that fit a question, see below |
+| `POST /v1/photo-check` | Yes | Tells if a photo can be judged and which part of it stands out, see below |
 
 There are no documentation pages on the server. Every other address needs a signature too.
 
@@ -179,6 +180,28 @@ There are five layers against attacks:
 - Both refused harmless questions were not taken for attacks. The search found no passage that fits well enough.
 - After these rules the search evaluation above still has Hit@1 0.935 and Hit@5 0.968 for the tuning questions, and 0.808 and 0.846 for the held-out ones.
 - A sentence with the right words can still be wrong, for example with another order of the words. That is why the passages always stay below it.
+
+## Photo check
+
+The request has the photo as Base64 and its SHA-256, and no name, title or number. The answer has codes, measures and two small previews. [`contracts/photo_v1.json`](contracts/photo_v1.json) has the codes, limits and calculations, [`contracts/photo_answer_v1.json`](contracts/photo_answer_v1.json) whole real answers. The tests of both sides read them, and the application works out the decision again.
+
+This task uses only fixed rules with OpenCV and NumPy. **No language model gets the photo or anything about it**, also if one is set. The answer says nothing about a disease.
+
+1. **Beginning of the file** (`vision/header.py`): only JPEG, PNG and GIF, at most 40 million pixels, and the end of the file has to be there. This is checked before anything is decoded, so a small file with a huge picture is refused at once.
+2. **Own process** (`vision/worker.py`): the photo is decoded in a separate process without the secret. It is stopped after 8 seconds, and on Linux it has at most 1.5 GB of memory.
+3. **Quality** (`vision/quality.py`): blur, brightness and contrast are measured only where the photo shows something, because a radiograph is mostly black. The blur is the width of an edge in pixels, and noise is removed from the measure so that it does not look like sharpness.
+4. **Decision** (`vision/policy.py`), the first one that fits wins: `REFUSED`, `RETAKE_OR_MANUAL_REVIEW`, `ADVISORY_ONLY`. After the first two there are no further steps.
+5. **Region** (`vision/roi.py`): what differs from the calm color along the edges. If the edges are not calm, only an empty border is cut off, or the whole frame is used.
+6. **Previews:** at most 480 pixels, without the hidden data of the file. One has everything outside of the region covered. **It is not anonymous**: nobody looks for faces or written names.
+
+The saved image tokens are an estimate for squares of 28 pixels: `1 - region / whole frame`, both in the same scale. Models count differently, and no photo is sent to one.
+
+| Limit | Value |
+|---|---|
+| Size of the photo | 10,048 KB, as in the form of the application (15,000,000 bytes for this request) |
+| Photos at the same time | 2. A third one gets `429` |
+
+The limits of the quality were chosen with invented pictures: a spot, a page and bars like on a radiograph. No photo of a patient was used, and nobody compared the results with the eye of a doctor. A part of a JPEG that is damaged in the middle can stay unnoticed. `uv run python -m evaluation.photos` draws the pictures of the tests.
 
 ## Signature
 

@@ -5,6 +5,8 @@ use App\Models\ActivityLog;
 use App\Models\Guideline;
 use App\Models\GuidelineEntry;
 use App\Models\patients_appointment;
+use App\Models\patients_general_info;
+use App\Models\patients_photo;
 use App\Models\User;
 use App\Services\AI\Http\AiClient;
 use App\Services\AI\Http\RequestSigner;
@@ -12,6 +14,7 @@ use AppEHR\Models\PatientsEHRDocument;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -64,6 +67,7 @@ class AiServiceBridgeTest extends TestCase
         chdir(public_path());
         config([ 'services.ai' => [ 'enabled' => true , 'clinical_checks' => true , 'url' => 'http://127.0.0.1:'.self::$port , 'secret' => self::$secret , 'key_id' => 'k1' ] ]);
         $this->fakeGuidelineDisk();
+        Storage::fake('ehr_photos' , config('filesystems.disks.ehr_photos'));
         $this->clinic_owner = $this->createClinicOwner();
         $this->actingAs($this->clinic_owner);
     }
@@ -71,6 +75,7 @@ class AiServiceBridgeTest extends TestCase
     public function tearDown(): void
     {
         chdir($this->working_directory);
+        File::deleteDirectory(storage_path('framework/testing/disks/ehr_photos'));
 
         parent::tearDown();
     }
@@ -497,6 +502,79 @@ class AiServiceBridgeTest extends TestCase
         }
     }
 
+    public static function photos(): array
+    {
+        return [
+            'good photo'          => [ 'spot.jpg' , null , [ 'No quality problem was found' , 'The part that stands out' ] , 2 ] ,
+            'good page, as PNG'   => [ 'page.png' , null , [ 'No quality problem was found' , 'The part that stands out' ] , 2 ] ,
+            'radiograph'          => [ 'film.jpg' , null , [ 'No quality problem was found' , 'almost black or almost white' ] , 2 ] ,
+            'blurry photo'        => [ 'blurred.jpg' , null , [ 'Take this photo again' , 'The photo is blurry.' ] , 0 ] ,
+            'dark photo'          => [ 'dark.jpg' , null , [ 'Take this photo again' , 'The photo is too dark.' ] , 0 ] ,
+            'file without an end' => [ 'spot.jpg' , 20000 , [ 'This photo was not checked' , 'The end of the file is missing.' ] , 0 ] ,
+        ];
+    }
+
+    #[DataProvider('photos')]
+    public function test_a_photo_is_checked_by_the_real_service(string $name , ?int $bytes , array $texts , int $previews): void
+    {
+        $photo = $this->createPhotoOf($this->createPatientOf($this->clinic_owner) , substr(self::inventedPhoto($name) , 0 , $bytes));
+
+        $response = $this->checkPhoto($photo)->assertOk()->assertSee('look_at_photo');
+
+        foreach ( $texts as $text )
+        {
+            $response->assertSee($text);
+        }
+        $this->assertSame($previews , substr_count($response->getContent() , 'src="data:image/jpeg;base64,/9j/'));
+        $this->assertSame([ $photo->patients_photos_id ] , ActivityLog::where('action' , 'ehr.check_photo')->pluck('entity_id')->all());
+        $this->assertSame([ $photo->pathOfFile() ] , Storage::disk('ehr_photos')->allFiles());
+    }
+
+    public function test_an_old_svg_file_is_refused_by_the_real_service(): void
+    {
+        $photo = $this->createPhotoOf($this->createPatientOf($this->clinic_owner) , '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+
+        $this->checkPhoto($photo)->assertOk()->assertSee('not a JPEG, PNG or GIF photo')->assertDontSee('alert(1)' , false);
+    }
+
+    public function test_the_largest_upload_goes_through(): void
+    {
+        // The bytes behind the end belong to the file, but not to the picture
+        $content = str_pad(self::inventedPhoto('spot.jpg') , 10048 * 1024 , "\0");
+
+        $this->checkPhoto($this->createPhotoOf($this->createPatientOf($this->clinic_owner) , $content))->assertOk()->assertSee('No quality problem was found');
+    }
+
+    public function test_a_photo_of_another_clinic_never_reaches_the_service(): void
+    {
+        $other_owner = $this->createClinicOwner();
+        $photo       = $this->createPhotoOf($this->createPatientOf($other_owner) , self::inventedPhoto('spot.jpg'));
+
+        $this->checkPhoto($photo)->assertNotFound();
+        $this->assertSame(0 , ActivityLog::count());
+
+        $this->actingAs($other_owner);
+        $this->checkPhoto($photo)->assertOk()->assertSee('No quality problem was found');
+        $this->assertSame([ $other_owner->id ] , ActivityLog::pluck('clinic_id')->all());
+    }
+
+    public function test_photos_can_be_opened_when_the_service_was_stopped(): void
+    {
+        $photo = $this->createPhotoOf($this->createPatientOf($this->clinic_owner) , self::inventedPhoto('spot.jpg'));
+        self::$service->stop(0);
+        try
+        {
+            $started_at = microtime(true);
+            $this->checkPhoto($photo)->assertOk()->assertSee('Nothing was checked')->assertSee('does not answer');
+            $this->assertLessThan(3.5 , microtime(true) - $started_at);
+            $this->get(route('ehr.photo' , encryptDecrypt('encrypt' , $photo->patients_photos_id)))->assertOk();
+        }
+        finally
+        {
+            self::startService();
+        }
+    }
+
     public function test_the_service_logs_neither_texts_nor_secrets(): void
     {
         // A new one, so that no line of an earlier test arrives late
@@ -508,22 +586,47 @@ class AiServiceBridgeTest extends TestCase
         $this->post($this->addressOfScheduleCheck() , [ 'steps' => [ 2 => [ 'kind' => 'fasting' , 'start_time' => '03:21' , 'minimum_minutes' => 77 ] ] ])->assertSee('One possible schedule was found');
         $this->createEntryOf($this->createGuidelineOf($this->clinic_owner , [ 'status' => 'extracted' ]) , [ 'original_text' => 'Tageshöchstdosis 20 mg' , 'status' => 'confirmed' , 'trust_level' => 1 ]);
         $this->ask('Tageshöchstdosis für Zimmermann')->assertSee('No confirmed passage contains: Zimmermann');
+        $this->checkPhoto($this->createPhotoOf($patient , self::inventedPhoto('spot.jpg')))->assertSee('No quality problem was found');
         $this->answerOf([ 'X-Matabe-Nonce' => 'Zimmermann' ] + $this->signedHeaders('GET' , '/v1/status'));
         usleep(200000);
 
         $log   = self::$service->getErrorOutput().self::$service->getOutput();
         $lines = array_map(static function ($line) { return json_decode($line , true , 512 , JSON_THROW_ON_ERROR); } , preg_split('/\R/' , trim($log)));
 
-        $this->assertSame([ 'start' , ...array_fill(0 , 6 , 'request') , 'refused' ] , array_column($lines , 'event'));
+        $this->assertSame([ 'start' , ...array_fill(0 , 7 , 'request') , 'refused' ] , array_column($lines , 'event'));
         $this->assertSame([ '/v1/connection-test' , $this->clinic_owner->id ] , [ $lines[1]['path'] , $lines[1]['clinic_id'] ]);
         // No field for the times of a schedule
         $this->assertSame([ '/v1/schedule-check' , array_keys($lines[1]) ] , [ $lines[3]['path'] , array_keys($lines[3]) ]);
         $this->assertSame([ '/v1/guideline-ask' , '/v1/guideline-index' , '/v1/guideline-ask' ] , array_column(array_slice($lines , 4 , 3) , 'path'));
         $this->assertSame(array_keys($lines[1]) , array_keys($lines[4]));
+        $this->assertSame([ '/v1/photo-check' , array_keys($lines[1]) ] , [ $lines[7]['path'] , array_keys($lines[7]) ]);
         foreach ( [ 'Penicillin' , 'Tagesh' , 'chstdosis' , 'Quelvatrin' , '[NAME]' , 'Zimmermann' , 'epilepsy' , 'seizures' , 'Dalfyra' , 'fampridine' , 'fasting' , self::$secret ] as $private )
         {
             $this->assertStringNotContainsString($private , $log);
         }
+    }
+
+    private static function inventedPhoto(string $name): string
+    {
+        return file_get_contents(dirname(__DIR__ , 2).'/ai-service/evaluation/fixtures/photos/'.$name);
+    }
+
+    private function createPhotoOf(patients_general_info $patient , string $content): patients_photo
+    {
+        $photo = patients_photo::create([
+            'patients_photos_file_name'          => 'zimmermann.jpg' ,
+            'patients_photos_file_description'   => 'Knee of Zimmermann' ,
+            'patients_photos_patient_related_id' => $patient->patient_id ,
+            'patients_photos_dr_related_id'      => $patient->patient_dr_related_id ,
+        ]);
+        Storage::disk('ehr_photos')->put($photo->pathOfFile() , $content);
+
+        return $photo;
+    }
+
+    private function checkPhoto(patients_photo $photo): TestResponse
+    {
+        return $this->post(route('ehr.check_photo' , encryptDecrypt('encrypt' , $photo->patients_photos_id)));
     }
 
     private function ask(string $question): TestResponse

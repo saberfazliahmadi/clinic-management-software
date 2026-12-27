@@ -3,6 +3,7 @@ namespace Tests\Feature;
 
 use App\Models\ActivityLog;
 use App\Models\financial_transaction;
+use App\Models\patients_photo;
 use App\Models\User;
 use AppEHR\Models\PatientsEHRDocument;
 use Illuminate\Http\UploadedFile;
@@ -173,6 +174,7 @@ class ActivityLogTest extends TestCase
             'send a message'         => [ 'admin' , 'POST'   , '/ehr/{ehr}/send_message'      , [ 'channel' => 'sms' ] , [ 'ehr.send_message' , 'ehr.send_message' , 'EHR' , 401 ] , [ 'users' , [ 'id' => 11 , 'notif_sms_credit' => 99 ] ] ] ,
             'check a draft'          => [ 'admin' , 'POST'   , '/ehr/{patient}/check_draft'   , [ 'keyboard_medications_picker' => 'Rebif' ] , [ 'ehr.check_draft' , 'ehr.check_draft' , 'Patient' , 101 ] , null ] ,
             'check a saved EHR'      => [ 'admin' , 'POST'   , '/ehr/{ehr}/check_saved'       , [] , [ 'ehr.check_saved' , 'ehr.check_saved' , 'EHR' , 401 ] , null ] ,
+            'check a photo'          => [ 'admin' , 'POST'   , '/ehr/photo/{photo}/check'     , [] , [ 'ehr.check_photo' , 'ehr.check_photo' , 'Photo' , 701 ] , null ] ,
             'check a schedule'       => [ 'admin' , 'POST'   , '/appointments/201/schedule_check' , self::SCHEDULE , [ 'appointments.schedule_check.run' , 'appointment.check_schedule' , 'Appointment' , 201 ] , null ] ,
             'upload a guideline'     => [ 'admin' , 'POST'   , '/guidelines'                  , self::guidelineForm([ 'title' => 'Zimmermann' ]) , [ 'guidelines.store' , 'guideline.upload' , 'Guideline' , 504 ] , [ 'guidelines' , [ 'id' => 504 , 'clinic_id' => 11 , 'uploader_user_id' => 12 ] ] ] ,
             'read a guideline'       => [ 'admin' , 'POST'   , '/guidelines/503/extract'      , [] , [ 'guidelines.extract' , 'guideline.extract' , 'Guideline' , 503 ] , [ 'guidelines' , [ 'id' => 503 , 'status' => 'extracted' ] ] ] ,
@@ -486,6 +488,12 @@ class ActivityLogTest extends TestCase
             '{name}'          => encryptDecrypt('encrypt' , 'Wolfgang Zimmermann') ,
             '{admin}'         => encryptDecrypt('encrypt' , 12) ,
         ];
+        if( str_contains($address , '{photo}') )
+        {
+            $photo = patients_photo::forceCreate([ 'patients_photos_id' => 701 , 'patients_photos_file_name' => 'Zimmermann.jpg' , 'patients_photos_file_description' => 'Laser' , 'patients_photos_patient_related_id' => 101 , 'patients_photos_dr_related_id' => 11 ]);
+            Storage::disk('ehr_photos')->put($photo->pathOfFile() , file_get_contents(self::inventedPhoto('spot.jpg')));
+            $values['{photo}'] = encryptDecrypt('encrypt' , 701);
+        }
         array_walk_recursive($fields , function (&$field) use ($values) { $field = is_string($field) ? strtr($field , $values) : $field; });
 
         return $this->from('/home')->call($method , strtr($address , $values) , $fields);

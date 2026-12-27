@@ -1,0 +1,197 @@
+<?php
+namespace App\Services\AI\Results;
+
+use App\Services\AI\Tasks\PhotoWords;
+
+/** Checks the answer about a photo and works out its decision again. An answer that does not fit in every detail is not used at all **/
+final class PhotoReport
+{
+    private const FIELDS   = [ 'disposition' , 'problem' , 'photo' , 'measures' , 'reasons' , 'notes' , 'region' , 'previews' ] ;
+    private const MEASURES = [ 'content' , 'blur' , 'shadow' , 'highlight' , 'black' , 'white' ] ;
+    private const REGION   = [ 'method' , 'left' , 'top' , 'width' , 'height' , 'frame_tokens' , 'region_tokens' , 'saved_permille' ] ;
+
+    // The first and the last bytes of the only two types that a page shows
+    private const PREVIEWS =
+    [
+        'image/jpeg' => [ "\xff\xd8\xff" , "\xff\xd9" ] ,
+        'image/png'  => [ "\x89PNG\r\n\x1a\n" , "\x00\x00\x00\x00IEND\xae\x42\x60\x82" ] ,
+    ];
+
+    /**
+     * @param string $content the photo that was sent
+     * @return array|null the result with the addresses of the previews and the steps, or nothing if it does not fit
+     **/
+    public static function of(array $answer , #[\SensitiveParameter] string $content) : ?array
+    {
+        $result = $answer['result'] ?? null ;
+        $steps  = $answer['trace']['steps'] ?? null ;
+        if( !AnswerFormat::hasExactly($result , self::FIELDS) || !AnswerFormat::isListOf($steps , AnswerFormat::isStepOfTrace(...)) )
+        {
+            return null ;
+        }
+
+        if( $result['problem'] !== null )
+        {
+            return self::isRefusal($result) ? $result + [ 'steps' => $steps ] : null ;
+        }
+        if( !self::isThisPhoto($result['photo'] , $content) || !self::hasValidMeasures($result['measures']) )
+        {
+            return null ;
+        }
+
+        $reasons = self::reasonsToRetake($result['measures'] , min($result['photo']['width'] , $result['photo']['height'])) ;
+        if( $result['reasons'] !== $reasons || $result['disposition'] !== ($reasons === [] ? 'ADVISORY_ONLY' : 'RETAKE_OR_MANUAL_REVIEW') )
+        {
+            return null ;
+        }
+
+        $notes = self::isClipped($result['measures']) ? [ 'clipped' ] : [] ;
+        if( $reasons !== [] )
+        {
+            return $result['notes'] === $notes && $result['region'] === null && $result['previews'] === null ? $result + [ 'steps' => $steps ] : null ;
+        }
+        // Only the service sees if the part touches the edge
+        $can_be_at_edge = ($result['region']['method'] ?? null) === 'stands_out' && $result['notes'] === [ ...$notes , 'region_at_edge' ] ;
+        if( ($result['notes'] !== $notes && !$can_be_at_edge) || !self::isRegionOf($result['photo'] , $result['region']) )
+        {
+            return null ;
+        }
+
+        $previews = self::addressesOfPreviews($result) ;
+        return $previews === null ? null : [ 'previews' => $previews ] + $result + [ 'steps' => $steps ] ;
+    }
+
+    /** The same rules as vision/policy.py of the service **/
+    public static function reasonsToRetake(array $measures , int $smaller_side) : array
+    {
+        $limits  = PhotoWords::LIMITS ;
+        $reasons = $smaller_side < $limits['smallest_side'] ? [ 'too_small' ] : [] ;
+        if( $measures['blur'] === null || $measures['content'] < $limits['least_content'] )
+        {
+            return [ ...$reasons , 'no_content' ] ;
+        }
+
+        return [ ...$reasons , ...array_keys(array_filter([
+            'blurry'       => $measures['blur'] > $limits['most_blur'] ,
+            'too_dark'     => $measures['highlight'] < $limits['darkest_highlight'] ,
+            'too_bright'   => $measures['shadow'] > $limits['brightest_shadow'] ,
+            'low_contrast' => $measures['highlight'] - $measures['shadow'] < $limits['least_contrast'] ,
+        ])) ] ;
+    }
+
+    public static function isClipped(array $measures) : bool
+    {
+        return $measures['black'] + $measures['white'] >= PhotoWords::LIMITS['much_clipping'] ;
+    }
+
+    /** @return int[] the tokens of the frame, those of the region, and how many of 1000 are saved. The same as vision/roi.py of the service **/
+    public static function estimateTokens(array $frame , array $region) : array
+    {
+        $divisor    = max($frame[0] , $frame[1] , PhotoWords::TOKEN_SIDE) * PhotoWords::PATCH_SIDE ;
+        $patches_of = static fn (int $side) => intdiv($side * PhotoWords::TOKEN_SIDE + $divisor - 1 , $divisor) ;
+        $all        = $patches_of($frame[0]) * $patches_of($frame[1]) ;
+        $part       = $patches_of($region[0]) * $patches_of($region[1]) ;
+
+        return [ $all , $part , intdiv(($all - $part) * 1000 , $all) ] ;
+    }
+
+    private static function isRefusal(array $result) : bool
+    {
+        return $result['disposition'] === 'REFUSED' && is_string($result['problem']) && isset(PhotoWords::PROBLEMS[$result['problem']])
+            && $result['reasons'] === [] && $result['notes'] === []
+            && !isset($result['photo']) && !isset($result['measures']) && !isset($result['region']) && !isset($result['previews']) ;
+    }
+
+    /** Width and height can change places, because the service turns the photo upright **/
+    private static function isThisPhoto(mixed $photo , string $content) : bool
+    {
+        if( !AnswerFormat::hasExactly($photo , [ 'type' , 'width' , 'height' ]) || !is_string($photo['type']) || !is_int($photo['width']) || !is_int($photo['height']) )
+        {
+            return false ;
+        }
+        $size = @getimagesizefromstring($content) ;
+
+        return $size !== false && $size[0] > 0 && $size[1] > 0 && (PhotoWords::TYPES[$photo['type']] ?? null) === $size[2]
+            && in_array([ $photo['width'] , $photo['height'] ] , [ [ $size[0] , $size[1] ] , [ $size[1] , $size[0] ] ] , true) ;
+    }
+
+    private static function hasValidMeasures(mixed $measures) : bool
+    {
+        if( !AnswerFormat::hasExactly($measures , self::MEASURES) || !AnswerFormat::isShare($measures['content']) || !AnswerFormat::isShare($measures['black']) || !AnswerFormat::isShare($measures['white']) )
+        {
+            return false ;
+        }
+        [ 'blur' => $blur , 'shadow' => $shadow , 'highlight' => $highlight ] = $measures ;
+        if( $blur === null )
+        {
+            return $shadow === null && $highlight === null ;
+        }
+        return AnswerFormat::isNumber($blur) && is_int($shadow) && is_int($highlight) && $shadow >= 0 && $shadow <= $highlight && $highlight <= 255 ;
+    }
+
+    private static function isRegionOf(array $photo , mixed $region) : bool
+    {
+        if( !AnswerFormat::hasExactly($region , self::REGION) || !is_string($region['method']) || !isset(PhotoWords::METHODS[$region['method']]) || array_filter(array_diff_key($region , [ 'method' => '' ]) , 'is_int') !== array_diff_key($region , [ 'method' => '' ]) )
+        {
+            return false ;
+        }
+        $is_inside     = $region['left'] >= 0 && $region['top'] >= 0 && $region['width'] > 0 && $region['height'] > 0
+                         && $region['left'] + $region['width'] <= $photo['width'] && $region['top'] + $region['height'] <= $photo['height'] ;
+        $is_everything = $region['width'] === $photo['width'] && $region['height'] === $photo['height'] ;
+
+        return $is_inside && $is_everything === ($region['method'] === 'full_frame')
+            && [ $region['frame_tokens'] , $region['region_tokens'] , $region['saved_permille'] ] === self::estimateTokens([ $photo['width'] , $photo['height'] ] , [ $region['width'] , $region['height'] ]) ;
+    }
+
+    /** @return string[]|null the addresses are written here, so nothing of the service gets into an attribute of the page as it came **/
+    private static function addressesOfPreviews(array $result) : ?array
+    {
+        if( !AnswerFormat::hasExactly($result['previews'] , [ 'frame' , 'region' ]) )
+        {
+            return null ;
+        }
+
+        $addresses = [] ;
+        foreach ( [ 'frame' => $result['photo'] , 'region' => $result['region'] ] as $name => $part )
+        {
+            $address = self::addressOf($result['previews'][$name] , self::sizeOfPreview($part['width'] , $part['height'])) ;
+            if( $address === null )
+            {
+                return null ;
+            }
+            $addresses[$name] = $address ;
+        }
+        return $addresses ;
+    }
+
+    private static function addressOf(mixed $preview , array $size) : ?string
+    {
+        $image = is_string($preview) ? base64_decode($preview , true) : false ;
+        // Also refuses spaces and line breaks, which the strict decoder still accepts
+        if( $image === false || base64_encode($image) !== $preview || strlen($image) > PhotoWords::MAX_PREVIEW_BYTES )
+        {
+            return null ;
+        }
+
+        foreach ( self::PREVIEWS as $type => [ $first_bytes , $last_bytes ] )
+        {
+            if( str_starts_with($image , $first_bytes) && str_ends_with($image , $last_bytes) )
+            {
+                $found = @getimagesizefromstring($image) ;
+                return $found !== false && $found['mime'] === $type && [ $found[0] , $found[1] ] === $size ? 'data:'.$type.';base64,'.base64_encode($image) : null ;
+            }
+        }
+        return null ;
+    }
+
+    /** The same as vision/photo.py of the service **/
+    private static function sizeOfPreview(int $width , int $height) : array
+    {
+        $longest = max($width , $height) ;
+        if( $longest <= PhotoWords::PREVIEW_SIDE )
+        {
+            return [ $width , $height ] ;
+        }
+        return [ max(1 , intdiv($width * PhotoWords::PREVIEW_SIDE , $longest)) , max(1 , intdiv($height * PhotoWords::PREVIEW_SIDE , $longest)) ] ;
+    }
+}

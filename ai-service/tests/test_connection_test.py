@@ -31,6 +31,7 @@ def test_the_status_names_versions_provider_and_tasks(sidecar: Sidecar) -> None:
             "guideline-extract",
             "guideline-index",
             "guideline-ask",
+            "photo-check",
         ],
     }
 
