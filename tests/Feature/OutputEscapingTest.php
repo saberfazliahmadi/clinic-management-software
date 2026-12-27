@@ -228,6 +228,21 @@ class OutputEscapingTest extends TestCase
         }
     }
 
+    public function test_the_answer_of_the_guidelines_and_the_question_are_shown_only_as_text()
+    {
+        $this->turnClinicalChecksOn();
+        $this->fakeAiService();
+        $this->fakeGuidelineDisk();
+        $guideline = $this->createGuidelineOf($this->clinic_owner , [ 'title' => $this->attackIn('guideline_title') , 'status' => 'extracted' ]);
+        $entry     = $this->createEntryOf($guideline , [ 'section' => $this->attackIn('section') , 'original_text' => $this->attackIn('quote') , 'refined_text' => $this->attackIn('refined') , 'status' => 'confirmed' , 'trust_level' => 1 ]);
+        GuidelineReview::add($entry , 'confirm' , $this->clinic_owner->id);
+
+        $dom = $this->parsePage($this->post('/guidelines/ask' , [ 'question' => $this->attackIn('question') ])->assertOk());
+
+        $this->assertNothingInjected($dom);
+        $this->assertShown([ 'guideline_title' , 'section' , 'quote' , 'refined' , 'Owner_name' , 'question' ] , $dom);
+    }
+
     public function test_a_wrong_upload_shows_the_typed_title_only_as_text()
     {
         $this->turnClinicalChecksOn();

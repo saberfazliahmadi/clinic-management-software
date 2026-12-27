@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     provider: Literal["offline", "openai_compatible"] = "offline"
     provider_base_url: str | None = None
     provider_model: str | None = None
+    # Optional, only for the search in guidelines, for example "bge-m3" of Ollama
+    provider_embedding_model: str | None = None
     provider_api_key: SecretStr | None = None
     provider_timeout_seconds: float = Field(default=8, gt=0, le=120)
     # Names of other people in free text can not be found reliably, so texts leave the private network only with consent

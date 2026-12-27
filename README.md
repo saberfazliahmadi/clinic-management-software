@@ -8,7 +8,7 @@ MatabeOnline is a web application for the daily work of a medical clinic: patien
   <img src="images/Architecting_the_Intelligent_Clinic_Slide_1.png" width="100%" alt="MatabeOnline title slide: Architecting the Intelligent Clinic" />
 </p>
 
-> The title slide shows where the project is going. AI-powered clinical decision support is mostly **planned**. So far there are three first parts, a [medication and allergy check](#medication-and-allergy-check-prototype) with a small list of fixed rules, a [schedule check](#schedule-check-prototype) for the times around an appointment and a [collection of clinic guidelines](#clinic-guidelines-prototype) that doctors review. All are off by default, they are research prototypes and **not a certified medical device**. This README keeps the two apart: [what is implemented](#what-is-currently-implemented) and [what is planned](#planned-roadmap).
+> The title slide shows where the project is going. AI-powered clinical decision support is mostly **planned**. So far there are three first parts, a [medication and allergy check](#medication-and-allergy-check-prototype) with a small list of fixed rules, a [schedule check](#schedule-check-prototype) for the times around an appointment and a [collection of clinic guidelines](#clinic-guidelines-prototype) that doctors review and search. All are off by default, they are research prototypes and **not a certified medical device**. This README keeps the two apart: [what is implemented](#what-is-currently-implemented) and [what is planned](#planned-roadmap).
 
 ## Contents
 
@@ -79,7 +79,7 @@ After a visit is saved, the page of the health record shows a message for the pa
 
 ### Activity log
 
-- Each clinic has its own log of who did what and when: added, changed and deleted records, canceled, restored and sent appointments, messages to patients, guidelines and their reviews, new staff, settings, passwords and sign-ins.
+- Each clinic has its own log of who did what and when: added, changed and deleted records, canceled, restored and sent appointments, messages to patients, guidelines, their reviews and that somebody asked them a question (never the question), new staff, settings, passwords and sign-ins.
 - Opening the health records of a patient is recorded too. Opening a single photo is not.
 - The clinic owner reads it in the menu under **Activity Log**, newest first, 50 entries on a page. Records are shown only with their number, for example "Patient #12".
 - Entries are kept forever. There is no automatic cleanup.
@@ -91,9 +91,9 @@ The folder [`ai-service/`](ai-service/README.md) holds a small Python service. I
 | Setting | What it allows |
 |---|---|
 | `AI_ENABLED=true` | The connection and its test. The only text that is sent is an invented one |
-| `AI_CLINICAL_CHECKS=true`, together with the first | The medication and allergy check, which sends texts of patients without the known personal data, the schedule check, which sends only times and numbers, and the clinic guidelines, whose files are sent **without any change** |
+| `AI_CLINICAL_CHECKS=true`, together with the first | The medication and allergy check, which sends texts of patients without the known personal data, the schedule check, which sends only times and numbers, and the clinic guidelines, whose files and confirmed passages are sent **without any change** |
 
-- No page of a clinic needs the service or waits for it, whether it is off, stopped or slow. Only a click on a button of a check, of a guideline or of the connection test, and the page **AI Status**, ask the service.
+- No page of a clinic needs the service or waits for it, whether it is off, stopped or slow. Only a click on a button of a check, of a guideline, of a question to the guidelines or of the connection test, and the page **AI Status**, ask the service.
 - The clinic owner sees its state in the menu under **AI Status**, also if texts of patients are sent, and can test the connection.
 - Requests and answers are signed. Texts of patients are scrubbed in Laravel before they are sent and checked again by the service.
 - The service works offline with fixed rules, without a language model, a key or a graphics card. It can also use Ollama or another server with the OpenAI chat interface.
@@ -133,7 +133,10 @@ With both switches on, level 2 and higher can upload the guidelines of the clini
 - The page lists what is missing, such as pages without text, and marks passages with a negation.
 - Refused are encrypted files, scans without text, damaged files, archives that unpack to a very large size, and Word files with tracked changes, because it is not clear which text is valid.
 - Only the own clinic can open its guidelines. The file is stored outside the public folder and opens only as a download.
-- Confirmed passages can be read on the page of their guideline. **They cannot be searched yet, and no other page uses them.**
+- **Ask the Guidelines** finds up to 5 confirmed passages of the own clinic that fit a question in German or English, also across the two languages. The page shows them **word for word from the database**, with title, year, page, section and the doctors who confirmed them. It writes no answer of its own: no text on this page comes from the service or from a language model.
+- "Why this answer?" shows the steps of the search with places, scores and times. If no passage fits well enough, the page says so and names the words that no passage contains.
+- The search works offline with fixed rules: words, pieces of words and a small German and English list of concepts. It is not a neural model. The [measured results](ai-service/README.md#measured-search) come from a small invented set of questions, and 4 of 26 questions that were not used for tuning got no passage although there is one.
+- A question is not saved and belongs to no patient. Do not type the name of a patient: phone numbers and similar data are removed before the question is sent, but a name cannot be recognized.
 
 The repository has only invented example guidelines with invented drug names. They are not medical guidance.
 
@@ -210,7 +213,7 @@ app/
   LogTypes/             logging without patient data
   Services/AI/          connection to the AI service: signature, scrubbing, tasks, results
 AppEHR/src/             EHR package: Routes, Http, Services, Drivers, Repositories, Models, Views, Database
-ai-service/             AI service in Python with its rules, drug names, time logic and reader of guidelines, evaluation/ with invented guidelines, and contracts/ with the examples that both sides test
+ai-service/             AI service in Python with its rules, drug names, time logic and reader and search of guidelines, evaluation/ with invented guidelines, and contracts/ with the examples that both sides test
 database/               migrations, factories and seeders
 public/back/            styles and scripts of the dashboard
 resources/views/back/   pages of the dashboard
@@ -357,9 +360,9 @@ Plain `http` is accepted only for this computer and for private networks. The cl
 php vendor/bin/phpunit
 ```
 
-The suite has 1,352 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check and the clinic guidelines with a fake service.
+The suite has 1,428 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check and the clinic guidelines with a fake service.
 
-The AI service has its own 819 tests, and 29 more tests let the application talk to the real service on your computer:
+The AI service has its own 916 tests, and 32 more tests let the application talk to the real service on your computer:
 
 ```bash
 cd ai-service && uv sync && uv run pytest && cd ..
@@ -390,6 +393,7 @@ LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/b
 - The schedule check compares only the times that were entered, in whole minutes. A schedule that it finds is an example and not a recommendation, and it is not compared with other appointments of the clinic.
 - The file of a guideline is sent to the AI service as it is, without removing personal data. Do not upload files with data of patients.
 - The search for passages uses fixed German and English words, so it can miss some or choose the wrong kind or group of patients. Text in pictures is not read (no OCR), and a table without clear columns can be read wrongly. Compare the list with the file.
+- The search in the guidelines can miss a passage or put a less useful one first, and it does not know which guideline is valid. Passages can contradict each other, for example an old and a new guideline. It searches at most 2,000 passages with 600,000 letters for each clinic.
 - An uploaded guideline cannot be replaced or read a second time after its passages were found. Delete it and upload it again, which also deletes its reviews.
 - The AI service runs as one process, because it remembers used one-time numbers in its memory.
 - The interface is in English. Only a few texts are translated into Persian, and the language cannot be changed.
@@ -399,7 +403,7 @@ LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/b
 Nothing in this list is implemented yet, except the parts that are named as existing.
 
 1. **Bale:** connect patients to the bot of the clinic, so that they can get their messages there.
-2. **AI clinical decision support:** more suggestions for the doctor during a visit, as a research prototype. Only the [medication and allergy check](#medication-and-allergy-check-prototype), the [schedule check](#schedule-check-prototype) and the [collection of clinic guidelines](#clinic-guidelines-prototype) exist. A search in the confirmed passages is planned. The doctor makes the decision, and the AI never saves a record, changes an appointment or sends a message.
+2. **AI clinical decision support:** more suggestions for the doctor during a visit, as a research prototype. Only the [medication and allergy check](#medication-and-allergy-check-prototype), the [schedule check](#schedule-check-prototype) and the [collection of clinic guidelines](#clinic-guidelines-prototype) exist. Written answers from the confirmed passages with safety checks are planned; the search shows only the passages themselves. The doctor makes the decision, and the AI never saves a record, changes an appointment or sends a message.
 
 ## License
 

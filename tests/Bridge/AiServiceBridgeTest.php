@@ -11,8 +11,10 @@ use App\Services\AI\Http\RequestSigner;
 use AppEHR\Models\PatientsEHRDocument;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
 use Tests\GuidelineFixtures;
@@ -232,6 +234,74 @@ class AiServiceBridgeTest extends TestCase
         $this->assertSame([ 'extracted' , 1 ] , [ $guideline->refresh()->status , GuidelineEntry::count() ]);
     }
 
+    public function test_a_question_finds_only_confirmed_passages_of_the_own_clinic_also_after_a_restart(): void
+    {
+        $this->post(route('guidelines.store') , self::guidelineForm([ 'file' => self::guidelineFile('quelvatrin_2025_de.pdf') ]))->assertSessionHasNoErrors();
+        $this->post(route('guidelines.extract' , Guideline::sole()->id));
+        $question = 'Tageshöchstdosis von Quelvatrin für Erwachsene' ;
+        $this->ask($question)->assertSee('has no confirmed passages yet');
+
+        $maximum = 'Die Tageshöchstdosis für Erwachsene beträgt 20 mg.' ;
+        foreach ( GuidelineEntry::orderBy('id')->get() as $entry )
+        {
+            $this->patch(route('guidelines.entries.confirm' , [ $entry->guideline_id , $entry->id ]) , [ 'review_round' => 1 ]);
+        }
+        $first = GuidelineEntry::where('original_text' , 'like' , '%'.$maximum.'%')->firstOrFail();
+        $this->assertSame($first->id , self::shownPassages($this->ask($question)->assertSee($first->original_text)->assertSee('Why this answer?'))[0]);
+
+        // Another language and a German compound that the guideline does not write
+        $this->assertContains($first->id , self::shownPassages($this->ask('maximum daily dose of Quelvatrin for adults')));
+
+        // The service forgets everything, and the application sends the passages again by itself
+        self::$service->stop(0);
+        self::startService();
+        $this->assertSame($first->id , self::shownPassages($this->ask($question))[0]);
+        // 'busy' or a pause would show nothing
+        $this->assertSame(3 , ActivityLog::where('action' , 'guideline.ask')->count());
+
+        // A rejected passage disappears at once
+        $this->patch(route('guidelines.entries.reject' , [ $first->guideline_id , $first->id ]) , [ 'review_round' => 1 ]);
+        $this->assertNotContains($first->id , self::shownPassages($this->ask($question)));
+
+        // Another clinic asks the same service: first without passages, then with one of its own
+        $other = $this->createClinicOwner();
+        $this->actingAs($other);
+        $this->assertSame([] , self::shownPassages($this->ask($question)->assertSee('has no confirmed passages yet')));
+        $own = $this->createEntryOf($this->createGuidelineOf($other , [ 'status' => 'extracted' ]) , [ 'original_text' => 'Die Tageshöchstdosis von Quelvatrin für Erwachsene beträgt 5 mg.' , 'status' => 'confirmed' , 'trust_level' => 1 ]);
+        $this->assertSame([ $own->id ] , self::shownPassages($this->ask($question)));
+
+        // The first clinic does not lose its passages through that
+        $this->actingAs($this->clinic_owner);
+        $this->assertNotContains($own->id , self::shownPassages($this->ask($question)));
+    }
+
+    public function test_the_real_answers_are_those_of_the_contract(): void
+    {
+        $this->createPassagesOfTheContract($this->clinic_owner);
+
+        foreach ( self::askContract('guideline_ask_answer_v1.json')['answers'] as $answer )
+        {
+            $this->assertSame(array_column($answer['result']['passages'] , 'id') , self::shownPassages($this->ask($answer['question'])) , $answer['question']);
+        }
+    }
+
+    public function test_the_most_passages_that_are_allowed_are_loaded_in_time(): void
+    {
+        $guideline = $this->createGuidelineOf($this->clinic_owner , [ 'title' => 'Quelvatrin' , 'status' => 'extracted' ]);
+        $row       = array_diff_key($this->createEntryOf($guideline , [ 'section' => null , 'status' => 'confirmed' , 'trust_level' => 1 ])->getAttributes() , [ 'id' => '' ]);
+        $rows      = array_map(static fn ($number) => [ 'position' => $number , 'original_text' => mb_substr('Dosis '.$number.' '.str_repeat('Nierenfunktionsstörung '.md5((string) $number).' ' , 5) , 0 , 285) ] + $row , range(2 , 2000));
+        foreach ( array_chunk($rows , 500) as $chunk )
+        {
+            DB::table('guideline_entries')->insert($chunk);
+        }
+
+        $started_at = microtime(true);
+        $page       = $this->ask('Dosis von Quelvatrin');
+
+        $this->assertNotSame([] , self::shownPassages($page));
+        $this->assertLessThan(10 , microtime(true) - $started_at);
+    }
+
     public function test_a_service_that_stops_does_not_stop_the_reception(): void
     {
         $address = $this->addressOfScheduleCheck();
@@ -378,20 +448,37 @@ class AiServiceBridgeTest extends TestCase
         $patient = $this->createPatientOf($this->clinic_owner , [ 'patient_last_name' => 'Zimmermann' , 'patient_disease_background' => 'Zimmermann has epilepsy' ] + self::NO_HISTORY);
         $this->post(route('ehr.check_draft' , encryptDecrypt('encrypt' , $patient->patient_id)) , [ 'keyboard_medications_picker' => 'Dalfyra' ])->assertSee('possible conflict');
         $this->post($this->addressOfScheduleCheck() , [ 'steps' => [ 2 => [ 'kind' => 'fasting' , 'start_time' => '03:21' , 'minimum_minutes' => 77 ] ] ])->assertSee('One possible schedule was found');
+        $this->createEntryOf($this->createGuidelineOf($this->clinic_owner , [ 'status' => 'extracted' ]) , [ 'original_text' => 'Tageshöchstdosis 20 mg' , 'status' => 'confirmed' , 'trust_level' => 1 ]);
+        $this->ask('Tageshöchstdosis für Zimmermann')->assertSee('No confirmed passage contains: Zimmermann');
         $this->answerOf([ 'X-Matabe-Nonce' => 'Zimmermann' ] + $this->signedHeaders('GET' , '/v1/status'));
         usleep(200000);
 
         $log   = self::$service->getErrorOutput().self::$service->getOutput();
         $lines = array_map(static function ($line) { return json_decode($line , true , 512 , JSON_THROW_ON_ERROR); } , preg_split('/\R/' , trim($log)));
 
-        $this->assertSame([ 'start' , 'request' , 'request' , 'request' , 'refused' ] , array_column($lines , 'event'));
+        $this->assertSame([ 'start' , ...array_fill(0 , 6 , 'request') , 'refused' ] , array_column($lines , 'event'));
         $this->assertSame([ '/v1/connection-test' , $this->clinic_owner->id ] , [ $lines[1]['path'] , $lines[1]['clinic_id'] ]);
         // No field for the times of a schedule
         $this->assertSame([ '/v1/schedule-check' , array_keys($lines[1]) ] , [ $lines[3]['path'] , array_keys($lines[3]) ]);
-        foreach ( [ 'Penicillin' , '[NAME]' , 'Zimmermann' , 'epilepsy' , 'seizures' , 'Dalfyra' , 'fampridine' , 'fasting' , self::$secret ] as $private )
+        $this->assertSame([ '/v1/guideline-ask' , '/v1/guideline-index' , '/v1/guideline-ask' ] , array_column(array_slice($lines , 4 , 3) , 'path'));
+        $this->assertSame(array_keys($lines[1]) , array_keys($lines[4]));
+        foreach ( [ 'Penicillin' , 'Tagesh' , 'chstdosis' , 'Quelvatrin' , '[NAME]' , 'Zimmermann' , 'epilepsy' , 'seizures' , 'Dalfyra' , 'fampridine' , 'fasting' , self::$secret ] as $private )
         {
             $this->assertStringNotContainsString($private , $log);
         }
+    }
+
+    private function ask(string $question): TestResponse
+    {
+        return $this->post(route('guidelines.ask.run') , [ 'question' => $question ])->assertOk();
+    }
+
+    /** @return int[] **/
+    private static function shownPassages(TestResponse $page): array
+    {
+        preg_match_all('/<div id="passage_([0-9]+)"/' , $page->getContent() , $found);
+
+        return array_map('intval' , $found[1]);
     }
 
     private function addressOfScheduleCheck(): string

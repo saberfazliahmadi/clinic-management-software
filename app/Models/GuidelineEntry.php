@@ -37,6 +37,11 @@ class GuidelineEntry extends Model
         }) ;
     }
 
+    public function guideline()
+    {
+        return $this->belongsTo(Guideline::class) ;
+    }
+
     public function reviews()
     {
         return $this->hasMany(GuidelineReview::class) ;

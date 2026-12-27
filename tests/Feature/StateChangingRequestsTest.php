@@ -141,6 +141,7 @@ class StateChangingRequestsTest extends TestCase
             'check a saved EHR'             => [ 'POST'   , '/ehr/{ehr}/check_saved' ] ,
             'upload a guideline'            => [ 'POST'   , '/guidelines' ] ,
             'read a guideline'              => [ 'POST'   , '/guidelines/{guideline}/extract' ] ,
+            'ask the guidelines'            => [ 'POST'   , '/guidelines/ask' ] ,
             'delete a guideline'            => [ 'DELETE' , '/guidelines/{guideline}' ] ,
             'confirm a passage'             => [ 'PATCH'  , '/guidelines/{guideline}/entries/{entry}/confirm' , [ 'review_round' => '1' ] ] ,
             'change a passage'              => [ 'PATCH'  , '/guidelines/{guideline}/entries/{entry}/refine' , [ 'review_round' => '1' , 'text' => 'x' , 'kind' => 'dose' , 'population' => 'adult' ] ] ,

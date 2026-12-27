@@ -28,6 +28,8 @@ The service listens on `http://127.0.0.1:8100` and does not start without a secr
 | `POST /v1/medication-safety` | Yes | Looks for conflicts of the prescribed drugs, see below |
 | `POST /v1/schedule-check` | Yes | Looks for a schedule that fits to all entries, see below |
 | `POST /v1/guideline-extract` | Yes | Finds passages in the file of a guideline, see below |
+| `POST /v1/guideline-index` | Yes | Loads the confirmed passages of a clinic into the memory, in place of the old ones |
+| `POST /v1/guideline-ask` | Yes | Finds the loaded passages that fit a question, see below |
 
 There are no documentation pages on the server. Every other address needs a signature too.
 
@@ -65,15 +67,15 @@ A step takes at least one minute, and all times are whole minutes. If the length
 
 ## Guidelines
 
-The request has the type (`pdf`, `docx` or `txt`), the language (`de` or `en`), the group of patients of the whole guideline, its title and the file as Base64. [`contracts/guideline_v1.json`](contracts/guideline_v1.json) has the codes and limits, [`contracts/guideline_answer_v1.json`](contracts/guideline_answer_v1.json) a whole example. The tests of both sides read them.
+The request has the type (`pdf`, `docx` or `txt`), the file as Base64 and its SHA-256. [`contracts/guideline_v1.json`](contracts/guideline_v1.json) has the codes and limits, [`contracts/guideline_answer_v1.json`](contracts/guideline_answer_v1.json) a whole example. The tests of both sides read them.
 
 1. **Reading** (`ingestion/`): a separate process reads the file with pypdf or python-docx and is stopped after 8 seconds. Headings, lists and tables of a PDF are found by the size and place of the letters. Encrypted files, scans without text, archives that unpack to a very large size and Word files with tracked changes are refused with a code.
-2. **Passages** (`guidelines/`): fixed German and English words decide which sentences are kept, their kind (`dose`, `contraindication`, `red_flag` or `recommendation`), a negation and the group of patients. The nearest words decide: sentence, section, title, then the choice of the clinic.
+2. **Passages** (`guidelines/`): fixed German and English words decide which sentences are kept, their kind (`dose`, `contraindication`, `red_flag` or `recommendation`), a negation and the group of patients. The nearest words decide: sentence, section, then the title in the file.
 3. **Report:** quotes of the file with section and page, and what was not read. The text of a file is only data. No language model sees it.
 
 | Limit | Value |
 |---|---|
-| Size of the file | 10 MB (14,000,000 bytes for this request only, 256 KiB for the others) |
+| Size of the file | 10 MB (14,000,000 bytes for this request, 4,000,000 for the index of the search, 256 KiB for the others) |
 | Pages of a PDF | 40 |
 | Passages | 500, each up to 2,000 letters |
 | Files at the same time | 2. A third one gets `429` |
@@ -81,6 +83,47 @@ The request has the type (`pdf`, `docx` or `txt`), the language (`de` or `en`), 
 The limit of 40 pages was measured on a laptop with 4 cores: 40 very dense pages take about 7 seconds, 40 usual pages about 1 second, and 60 dense ones would take about 10. The application waits 10 seconds.
 
 `evaluation/` makes the example guidelines in German and English, always with the same bytes: `uv run python -m evaluation.generate`. They are invented, with invented drug names, and **not medical guidance**.
+
+## Search in the guidelines
+
+**Retrieval only:** the answer has ids of passages, scores and the steps of the search, and no text. The application prints the passages from its own database, after it compared their hashes. Written answers do not exist yet. [`contracts/guideline_ask_v1.json`](contracts/guideline_ask_v1.json) has the codes, limits and hashes, [`contracts/guideline_ask_answer_v1.json`](contracts/guideline_ask_answer_v1.json) whole real answers.
+
+The index of each clinic is only in the memory, under the clinic id of the signed request, with a version that is the hash of all its passages. After a restart or a new review the answer is `index_missing`. The application then sends the confirmed passages and asks once more.
+
+1. **Words** (`bm25`): German and English stems, and the parts of German compounds.
+2. **Vectors** (`vectors`): pieces of words with 3 to 5 letters and the concepts of `concepts_de_en.json`, a small list made by hand that connects the two languages. This is **not a neural model** and does not understand a sentence.
+3. **Embeddings** (`embeddings`): only with `MATABE_AI_PROVIDER_EMBEDDING_MODEL`. The offline mode has no such step, and the numbers below were measured without it.
+4. **Combined** (`fusion`): Reciprocal Rank Fusion of these lists.
+5. **Second look** (`rerank`): fixed weights for seven features, such as the drug of the question, the kind of passage and the group of patients. It is not a cross-encoder, but one can take its place behind the same interface (`Reranker`). A passage below 0.4 is not shown.
+6. **Trust** (`trust`): a passage that a second doctor confirmed gets 0.02 more. This changes only the order of the passages that are shown and never hides one, so contradictions stay visible.
+
+| Limit | Value |
+|---|---|
+| Passages of a clinic | 2,000 with 600,000 letters together. Loading them takes about 3 seconds |
+| Clinics in the memory | 50 with 20,000 passages together. The one that was not used for the longest time goes first |
+| Question | 500 letters (the page allows 300, because a placeholder can be longer than the data it replaces) |
+| Answer | 5 passages |
+
+### Measured search
+
+`uv run python -m matabe_ai.evaluation.run --check` asks 65 invented questions about 105 invented passages and fails if a number falls below `floors_v1.json`. CI runs it on every push. It needs no network.
+
+| Questions | With an answer | Hit@1 | Hit@3 | Hit@5 | MRR | Without an answer, nothing shown |
+|---|---|---|---|---|---|---|
+| Tuning | 31 | 0.935 | 0.968 | 0.968 | 0.952 | 4 of 4 |
+| Held out | 26 | 0.808 | 0.846 | 0.846 | 0.821 | 4 of 4 |
+
+Held out, by kind of question:
+
+| Kind | Hit@1 | Hit@3 | Hit@5 | MRR |
+|---|---|---|---|---|
+| Same language | 0.833 | 0.833 | 0.833 | 0.833 |
+| German compounds | 1.000 | 1.000 | 1.000 | 1.000 |
+| Question and passage in different languages | 0.667 | 0.778 | 0.778 | 0.704 |
+
+- The held-out questions were measured for the first time after the last change of the search, and nothing was tuned after it. The same author wrote the questions, the passages and the search, and the set is small, so real guidelines can give worse numbers.
+- 4 of the 26 held-out questions got no passage, because the best one was below the limit of 0.4. Showing nothing is preferred to showing something that does not fit.
+- Hit@k is the share of questions with a right passage among the first k. MRR is the average of 1 divided by its place.
 
 ## Signature
 
@@ -120,6 +163,7 @@ The log has one line of JSON for each request, with method, path, status, clinic
 | `MATABE_AI_PROVIDER` | `offline` (default): fixed rules, always the same answer. `openai_compatible`: Ollama or another server with the OpenAI chat interface |
 | `MATABE_AI_PROVIDER_BASE_URL` | For example `http://127.0.0.1:11434/v1` |
 | `MATABE_AI_PROVIDER_MODEL` | Name of the model on this server |
+| `MATABE_AI_PROVIDER_EMBEDDING_MODEL` | Empty: the search in the guidelines uses no embeddings. Otherwise the name of an embedding model on this server, which then gets the confirmed passages and the questions |
 | `MATABE_AI_PROVIDER_API_KEY` | Only if the server needs one |
 | `MATABE_AI_PROVIDER_TIMEOUT_SECONDS` | `8`. The application waits 10 seconds |
 | `MATABE_AI_ALLOW_REMOTE` | `false`: only this computer and private networks |
@@ -129,7 +173,7 @@ Ollama can pass a request on to a model in the cloud although its address is loc
 ## Limits
 
 - One process only, because the used nonces are in its memory.
-- If the clock of the application is ahead, a request from the last seconds before a restart could be repeated after it. No address changes anything, so this has no effect.
+- If the clock of the application is ahead, a request from the last seconds before a restart could be repeated after it. The only thing an address changes is the index of a clinic in the memory. An old index has another version, so no question is answered from it.
 - The service does not encrypt the connection. Keep it on the computer of the application or in a private network, or put a server with HTTPS in front of it.
 
 ## Checks
@@ -139,6 +183,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 uv run pytest
+uv run python -m matabe_ai.evaluation.run --check
 uv run pip-audit --skip-editable
 ```
 

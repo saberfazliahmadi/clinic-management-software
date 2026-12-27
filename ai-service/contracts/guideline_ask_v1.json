@@ -1,0 +1,106 @@
+{
+  "about": "What Laravel and the service have to agree on for POST /v1/guideline-index and /v1/guideline-ask. PHPUnit and pytest read this file. The service answers with ids, numbers and these codes only, never with the text of a passage.",
+  "outcomes": [
+    "ranked",
+    "nothing_found",
+    "index_missing"
+  ],
+  "stages": [
+    "bm25",
+    "vectors",
+    "embeddings",
+    "fusion",
+    "rerank",
+    "trust"
+  ],
+  "features": [
+    "words",
+    "subject",
+    "concepts",
+    "similarity",
+    "fusion",
+    "kind",
+    "population"
+  ],
+  "max_passages": 5,
+  "max_candidates": 30,
+  "max_question_letters": 500,
+  "max_entries": 2000,
+  "max_letters": 600000,
+  "about_hashes": "The hash of a passage changes with every field, so that both sides notice a passage that changed.",
+  "hashes": [
+    {
+      "about": "all fields",
+      "entry": {
+        "text": "Die Tageshöchstdosis für Erwachsene beträgt 20 mg.",
+        "section": "2 Dosierung",
+        "title": "Leitlinie Quelvatrin 2025",
+        "year": 2025,
+        "language": "de",
+        "kind": "dose",
+        "population": "adult",
+        "guideline_population": "all",
+        "trust_level": 1
+      },
+      "sha256": "c50c0e69e5a6f37ccce2d52c20058fb2d7a42ba65c799a33d23ff51986abb81a"
+    },
+    {
+      "about": "without a section",
+      "entry": {
+        "text": "Die Tageshöchstdosis für Erwachsene beträgt 20 mg.",
+        "section": null,
+        "title": "Leitlinie Quelvatrin 2025",
+        "year": 2025,
+        "language": "de",
+        "kind": "dose",
+        "population": "adult",
+        "guideline_population": "all",
+        "trust_level": 1
+      },
+      "sha256": "70ae663731487bdfc2aa9dac9bdef698df0d73613e1ad4c17a66c91e2b6b81ca"
+    },
+    {
+      "about": "a second confirmation",
+      "entry": {
+        "text": "Die Tageshöchstdosis für Erwachsene beträgt 20 mg.",
+        "section": "2 Dosierung",
+        "title": "Leitlinie Quelvatrin 2025",
+        "year": 2025,
+        "language": "de",
+        "kind": "dose",
+        "population": "adult",
+        "guideline_population": "all",
+        "trust_level": 2
+      },
+      "sha256": "4a78645b555b50b00b78be879e4a03c6323d5c81ed8e3ef3bdc9d5e33cb13195"
+    },
+    {
+      "about": "signs that json_encode writes with a backslash",
+      "entry": {
+        "text": "≤ 0.5 mg/kg \"daily\"\\ – µg",
+        "section": "A/B",
+        "title": "Leitlinie Quelvatrin 2025",
+        "year": 2025,
+        "language": "en",
+        "kind": "recommendation",
+        "population": "unclear",
+        "guideline_population": "child",
+        "trust_level": 1
+      },
+      "sha256": "485f62df38087745acb7d2af43412587712ff624d74d3b3f5135982eaf6c2188"
+    }
+  ],
+  "version": {
+    "entries": [
+      {
+        "id": 12,
+        "sha256": "c50c0e69e5a6f37ccce2d52c20058fb2d7a42ba65c799a33d23ff51986abb81a"
+      },
+      {
+        "id": 3,
+        "sha256": "70ae663731487bdfc2aa9dac9bdef698df0d73613e1ad4c17a66c91e2b6b81ca"
+      }
+    ],
+    "sha256": "78fb57df6c4f31cb12660d80a61df6487720f5cb6dea74875a96442743fa03e2"
+  }
+}

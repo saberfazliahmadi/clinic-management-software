@@ -1,5 +1,6 @@
 """What a task may expect from a provider of language models."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
@@ -41,11 +42,17 @@ class Question:
 class Provider(Protocol):
     # False: there are only the fixed rules of the tasks
     has_model: bool
+    # Only with an own model for embeddings
+    has_embeddings: bool
 
     async def state(self) -> ProviderState: ...
 
     async def complete(self, question: Question, json_schema: dict[str, Any]) -> str:
         """Gives the JSON text of the model, or raises a ProviderError."""
+        ...
+
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        """Gives one vector for each text in the same order, or raises a ProviderError."""
         ...
 
     async def close(self) -> None: ...

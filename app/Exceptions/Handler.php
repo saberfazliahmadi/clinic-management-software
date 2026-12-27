@@ -26,6 +26,8 @@ class Handler extends ExceptionHandler
         'current_password',
         'password',
         'password_confirmation',
+        // A question to the guidelines can hold the name of a patient, although the page asks not to type it
+        'question',
     ];
 
     /**

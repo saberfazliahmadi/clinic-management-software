@@ -24,7 +24,8 @@ echo '
             '.e($notice).'
         </div>
 
-        <p><a href="'.route('guidelines.create').'" class="btn btn-success" ><i class="fa fa-plus" aria-hidden="true"></i> Add a Guideline</a></p>' ;
+        <p><a href="'.route('guidelines.create').'" class="btn btn-success" ><i class="fa fa-plus" aria-hidden="true"></i> Add a Guideline</a>
+        <a href="'.route('guidelines.ask').'" class="btn btn-primary" ><i class="fa fa-search" aria-hidden="true"></i> Ask the Guidelines</a></p>' ;
 
         if( $guidelines->isEmpty() )
         {

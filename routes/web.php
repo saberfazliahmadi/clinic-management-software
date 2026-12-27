@@ -1,6 +1,7 @@
 <?php
 use App\Http\Controllers\AiServiceController ;
 use App\Http\Controllers\GuidelineController ;
+use App\Http\Controllers\GuidelineQuestionController ;
 use App\Http\Controllers\GuidelineReviewController ;
 use App\Http\Controllers\HomeController ;
 use App\Http\Controllers\HeaderController ;
@@ -126,6 +127,8 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
         Route::get(''                               , [ GuidelineController::class , 'index'    ])->name('guidelines.index'  );
         Route::get('/create'                        , [ GuidelineController::class , 'create'   ])->name('guidelines.create' );
         Route::post(''                              , [ GuidelineController::class , 'store'    ])->name('guidelines.store'  );
+        Route::get('/ask'                           , [ GuidelineQuestionController::class , 'show' ])->name('guidelines.ask'    );
+        Route::post('/ask'                          , [ GuidelineQuestionController::class , 'ask'  ])->name('guidelines.ask.run')->middleware('throttle:10,1,guideline_ask');
         Route::get('/{id}'                          , [ GuidelineController::class , 'show'     ])->name('guidelines.show'   )->whereNumber('id');
         Route::get('/{id}/file'                     , [ GuidelineController::class , 'showFile' ])->name('guidelines.file'   )->whereNumber('id');
         Route::post('/{id}/extract'                 , [ GuidelineController::class , 'extract'  ])->name('guidelines.extract')->whereNumber('id')->middleware('throttle:10,1,guideline_extract');

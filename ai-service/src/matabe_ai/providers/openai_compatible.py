@@ -1,5 +1,7 @@
 """Ollama or another server with the chat interface of OpenAI."""
 
+import math
+from collections.abc import Sequence
 from typing import Any, Literal
 
 import httpx
@@ -17,6 +19,8 @@ class OpenAiCompatibleProvider:
         if not settings.provider_base_url or not settings.provider_model:
             raise ValueError("the settings of the provider are not complete")
         self._model = settings.provider_model
+        self._embedding_model = settings.provider_embedding_model
+        self.has_embeddings = self._embedding_model is not None
         self._is_private = settings.provider_is_private
         self._allow_remote = settings.allow_remote
         self._base_url = settings.provider_base_url.rstrip("/")
@@ -73,6 +77,24 @@ class OpenAiCompatibleProvider:
             raise ProviderError("provider_answer_invalid")
         return content
 
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        if self._embedding_model is None:
+            raise ProviderError("model_not_found")
+        await self._locate(self._embedding_model)
+        response = await self._send(
+            "POST", self._base_url + "/embeddings", {"model": self._embedding_model, "input": list(texts)}
+        )
+        if response.status_code != 200:
+            raise ProviderError("provider_error")
+        try:
+            rows = {row["index"]: row["embedding"] for row in _json_of(response)["data"]}
+            vectors = [[float(value) for value in rows[place]] for place in range(len(texts))]
+        except (KeyError, TypeError, ValueError):
+            raise ProviderError("provider_answer_invalid") from None
+        if not all(vector and all(math.isfinite(value) for value in vector) for vector in vectors):
+            raise ProviderError("provider_answer_invalid")
+        return vectors
+
     def _state(self, mode: Literal["local", "remote"], error: ProviderError | None = None) -> ProviderState:
         return ProviderState(
             name="openai_compatible",
@@ -82,18 +104,18 @@ class OpenAiCompatibleProvider:
             problem=error.problem if error else None,
         )
 
-    async def _locate(self) -> Literal["local", "remote"]:
+    async def _locate(self, name: str | None = None) -> Literal["local", "remote"]:
         """Ollama on this computer can pass texts on to a model in the cloud, so the address alone proves nothing."""
         if not self._is_private:
             return "remote"
-        model = await self._show_ollama_model()
+        model = await self._show_ollama_model(name or self._model)
         if model is None or not (model.get("remote_host") or model.get("remote_model")):
             return "local"
         if not self._allow_remote:
             raise ProviderError("provider_is_remote")
         return "remote"
 
-    async def _show_ollama_model(self) -> dict[str, Any] | None:
+    async def _show_ollama_model(self, name: str) -> dict[str, Any] | None:
         """Gives None when the server is not Ollama."""
         root = self._base_url.removesuffix("/v1")
         version = await self._send("GET", root + "/api/version")
@@ -101,7 +123,7 @@ class OpenAiCompatibleProvider:
             raise ProviderError("provider_error")
         if version.status_code != 200 or "version" not in _json_of(version):
             return None
-        model = await self._send("POST", root + "/api/show", {"model": self._model})
+        model = await self._send("POST", root + "/api/show", {"model": name})
         if model.status_code == 404:
             raise ProviderError("model_not_found")
         if model.status_code != 200:

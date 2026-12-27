@@ -40,6 +40,7 @@ class ActivityLog extends Model
         'guideline.extract'      => [ 'Guideline' , 'Let the AI service look for the passages of a guideline' ] ,
         'guideline.view_file'    => [ 'Guideline' , 'Downloaded the file of a guideline' ] ,
         'guideline.delete'       => [ 'Guideline' , 'Deleted a guideline' ] ,
+        'guideline.ask'          => [ 'User'      , 'Asked the guidelines a question' ] ,
         'guideline_entry.confirm' => [ 'Guideline passage' , 'Confirmed a passage of a guideline' ] ,
         'guideline_entry.refine'  => [ 'Guideline passage' , 'Changed and confirmed a passage of a guideline' ] ,
         'guideline_entry.reject'  => [ 'Guideline passage' , 'Rejected a passage of a guideline' ] ,

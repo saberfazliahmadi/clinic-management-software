@@ -94,6 +94,10 @@ jobs:
       - name: Run the tests
         run: uv run --no-sync pytest
 
+      # Invented questions, no network and no model. It fails if the search in the guidelines finds less than before
+      - name: Measure the search in the guidelines
+        run: uv run --no-sync python -m matabe_ai.evaluation.run --check
+
   bridge:
     name: Laravel with the real AI service
     runs-on: ubuntu-latest

@@ -391,7 +391,7 @@ class GuidelineStudioTest extends TestCase
 
     public function test_words_in_the_place_of_an_id_do_not_reach_a_guideline()
     {
-        foreach ( [ '/guidelines/ask' , '/guidelines/1x' , '/guidelines/1/entries/x/confirm' ] as $address )
+        foreach ( [ '/guidelines/x' , '/guidelines/1x' , '/guidelines/1/entries/x/confirm' ] as $address )
         {
             $this->get($address)->assertNotFound();
         }

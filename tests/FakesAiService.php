@@ -16,6 +16,9 @@ trait FakesAiService
     /** @var Request[] */
     protected $ai_requests = [];
 
+    /** @var array|null the passages that the fake service has in its memory */
+    protected $ai_index ;
+
     protected function turnAiOn(array $changes = []): void
     {
         config([ 'services.ai' => $changes + [ 'enabled' => true , 'clinical_checks' => false , 'url' => 'http://127.0.0.1:8100' , 'secret' => self::AI_SECRET , 'key_id' => 'k1' ] ]);
@@ -51,7 +54,7 @@ trait FakesAiService
             return array_replace_recursive([
                 'contract_version' => '1' , 'service_version' => '0.1.0' , 'advisory' => true ,
                 'provider' => [ 'name' => 'offline' , 'mode' => 'offline' , 'model' => null , 'ready' => true , 'problem' => null ] ,
-                'tasks'    => [ 'connection-test' , 'medication-safety' , 'schedule-check' , 'guideline-extract' ] ,
+                'tasks'    => [ 'connection-test' , 'medication-safety' , 'schedule-check' , 'guideline-extract' , 'guideline-index' , 'guideline-ask' ] ,
             ] , $changes);
         }
 
@@ -63,6 +66,8 @@ trait FakesAiService
                 'medication-safety' => $this->medicationResult($sent['payload']['parts']) ,
                 'schedule-check'    => $this->scheduleResult($sent['payload']['steps']) ,
                 'guideline-extract' => $this->guidelineResult($sent['payload']['file_type']) ,
+                'guideline-index'   => $this->indexResult($sent['payload']) ,
+                'guideline-ask'     => $this->askResult($sent['payload']) ,
                 default             => [
                     'texts_sha256'            => array_map(static function ($text) { return hash('sha256' , $text); } , $sent['payload']['clinical_texts']) ,
                     'second_layer_redactions' => 0 ,
@@ -114,6 +119,45 @@ trait FakesAiService
         $names = [ 'pdf' => 'quelvatrin_2025_de.pdf' , 'docx' => 'nebrulan_erwachsene_2023_de.docx' , 'txt' => 'quelvatrin_2025_en.txt' ];
 
         return json_decode(file_get_contents(dirname(__DIR__).'/ai-service/contracts/guideline_answer_v1.json') , true)['results'][$names[$file_type]];
+    }
+
+    private function indexResult(array $payload): array
+    {
+        $this->ai_index = $payload;
+
+        return [ 'outcome' => 'indexed' , 'index_version' => $payload['version'] , 'entries' => count($payload['entries']) , 'embeddings' => false ];
+    }
+
+    /**
+     * The real answer if the question is one of the contract, and otherwise the first passages in the order of their ids.
+     */
+    private function askResult(array $payload): array
+    {
+        if( ($this->ai_index['version'] ?? null) !== $payload['version'] )
+        {
+            return [ 'outcome' => 'index_missing' , 'index_version' => $payload['version'] , 'passages' => [] , 'retrieval' => null ];
+        }
+
+        $contract = json_decode(file_get_contents(dirname(__DIR__).'/ai-service/contracts/guideline_ask_answer_v1.json') , true);
+        $results  = array_column($contract['answers'] , 'result' , 'question');
+        if( $payload['version'] === $contract['index_version'] && isset($results[$payload['question']]) )
+        {
+            return $results[$payload['question']];
+        }
+
+        $entries  = array_slice($this->ai_index['entries'] , 0 , 5);
+        $features = [ 'words' => 1.0 , 'subject' => 0.5 , 'concepts' => 1.0 , 'similarity' => 0.9 , 'fusion' => 1.0 , 'kind' => 0.5 , 'population' => 0.5 ];
+        $hits     = array_map(static function ($entry , $place) { return [ 'rank' => $place + 1 , 'id' => $entry['id'] , 'score' => 0.9 ]; } , $entries , array_keys($entries));
+
+        return [
+            'outcome'       => 'ranked' ,
+            'index_version' => $payload['version'] ,
+            'passages'      => array_map(static function ($entry) use ($features) { return [ 'id' => $entry['id'] , 'sha256' => $entry['sha256'] , 'score' => 0.9 , 'features' => $features ]; } , $entries) ,
+            'retrieval'     => [
+                'words' => 1 , 'compounds' => 0 , 'concepts' => [] , 'unknown_words' => [] , 'reranker' => 'features_v1' ,
+                'stages' => array_map(static function ($name) use ($hits) { return [ 'name' => $name , 'duration_ms' => 0.1 , 'hits' => $hits ]; } , [ 'bm25' , 'vectors' , 'fusion' , 'rerank' , 'trust' ]) ,
+            ] ,
+        ];
     }
 
     protected function signedAnswer(Request $request, array|string $content, int $status = 200, array $changes = [])

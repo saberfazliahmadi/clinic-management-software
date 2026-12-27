@@ -21,6 +21,11 @@ final class AiResult
     public const NO_MEDICATION     = 'no_medication' ;
     public const TOO_LARGE         = 'too_large' ;
     public const NOT_SCRUBBED      = 'not_scrubbed' ;
+    public const NO_PASSAGES       = 'no_passages' ;
+    // The service lost the passages again, right after it got them
+    public const INDEX_MISSING     = 'index_missing' ;
+    // A passage is not the same as before the question
+    public const CHANGED           = 'changed' ;
 
     private function __construct(private ?array $data , private ?string $reason)
     {

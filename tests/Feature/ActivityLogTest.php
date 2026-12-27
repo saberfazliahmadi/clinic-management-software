@@ -177,6 +177,7 @@ class ActivityLogTest extends TestCase
             'upload a guideline'     => [ 'admin' , 'POST'   , '/guidelines'                  , self::guidelineForm([ 'title' => 'Zimmermann' ]) , [ 'guidelines.store' , 'guideline.upload' , 'Guideline' , 504 ] , [ 'guidelines' , [ 'id' => 504 , 'clinic_id' => 11 , 'uploader_user_id' => 12 ] ] ] ,
             'read a guideline'       => [ 'admin' , 'POST'   , '/guidelines/503/extract'      , [] , [ 'guidelines.extract' , 'guideline.extract' , 'Guideline' , 503 ] , [ 'guidelines' , [ 'id' => 503 , 'status' => 'extracted' ] ] ] ,
             'download a guideline'   => [ 'admin' , 'GET'    , '/guidelines/501/file'         , [] , [ 'guidelines.file' , 'guideline.view_file' , 'Guideline' , 501 ] , null ] ,
+            'ask the guidelines'     => [ 'admin' , 'POST'   , '/guidelines/ask'              , [ 'question' => 'Zimmermann Quelvatrin?' ] , [ 'guidelines.ask.run' , 'guideline.ask' , 'User' , 12 ] , null ] ,
             'delete a guideline'     => [ 'admin' , 'DELETE' , '/guidelines/501'              , [] , [ 'guidelines.destroy' , 'guideline.delete' , 'Guideline' , 501 ] , [ 'guidelines' , [ 'id' => 501 ] , false ] ] ,
             'confirm a passage'      => [ 'admin' , 'PATCH'  , '/guidelines/501/entries/601/confirm' , [ 'review_round' => '1' ] , [ 'guidelines.entries.confirm' , 'guideline_entry.confirm' , 'Guideline passage' , 601 ] , [ 'guideline_reviews' , [ 'guideline_entry_id' => 601 , 'reviewer_user_id' => 12 , 'decision' => 'confirm' ] ] ] ,
             'change a passage'       => [ 'admin' , 'PATCH'  , '/guidelines/501/entries/601/refine' , self::PASSAGE , [ 'guidelines.entries.refine' , 'guideline_entry.refine' , 'Guideline passage' , 601 ] , [ 'guideline_entries' , [ 'id' => 601 , 'refined_text' => 'Rebif for Zimmermann' ] ] ] ,
@@ -240,6 +241,7 @@ class ActivityLogTest extends TestCase
             'checked schedule without a question'        => [ 'admin' , 'POST'   , '/appointments/201/schedule_check' , [] , 'relations' ] ,
             'guideline without a title'                  => [ 'admin' , 'POST'   , '/guidelines' , self::guidelineForm([ 'title' => '' ]) , 'title' ] ,
             'guideline, error of the database'           => [ 'admin' , 'POST'   , '/guidelines' , self::guidelineForm() , 'WAS NOT uploaded' , [ 'INSERT' , 'guidelines' ] ] ,
+            'question that is empty'                     => [ 'admin' , 'POST'   , '/guidelines/ask' , [ 'question' => ' ' ] , 'question' ] ,
             'read guideline of another clinic'           => [ 'admin' , 'POST'   , '/guidelines/500/extract' , [] , 'does not exist' ] ,
             'read guideline that was rolled back'        => [ 'admin' , 'POST'   , '/guidelines/503/extract' , [] , 'error to read' , [ 'INSERT' , 'guideline_entries' ] ] ,
             'deleted guideline of another clinic'        => [ 'admin' , 'DELETE' , '/guidelines/500' , [] , 'does not exist' ] ,
@@ -285,6 +287,7 @@ class ActivityLogTest extends TestCase
             'schedule'     => [ '/appointments/201/schedule_check' ] ,
             'guidelines'   => [ '/guidelines' ] ,
             'guideline'    => [ '/guidelines/501' ] ,
+            'question'     => [ '/guidelines/ask' ] ,
         ];
     }
 
@@ -455,6 +458,7 @@ class ActivityLogTest extends TestCase
 
         $guideline = $this->createGuidelineOf($clinic_owner , [ 'id' => $patient_id + 400 , 'title' => 'Zimmermann' ]);
         $this->createEntryOf($guideline , [ 'id' => $patient_id + 500 ]);
+        $this->createEntryOf($guideline , [ 'id' => $patient_id + 600 , 'status' => 'confirmed' , 'trust_level' => 1 ]);
 
         return $clinic_owner;
     }

@@ -77,4 +77,26 @@ trait GuidelineFixtures
 
         return $entry->fresh();
     }
+
+    protected static function askContract(string $name): array
+    {
+        return json_decode(file_get_contents(dirname(__DIR__).'/ai-service/contracts/'.$name) , true , 512 , JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * The confirmed passages of the contract with their ids, so that the real answers of the service fit to them.
+     */
+    protected function createPassagesOfTheContract(User $clinic_owner): void
+    {
+        $guidelines = [];
+        foreach ( self::askContract('guideline_ask_answer_v1.json')['entries'] as $entry )
+        {
+            $guidelines[$entry['title']] ??= $this->createGuidelineOf($clinic_owner , [
+                'title' => $entry['title'] , 'publication_year' => $entry['year'] , 'language' => $entry['language'] , 'population' => $entry['guideline_population'] , 'status' => 'extracted' ,
+            ]);
+            $this->createEntryOf($guidelines[$entry['title']] , [
+                'id' => $entry['id'] , 'original_text' => $entry['text'] , 'section' => $entry['section'] , 'kind' => $entry['kind'] , 'population' => $entry['population'] , 'status' => 'confirmed' , 'trust_level' => $entry['trust_level'] ,
+            ]);
+        }
+    }
 }

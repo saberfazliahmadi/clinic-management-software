@@ -34,6 +34,7 @@ class AccessLevelTest extends TestCase
             'admin opens activity log'   => [ 'global.admin_level' , 'users.show.logs' ] ,
             'user opens guidelines'      => [ 'global.user_level'  , 'guidelines.index' ] ,
             'user adds a guideline'      => [ 'global.user_level'  , 'guidelines.create' ] ,
+            'user asks the guidelines'   => [ 'global.user_level'  , 'guidelines.ask' ] ,
             'user opens AI status'       => [ 'global.user_level'  , 'ai.status' ] ,
             'admin opens AI status'      => [ 'global.admin_level' , 'ai.status' ] ,
         ];

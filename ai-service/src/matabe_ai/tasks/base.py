@@ -1,12 +1,13 @@
 """A task is one kind of question to the sidecar. A new phase adds its tasks to the list in tasks/__init__.py."""
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
 from matabe_ai.providers.base import Provider
 from matabe_ai.providers.offline import OfflineRule
+from matabe_ai.retrieval.index import IndexStore
 from matabe_ai.schemas.trace import TraceRecorder
 
 
@@ -15,6 +16,8 @@ class TaskContext:
     clinic_id: int
     provider: Provider
     trace: TraceRecorder
+    # Shared by all requests of the service. A task may only use the index of its own clinic
+    indexes: IndexStore = field(default_factory=IndexStore)
 
 
 @dataclass(frozen=True)
