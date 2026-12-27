@@ -141,6 +141,11 @@ else
             echo '
                 <p><em>Text of your clinic:</em> <strong class="refined" >'.nl2br(e($entry->refined_text)).'</strong></p>' ;
         }
+        if( $entry->instruction_like )
+        {
+            echo '
+                <p class="instruction_like" style="color:#a94442;" ><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> <strong>This passage looks like an instruction to a computer.</strong> Compare it with the file and reject it if it does not belong there. Even after a confirmation it will not be shown as an answer, unless your clinic changes this text.</p>' ;
+        }
         if( $entry->has_negation )
         {
             echo '

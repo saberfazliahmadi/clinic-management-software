@@ -1,9 +1,10 @@
 {
-  "about": "What Laravel and the service have to agree on for POST /v1/guideline-index and /v1/guideline-ask. PHPUnit and pytest read this file. The service answers with ids, numbers and these codes only, never with the text of a passage.",
+  "about": "What Laravel and the service have to agree on for POST /v1/guideline-index and /v1/guideline-ask. PHPUnit and pytest read this file. The service answers with ids, numbers and these codes. The only text is the answer of an optional language model, and every sentence of it names its passage.",
   "outcomes": [
     "ranked",
     "nothing_found",
-    "index_missing"
+    "index_missing",
+    "not_searched"
   ],
   "stages": [
     "bm25",
@@ -27,6 +28,55 @@
   "max_question_letters": 500,
   "max_entries": 2000,
   "max_letters": 600000,
+  "dispositions": [
+    "EMERGENCY",
+    "ABSTAIN",
+    "ESCALATE",
+    "CONFLICT_WARNING",
+    "SERVE_VERIFIED"
+  ],
+  "reasons": [
+    "red_flag",
+    "unsafe_question",
+    "no_passage",
+    "other_patients_only",
+    "instruction_like_only",
+    "passages_disagree",
+    "passages_quoted",
+    "answer_supported",
+    "model_failed",
+    "canary_leaked",
+    "answer_filtered",
+    "answer_empty",
+    "ungrounded",
+    "order_unstable",
+    "score_too_low"
+  ],
+  "red_flags": [
+    "chest_pain",
+    "breathing",
+    "consciousness",
+    "stroke",
+    "suicidality",
+    "allergic_reaction",
+    "bleeding",
+    "poisoning",
+    "sudden_loss",
+    "meningitis"
+  ],
+  "patients": [
+    "adult",
+    "child",
+    "both",
+    "not_stated"
+  ],
+  "conflicts": [
+    "different_amounts",
+    "different_times",
+    "one_forbids"
+  ],
+  "max_sentences": 5,
+  "max_sentence_letters": 400,
   "about_hashes": "The hash of a passage changes with every field, so that both sides notice a passage that changed.",
   "hashes": [
     {

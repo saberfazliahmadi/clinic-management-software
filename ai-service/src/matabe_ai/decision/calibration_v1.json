@@ -1,0 +1,15 @@
+{
+  "version": "1",
+  "about": "Learned from an invented model, see simulation.py. It says nothing about a real one.",
+  "training": {
+    "seed": 7,
+    "answers": 5000
+  },
+  "temperature": 2.35,
+  "simulation": {
+    "changed_by_order_before": 0.3944,
+    "changed_by_order_after": 0.0,
+    "error_before": 0.2019,
+    "error_after": 0.0203
+  }
+}

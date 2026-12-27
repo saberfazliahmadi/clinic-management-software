@@ -75,6 +75,8 @@ class ExtractionReportTest extends TestCase
             'unknown kind'                   => [ $entry('kind' , 'advice') ] ,
             'unknown population'             => [ $entry('population' , 'all') ] ,
             'negation that is no yes or no'  => [ $entry('has_negation' , 1) ] ,
+            'mark that is no yes or no'      => [ $entry('instruction_like' , 0) ] ,
+            'missing mark'                   => [ $entry('instruction_like' , null) ] ,
             'unknown source'                 => [ $entry('source' , 'picture') ] ,
             'section that is too long'       => [ $entry('section' , str_repeat('a' , 251)) ] ,
             'page that does not exist'       => [ $entry('page' , 3) ] ,

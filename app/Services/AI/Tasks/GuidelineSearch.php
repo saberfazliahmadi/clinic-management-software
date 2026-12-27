@@ -11,7 +11,7 @@ use App\Services\AI\Privacy\ScrubbingFailedException;
 use App\Services\AI\Results\AiResult;
 use App\Services\AI\Results\GuidelineReport;
 
-/** Asks the AI service which confirmed passages fit a question. The service gives only their ids, and the texts come from the database **/
+/** Asks the AI service which confirmed passages fit a question. The service gives their ids, and their texts come from the database **/
 class GuidelineSearch
 {
     private const ASK   = 'guideline-ask' ;
@@ -124,8 +124,9 @@ class GuidelineSearch
             'outcome'       => $report['outcome'] ,
             'passages'      => $passages ,
             'retrieval'     => $report['retrieval'] ,
+            'decision'      => $report['decision'] ,
             'steps'         => $report['steps'] ,
-            'unknown_words' => array_map(static fn (array $place) => mb_substr($question->text() , $place[0] , $place[1] - $place[0]) , $report['retrieval']['unknown_words']) ,
+            'unknown_words' => array_map(static fn (array $place) => mb_substr($question->text() , $place[0] , $place[1] - $place[0]) , $report['retrieval']['unknown_words'] ?? []) ,
             'removed_parts' => $question->removedParts() ,
         ]) ;
     }

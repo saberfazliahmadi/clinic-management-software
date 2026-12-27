@@ -98,6 +98,9 @@ jobs:
       - name: Measure the search in the guidelines
         run: uv run --no-sync python -m matabe_ai.evaluation.run --check
 
+      - name: Attack the guidelines with the fixed safety suite
+        run: uv run --no-sync python -m matabe_ai.evaluation.red_team --check
+
   bridge:
     name: Laravel with the real AI service
     runs-on: ubuntu-latest

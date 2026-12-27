@@ -63,19 +63,12 @@ final class ExtractionReport
 
     private static function isEntry(array $entry) : bool
     {
-        return self::isText($entry['quote'] ?? null , GuidelineWords::MAX_LETTERS)
-            && (($entry['section'] ?? null) === null || self::isText($entry['section'] , GuidelineWords::MAX_LETTERS_OF_SECTION))
+        return AnswerFormat::isLineOfText($entry['quote'] ?? null , GuidelineWords::MAX_LETTERS)
+            && (($entry['section'] ?? null) === null || AnswerFormat::isLineOfText($entry['section'] , GuidelineWords::MAX_LETTERS_OF_SECTION))
             && is_string($entry['kind'] ?? null) && isset(GuidelineWords::KINDS[$entry['kind']])
             && is_string($entry['population'] ?? null) && isset(GuidelineWords::POPULATIONS[$entry['population']])
             && in_array($entry['source'] ?? null , [ 'text' , 'table' ] , true)
-            && is_bool($entry['has_negation'] ?? null) ;
-    }
-
-    // One line without signs that nobody can see or that the database can not save
-    private static function isText(mixed $text , int $max_letters) : bool
-    {
-        return is_string($text) && trim($text) !== '' && mb_check_encoding($text , 'UTF-8') && mb_strlen($text) <= $max_letters
-            && preg_match('/[\p{Cc}\p{Cf}]/u' , $text) === 0 && preg_match(GuidelineWords::SIGNS_THAT_CAN_NOT_BE_SAVED , $text) === 0 ;
+            && is_bool($entry['has_negation'] ?? null) && is_bool($entry['instruction_like'] ?? null) ;
     }
 
     private static function isNumberBetween(mixed $number , int $first , int $last) : bool

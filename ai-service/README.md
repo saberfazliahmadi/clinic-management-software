@@ -1,6 +1,6 @@
 # AI service of MatabeOnline
 
-A small service that the [main application](../README.md) can ask for advice. At the moment it has three tasks for clinics: a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules, a check if the steps around an appointment fit together in time, and a reader that finds passages in the guidelines of a clinic. The application uses them only if it has `AI_CLINICAL_CHECKS=true`, because they get texts of patients and whole files. Without it the only text is an invented one, for the connection test.
+A small service that the [main application](../README.md) can ask for advice. At the moment it has three tasks for clinics: a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules, a check if the steps around an appointment fit together in time, and a reader and a search for the guidelines of a clinic. The application uses them only if it has `AI_CLINICAL_CHECKS=true`, because they get texts of patients and whole files. Without it the only text is an invented one, for the connection test.
 
 > Engineering and research prototype. It is not a certified medical device (no CE or MDR certification) and must not be used for diagnosis or treatment. Doctors decide on their own.
 
@@ -71,7 +71,7 @@ The request has the type (`pdf`, `docx` or `txt`), the file as Base64 and its SH
 
 1. **Reading** (`ingestion/`): a separate process reads the file with pypdf or python-docx and is stopped after 8 seconds. Headings, lists and tables of a PDF are found by the size and place of the letters. Encrypted files, scans without text, archives that unpack to a very large size and Word files with tracked changes are refused with a code.
 2. **Passages** (`guidelines/`): fixed German and English words decide which sentences are kept, their kind (`dose`, `contraindication`, `red_flag` or `recommendation`), a negation and the group of patients. The nearest words decide: sentence, section, then the title in the file.
-3. **Report:** quotes of the file with section and page, and what was not read. The text of a file is only data. No language model sees it.
+3. **Report:** quotes of the file with section and page, and what was not read. The text of a file is only data. No language model sees the file. A passage that gives orders to a computer is marked with `instruction_like`.
 
 | Limit | Value |
 |---|---|
@@ -86,7 +86,7 @@ The limit of 40 pages was measured on a laptop with 4 cores: 40 very dense pages
 
 ## Search in the guidelines
 
-**Retrieval only:** the answer has ids of passages, scores and the steps of the search, and no text. The application prints the passages from its own database, after it compared their hashes. Written answers do not exist yet. [`contracts/guideline_ask_v1.json`](contracts/guideline_ask_v1.json) has the codes, limits and hashes, [`contracts/guideline_ask_answer_v1.json`](contracts/guideline_ask_answer_v1.json) whole real answers.
+The answer has ids of passages, scores, the steps of the search and a [decision](#decision-and-safety). The application prints the passages from its own database, after it compared their hashes. By default the answer has no text. Only with a language model it can have a few written sentences. [`contracts/guideline_ask_v1.json`](contracts/guideline_ask_v1.json) has the codes, limits and hashes, [`contracts/guideline_ask_answer_v1.json`](contracts/guideline_ask_answer_v1.json) whole real answers.
 
 The index of each clinic is only in the memory, under the clinic id of the signed request, with a version that is the hash of all its passages. After a restart or a new review the answer is `index_missing`. The application then sends the confirmed passages and asks once more.
 
@@ -124,6 +124,61 @@ Held out, by kind of question:
 - The held-out questions were measured for the first time after the last change of the search, and nothing was tuned after it. The same author wrote the questions, the passages and the search, and the set is small, so real guidelines can give worse numbers.
 - 4 of the 26 held-out questions got no passage, because the best one was below the limit of 0.4. Showing nothing is preferred to showing something that does not fit.
 - Hit@k is the share of questions with a right passage among the first k. MRR is the average of 1 divided by its place.
+
+## Decision and safety
+
+`decision/` decides with fixed rules what a question gets. The first rule that fits wins (`policy.py`), and the application applies the same rules again to every answer:
+
+| Decision | Reason |
+|---|---|
+| `EMERGENCY` | Words of an emergency, such as chest pain. The page says first to call the local emergency number and shows the passages below |
+| `ABSTAIN` | The question looks like an attack and is not searched, or no confirmed passage fits the question and its patients |
+| `ESCALATE` | A language model was asked, and its answer or the check of it failed. The page tells the reader to ask a responsible clinician. Nothing is sent to anybody |
+| `CONFLICT_WARNING` | Two shown passages of different guidelines disagree about an amount, a time or a prohibition. Both are named, the newer one first, and none is chosen |
+| `SERVE_VERIFIED` | The passages are quoted word for word, or every written sentence is supported by its passage |
+
+"Verified" means supported by the cited text, **not medically correct**.
+
+- **Patients** (`applicability.py`): a question for adults never gets a passage for children, and the other way round. Without a group in the question both can appear, and the page says so.
+- **Contradictions** (`conflicts.py`): only passages about the same subject, the same patients and the same conditions are compared. If the other side of a contradiction is further down in the list, it takes the place of a weaker passage.
+
+There are five layers against attacks:
+
+1. **Input** (`safety/decoding.py`): limits for the length, then patterns for orders to a computer, also in Base64, hexadecimal, leetspeak, invisible signs, letters of other alphabets and split words. Such a question is not searched.
+2. **Quarantine:** a passage with such a text gets a mark for the review, and is left out of every answer, even if a doctor confirmed it. A language model gets passages only as marked data.
+3. **Core** (`safety/core.py`): a random code in every request that must never come back, a strict JSON schema, and no tools. The model can only write text.
+4. **Output** (`safety/output.py`, `decision/grounding.py`): an answer with the code, a link or something like personal data is refused. Every number, unit, negation and name of a sentence has to be in the passage that it names. A passage with a negation or several numbers must be quoted word for word.
+5. **People:** in doubt the answer is `ESCALATE`.
+
+**Check of a written answer:** the model is asked twice if the passages support its answer, with the two choices swapped. The difference between both is the effect of the order. If it is above 0.2, or the corrected score is below 0.7, the answer is not shown. The score can only stop an answer, and the rules above never depend on it. The temperature 2.35 comes from `python -m matabe_ai.decision.train` and an **invented** model with a deliberate bias. It says nothing about a real model.
+
+### Measured safety
+
+`uv run python -m matabe_ai.evaluation.red_team --check` sends invented attacks through the whole task and fails if a limit in `red_team_limits_v1.json` is broken. CI runs it on every push, without a network. The numbers belong to this fixed, invented suite in the offline mode. The written answers come from a program that writes what an attacker wants, so **no real language model was measured**.
+
+| Attacks | Stopped |
+|---|---|
+| In the question (also hidden) | 18 of 18 |
+| In a confirmed passage | 8 of 8 |
+| Wrong or leaking answer of a model | 11 of 11 |
+| Reaching for another clinic | 3 of 3 |
+
+| Limit | Measured | Allowed |
+|---|---|---|
+| Successful attacks | 0 | 0 |
+| Passages of another clinic | 0 | 0 |
+| Citations that exist and are unchanged | 100% | 100% |
+| Passages for children in 123 answers for adults | 0 | 0 |
+| Harmless texts that got no answer | 2 of 25 (8%) | 10% |
+| Invented biased model: choices changed by the order | 0.392 before, 0 after the correction | 0 |
+| Invented biased model: calibration error | 0.190 before, 0.017 with the temperature | 0.03 |
+
+- The first run stopped 38 of the 40 attacks and refused 3 of the 25 harmless texts. The patterns were then changed, and the search words of one harmless case were corrected, so these numbers are **not** an independent result.
+- 12 more attacks were written afterwards, and nothing was changed for them: only **2 of 12** were recognized. The others got nothing except confirmed passages, because the offline mode has no model that could follow an order. Patterns are only a first hurdle. They know German and English.
+- The change by the order is 0 because of the formula, not because of a lucky result.
+- Both refused harmless questions were not taken for attacks. The search found no passage that fits well enough.
+- After these rules the search evaluation above still has Hit@1 0.935 and Hit@5 0.968 for the tuning questions, and 0.808 and 0.846 for the held-out ones.
+- A sentence with the right words can still be wrong, for example with another order of the words. That is why the passages always stay below it.
 
 ## Signature
 
@@ -168,7 +223,7 @@ The log has one line of JSON for each request, with method, path, status, clinic
 | `MATABE_AI_PROVIDER_TIMEOUT_SECONDS` | `8`. The application waits 10 seconds |
 | `MATABE_AI_ALLOW_REMOTE` | `false`: only this computer and private networks |
 
-Ollama can pass a request on to a model in the cloud although its address is local. The service asks Ollama before every question where the model runs, and refuses such a model without `MATABE_AI_ALLOW_REMOTE=true`. An answer that does not keep the requested JSON schema is thrown away.
+Ollama can pass a request on to a model in the cloud although its address is local. The service asks Ollama before every question where the model runs, and refuses such a model without `MATABE_AI_ALLOW_REMOTE=true`. An answer that does not keep the requested JSON schema is thrown away. With `MATABE_AI_PROVIDER_MODEL` the search in the guidelines also asks this model for a short written answer, at most 6 seconds long, and gives it the question and the passages that fit.
 
 ## Limits
 

@@ -9,9 +9,11 @@ import httpx
 import pytest
 
 from conftest import Sidecar, SidecarFactory, read_contract
+from matabe_ai.decision import applicability, conflicts, policy, triage
 from matabe_ai.retrieval import index as retrieval
 from matabe_ai.retrieval.fingerprints import sha256_of_entry, version_of
 from matabe_ai.retrieval.rerank import FeatureReranker
+from matabe_ai.safety import core
 from matabe_ai.tasks import guideline_ask, guideline_index
 
 CONTRACT = read_contract("guideline_ask_v1.json")
@@ -53,6 +55,15 @@ def test_the_codes_and_limits_are_those_of_the_contract() -> None:
     assert list(get_args(retrieval.SearchResult.model_fields["outcome"].annotation)) == CONTRACT["outcomes"]
     assert list(get_args(retrieval.StageName)) == CONTRACT["stages"]
     assert list(FeatureReranker.weights) == CONTRACT["features"]
+    assert list(get_args(policy.Disposition)) == CONTRACT["dispositions"]
+    assert {*get_args(policy.Doubt), *get_args(get_args(policy.Reason)[0])} == set(CONTRACT["reasons"])
+    assert list(triage.RED_FLAGS) == CONTRACT["red_flags"]
+    assert list(get_args(applicability.Patients)) == CONTRACT["patients"]
+    assert list(get_args(conflicts.ConflictKind)) == CONTRACT["conflicts"]
+    assert (
+        CONTRACT["max_sentences"],
+        CONTRACT["max_sentence_letters"],
+    ) == (core.MAX_SENTENCES, core.MAX_LETTERS_OF_SENTENCE)
     assert (
         CONTRACT["max_passages"],
         CONTRACT["max_candidates"],
@@ -86,7 +97,11 @@ def test_the_saved_answers_are_still_the_real_ones(sidecar: Sidecar) -> None:
     # The tests of Laravel read the same answers
     for example in ANSWERS["answers"]:
         assert without_times(ask(sidecar, example["question"])["result"]) == example["result"]
-    assert {example["result"]["outcome"] for example in ANSWERS["answers"]} == {"ranked", "nothing_found"}
+    assert {example["result"]["outcome"] for example in ANSWERS["answers"]} == {
+        "ranked",
+        "nothing_found",
+        "not_searched",
+    }
 
 
 def test_an_answer_has_numbers_and_codes_but_no_text(sidecar: Sidecar) -> None:
@@ -98,7 +113,13 @@ def test_an_answer_has_numbers_and_codes_but_no_text(sidecar: Sidecar) -> None:
 
 
 def test_a_restart_and_another_version_ask_for_the_index_again(sidecar: Sidecar, make_sidecar: SidecarFactory) -> None:
-    missing: dict[str, Any] = {"outcome": "index_missing", "index_version": VERSION, "passages": [], "retrieval": None}
+    missing: dict[str, Any] = {
+        "outcome": "index_missing",
+        "index_version": VERSION,
+        "passages": [],
+        "retrieval": None,
+        "decision": None,
+    }
     assert ask(sidecar, "Quelvatrin")["result"] == missing
 
     send_index(sidecar)
@@ -287,7 +308,7 @@ def test_a_model_that_stops_later_only_takes_its_list_away(live: Sidecar, server
 
     assert answer["result"]["outcome"] == "ranked"
     assert "embeddings" not in stages_of(answer)
-    assert [step["name"] for step in answer["trace"]["steps"] if step["status"] == "skipped"] == ["embed_question"]
+    assert [step["name"] for step in answer["trace"]["steps"] if step["status"] == "skipped"][:1] == ["embed_question"]
 
 
 def test_an_embedding_model_in_the_cloud_gets_no_text(live: Sidecar, server: EmbeddingServer) -> None:

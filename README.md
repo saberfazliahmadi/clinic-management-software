@@ -91,7 +91,7 @@ The folder [`ai-service/`](ai-service/README.md) holds a small Python service. I
 | Setting | What it allows |
 |---|---|
 | `AI_ENABLED=true` | The connection and its test. The only text that is sent is an invented one |
-| `AI_CLINICAL_CHECKS=true`, together with the first | The medication and allergy check, which sends texts of patients without the known personal data, the schedule check, which sends only times and numbers, and the clinic guidelines, whose files and confirmed passages are sent **without any change** |
+| `AI_CLINICAL_CHECKS=true`, together with the first | The medication and allergy check, which sends texts of patients without the known personal data, the schedule check, which sends only times and numbers, and the clinic guidelines, whose files and confirmed passages are sent **without any change**. Only if the service has a language model, that model gets the question and the passages that fit |
 
 - No page of a clinic needs the service or waits for it, whether it is off, stopped or slow. Only a click on a button of a check, of a guideline, of a question to the guidelines or of the connection test, and the page **AI Status**, ask the service.
 - The clinic owner sees its state in the menu under **AI Status**, also if texts of patients are sent, and can test the connection.
@@ -133,9 +133,24 @@ With both switches on, level 2 and higher can upload the guidelines of the clini
 - The page lists what is missing, such as pages without text, and marks passages with a negation.
 - Refused are encrypted files, scans without text, damaged files, archives that unpack to a very large size, and Word files with tracked changes, because it is not clear which text is valid.
 - Only the own clinic can open its guidelines. The file is stored outside the public folder and opens only as a download.
-- **Ask the Guidelines** finds up to 5 confirmed passages of the own clinic that fit a question in German or English, also across the two languages. The page shows them **word for word from the database**, with title, year, page, section and the doctors who confirmed them. It writes no answer of its own: no text on this page comes from the service or from a language model.
+- **Ask the Guidelines** finds up to 5 confirmed passages of the own clinic that fit a question in German or English, also across the two languages. The page shows them **word for word from the database**, with title, year, page, section and the doctors who confirmed them. Without a language model, which is the default, no text on this page comes from the service.
+- Fixed rules decide what a question gets. The first one that fits wins:
+
+  | Decision | When | What the page shows |
+  |---|---|---|
+  | Emergency | The question has a sign of an emergency, such as trouble with breathing | First the advice to call the local emergency number, then the confirmed passages |
+  | Nothing to show | The question looks like an instruction to the computer, or no confirmed passage fits the question and its patients | Why there is no passage |
+  | Ask a clinician | A written answer of a language model failed a check | The advice to ask a responsible clinician, and the confirmed passages without the written answer. Nobody is informed automatically |
+  | Contradiction | Confirmed passages of different guidelines disagree, for example about a dose | Both passages with year and page. The page never chooses one |
+  | Supported | Everything else | The passages word for word |
+
+- "Verified" or "supported" means that a text agrees with a confirmed passage of the clinic, **not that it is medically correct**.
+- If the question names adults, passages for children are left out, and the other way round. If it names no group, the page says so.
+- Passages that look like instructions to a computer get a warning in the review and are never shown as an answer.
+- Optional: with a [language model](ai-service/README.md#language-models) on your own server, the page can also show a short written answer in a separate box. Each sentence names its passage, and fixed rules compare its numbers, units, negations and names with it. The default has no such box.
 - "Why this answer?" shows the steps of the search with places, scores and times. If no passage fits well enough, the page says so and names the words that no passage contains.
 - The search works offline with fixed rules: words, pieces of words and a small German and English list of concepts. It is not a neural model. The [measured results](ai-service/README.md#measured-search) come from a small invented set of questions, and 4 of 26 questions that were not used for tuning got no passage although there is one.
+- A fixed set of 40 invented attacks and 25 harmless texts is part of the CI. All 40 attacks are stopped, but of 12 attacks in new words only 2 were recognized. Read the [measured results and their limits](ai-service/README.md#measured-safety).
 - A question is not saved and belongs to no patient. Do not type the name of a patient: phone numbers and similar data are removed before the question is sent, but a name cannot be recognized.
 
 The repository has only invented example guidelines with invented drug names. They are not medical guidance.
@@ -360,9 +375,9 @@ Plain `http` is accepted only for this computer and for private networks. The cl
 php vendor/bin/phpunit
 ```
 
-The suite has 1,428 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check and the clinic guidelines with a fake service.
+The suite has 1,480 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check and the clinic guidelines with a fake service.
 
-The AI service has its own 916 tests, and 32 more tests let the application talk to the real service on your computer:
+The AI service has its own 1,133 tests, and 34 more tests let the application talk to the real service on your computer:
 
 ```bash
 cd ai-service && uv sync && uv run pytest && cd ..
@@ -394,6 +409,9 @@ LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/b
 - The file of a guideline is sent to the AI service as it is, without removing personal data. Do not upload files with data of patients.
 - The search for passages uses fixed German and English words, so it can miss some or choose the wrong kind or group of patients. Text in pictures is not read (no OCR), and a table without clear columns can be read wrongly. Compare the list with the file.
 - The search in the guidelines can miss a passage or put a less useful one first, and it does not know which guideline is valid. Passages can contradict each other, for example an old and a new guideline. It searches at most 2,000 passages with 600,000 letters for each clinic.
+- The page finds only simple contradictions about amounts, times and prohibitions. If it reports none, the guidelines can still disagree.
+- Signs of an emergency, groups of patients and instructions to the computer are found by fixed German and English words, so some are missed. In an emergency call the local emergency number and do not ask this page.
+- The written answer of a language model was tested only with an invented model, not with a real one.
 - An uploaded guideline cannot be replaced or read a second time after its passages were found. Delete it and upload it again, which also deletes its reviews.
 - The AI service runs as one process, because it remembers used one-time numbers in its memory.
 - The interface is in English. Only a few texts are translated into Persian, and the language cannot be changed.
@@ -403,7 +421,7 @@ LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/b
 Nothing in this list is implemented yet, except the parts that are named as existing.
 
 1. **Bale:** connect patients to the bot of the clinic, so that they can get their messages there.
-2. **AI clinical decision support:** more suggestions for the doctor during a visit, as a research prototype. Only the [medication and allergy check](#medication-and-allergy-check-prototype), the [schedule check](#schedule-check-prototype) and the [collection of clinic guidelines](#clinic-guidelines-prototype) exist. Written answers from the confirmed passages with safety checks are planned; the search shows only the passages themselves. The doctor makes the decision, and the AI never saves a record, changes an appointment or sends a message.
+2. **AI clinical decision support:** more suggestions for the doctor during a visit, as a research prototype. Only the [medication and allergy check](#medication-and-allergy-check-prototype), the [schedule check](#schedule-check-prototype) and the [collection of clinic guidelines](#clinic-guidelines-prototype) exist. The doctor makes the decision, and the AI never saves a record, changes an appointment or sends a message.
 
 ## License
 

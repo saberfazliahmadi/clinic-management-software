@@ -72,6 +72,7 @@ class Guideline extends Model
                 'kind'          => $entry['kind'] ,
                 'population'    => $entry['population'] ,
                 'has_negation'  => $entry['has_negation'] ,
+                'instruction_like' => $entry['instruction_like'] ,
                 'original_text' => $entry['quote'] ,
                 'created_at'    => now() ,
                 'updated_at'    => now() ,

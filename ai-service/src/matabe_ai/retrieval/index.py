@@ -5,7 +5,7 @@ passages again."""
 
 import time
 from collections import OrderedDict, defaultdict
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Annotated, Literal
@@ -96,7 +96,7 @@ class FoundPassage(StrictModel):
 
 
 class SearchResult(StrictModel):
-    outcome: Literal["ranked", "nothing_found", "index_missing"]
+    outcome: Literal["ranked", "nothing_found", "index_missing", "not_searched"]
     passages: Annotated[list[FoundPassage], Field(max_length=MAX_PASSAGES)] = Field(default_factory=list)
     retrieval: RetrievalTrace | None = None
 
@@ -140,7 +140,13 @@ class ClinicIndex:
     def has_embeddings(self) -> bool:
         return self._embedded is not None
 
-    def search(self, question: str, embedded_question: Sequence[float] | None = None) -> SearchResult:
+    def search(
+        self,
+        question: str,
+        embedded_question: Sequence[float] | None = None,
+        choose: Callable[[Sequence[IndexEntry]], Sequence[int]] | None = None,
+    ) -> SearchResult:
+        """choose() gets every passage that is good enough, the best first, and gives the places of those to show."""
         stages: list[Stage] = []
         tokens = tokens_of(question)
         codes = concepts_of_words(tokens, self._compounds)
@@ -166,7 +172,9 @@ class ClinicIndex:
             scored = self._rerank(question, words, concepts, fused[:MAX_CANDIDATES], dict(by_vectors), len(lists))
             reranked += [(passage.place, passage.score) for passage in scored]
         with self._stage("trust", stages) as shown:
-            chosen = [passage for passage in scored if passage.score >= self._reranker.lowest_score][:MAX_PASSAGES]
+            good = [passage for passage in scored if passage.score >= self._reranker.lowest_score]
+            places = choose([self.entries[passage.place] for passage in good]) if choose else range(len(good))
+            chosen = [good[place] for place in places][:MAX_PASSAGES]
             trusted = {passage.place for passage in chosen if self.entries[passage.place].trust_level > 1}
             chosen = boost_trusted(chosen, trusted)
             shown += [(passage.place, passage.score) for passage in chosen]
@@ -248,7 +256,7 @@ class ClinicIndex:
                 place=place,
                 text=self.entries[place].text,
                 kind=self.entries[place].kind,
-                population=_population_of(self.entries[place]),
+                population=population_of_entry(self.entries[place]),
                 words=shares.get(place, 0),
                 subject=shares_of_names.get(place, 0) if names else None,
                 concepts=sum(value for code, value in rarity.items() if code in self._concepts[place])
@@ -292,7 +300,7 @@ def _fields_of(entry: IndexEntry) -> tuple[list[Word], list[Word], list[Word]]:
     return tokens_of(entry.text), tokens_of(entry.section or ""), tokens_of(entry.title)
 
 
-def _population_of(entry: IndexEntry) -> str | None:
+def population_of_entry(entry: IndexEntry) -> str | None:
     if entry.population != "unclear":
         return entry.population
     return None if entry.guideline_population == "all" else entry.guideline_population

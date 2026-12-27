@@ -243,6 +243,36 @@ class OutputEscapingTest extends TestCase
         $this->assertShown([ 'guideline_title' , 'section' , 'quote' , 'refined' , 'Owner_name' , 'question' ] , $dom);
     }
 
+    public function test_a_written_answer_is_shown_only_as_text()
+    {
+        $this->turnClinicalChecksOn();
+        $this->fakeGuidelineDisk();
+        $guideline = $this->createGuidelineOf($this->clinic_owner , [ 'title' => $this->attackIn('guideline_title') , 'status' => 'extracted' ]);
+        $newer     = $this->createEntryOf($guideline , [ 'section' => $this->attackIn('section') , 'status' => 'confirmed' , 'trust_level' => 1 , 'instruction_like' => true ]);
+        $older     = $this->createEntryOf($guideline , [ 'section' => $this->attackIn('other_section') , 'original_text' => $this->attackIn('quote') , 'status' => 'confirmed' , 'trust_level' => 1 ]);
+        $conflict  = false;
+        $this->fakeAiService(function ($request) use (&$conflict , $newer , $older)
+        {
+            $answer = $this->contentOfAnswer($request);
+            if( ($answer['result']['outcome'] ?? null) === 'ranked' )
+            {
+                $answer['result']['decision'] = ($conflict
+                    ? [ 'disposition' => 'CONFLICT_WARNING' , 'reasons' => [ 'passages_disagree' ] , 'conflicts' => [ [ 'first' => $newer->id , 'second' => $older->id , 'kind' => 'one_forbids' ] ] ]
+                    : [ 'reasons' => [ 'passages_quoted' , 'answer_supported' ] , 'answer' => [ [ 'text' => $this->attackIn('written') , 'passage' => $older->id ] ] , 'check' => [ 'score' => 0.9 , 'order_difference' => 0.1 ] ]
+                ) + $answer['result']['decision'];
+            }
+            return $this->signedAnswer($request , $answer);
+        });
+
+        foreach ( [ [ 'written' , 'quote' ] , [ 'guideline_title' , 'other_section' , 'quote' ] ] as $names )
+        {
+            $dom = $this->parsePage($this->post('/guidelines/ask' , [ 'question' => 'x' ])->assertOk());
+            $this->assertNothingInjected($dom);
+            $this->assertShown($names , $dom);
+            $conflict = true;
+        }
+    }
+
     public function test_a_wrong_upload_shows_the_typed_title_only_as_text()
     {
         $this->turnClinicalChecksOn();

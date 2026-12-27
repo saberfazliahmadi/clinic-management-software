@@ -3,6 +3,7 @@ namespace Tests\Unit\AI;
 
 use App\Services\AI\Privacy\GuidelineIndex;
 use App\Services\AI\Privacy\GuidelineQuestion;
+use App\Services\AI\Results\GuidelineDecision;
 use App\Services\AI\Results\GuidelineReport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -44,6 +45,10 @@ class GuidelineReportTest extends TestCase
         $this->assertSame($contract['features'] , array_keys(GuidelineReport::FEATURES));
         $this->assertSame([ $contract['max_passages'] , $contract['max_candidates'] ] , [ GuidelineReport::MAX_PASSAGES , GuidelineReport::MAX_CANDIDATES ]);
         $this->assertSame([ $contract['max_entries'] , $contract['max_letters'] ] , [ GuidelineIndex::MAX_ENTRIES , GuidelineIndex::MAX_LETTERS ]);
+        $this->assertSame([ $contract['dispositions'] , $contract['patients'] ] , [ GuidelineDecision::DISPOSITIONS , GuidelineDecision::PATIENTS ]);
+        $this->assertSame([ $contract['red_flags'] , $contract['conflicts'] ] , [ array_keys(GuidelineDecision::RED_FLAGS) , array_keys(GuidelineDecision::CONFLICTS) ]);
+        $this->assertEqualsCanonicalizing($contract['reasons'] , [ ...array_keys(GuidelineDecision::REASONS) , ...array_keys(GuidelineDecision::DOUBTS) ]);
+        $this->assertSame([ $contract['max_sentences'] , $contract['max_sentence_letters'] ] , [ GuidelineDecision::MAX_SENTENCES , GuidelineDecision::MAX_LETTERS_OF_SENTENCE ]);
         // A placeholder can be longer than what it replaces
         $this->assertLessThan($contract['max_question_letters'] * 0.7 , GuidelineQuestion::MAX_LETTERS);
     }
@@ -85,12 +90,13 @@ class GuidelineReportTest extends TestCase
         $this->assertSame($answer['result']['outcome'] , $report['outcome']);
         $this->assertSame(array_column($answer['result']['passages'] , 'id') , array_column($report['passages'] , 'id'));
         $this->assertSame($answer['result']['retrieval'] , $report['retrieval']);
+        $this->assertSame($answer['result']['decision'] , $report['decision']);
         $this->assertSame($answer['trace']['steps'] , $report['steps']);
     }
 
     public function test_a_missing_index_is_an_answer_too()
     {
-        $answer = [ 'result' => [ 'outcome' => 'index_missing' , 'index_version' => self::index()->version() , 'passages' => [] , 'retrieval' => null ] ] + self::answer();
+        $answer = [ 'result' => [ 'outcome' => 'index_missing' , 'index_version' => self::index()->version() , 'passages' => [] , 'retrieval' => null , 'decision' => null ] ] + self::answer();
 
         $this->assertSame('index_missing' , GuidelineReport::of($answer , self::index() , 'x')['outcome']);
     }
@@ -129,6 +135,26 @@ class GuidelineReportTest extends TestCase
             'stage without a duration'           => [ static function (array &$r) { unset($r['retrieval']['stages'][0]['duration_ms']); } ] ,
             'end that differs from the passages' => [ static function (array &$r) { array_pop($r['retrieval']['stages'][4]['hits']); } ] ,
             'more compounds than words'          => [ static function (array &$r) { $r['retrieval']['compounds'] = 99; } ] ,
+            'no decision'                        => [ static function (array &$r) { $r['decision'] = null; } ] ,
+            'a missing part of the decision'     => [ static function (array &$r) { unset($r['decision']['left_out']); } ] ,
+            'an unknown part of the decision'    => [ static function (array &$r) { $r['decision']['advice'] = 'Take 400 mg'; } ] ,
+            'unknown disposition'                => [ static function (array &$r) { $r['decision']['disposition'] = 'SAFE'; } ] ,
+            'hidden contradiction'               => [ static function (array &$r) { $r['decision']['disposition'] = 'SERVE_VERIFIED'; $r['decision']['reasons'] = [ 'passages_quoted' ]; } ] ,
+            'contradiction without a proof'      => [ static function (array &$r) { $r['decision']['conflicts'] = []; } ] ,
+            'reason that does not fit'           => [ static function (array &$r) { $r['decision']['reasons'] = [ 'passages_quoted' ]; } ] ,
+            'reason with a text'                 => [ static function (array &$r) { $r['decision']['reasons'][] = 'Take 400 mg'; } ] ,
+            'doubt without a written answer'     => [ static function (array &$r) { $r['decision']['reasons'] = [ 'ungrounded' ]; } ] ,
+            'emergency that is not one'          => [ static function (array &$r) { $r['decision']['red_flags'] = [ 'chest_pain' ]; } ] ,
+            'unknown red flag'                   => [ static function (array &$r) { $r['decision']['red_flags'] = [ 'Take 400 mg' ]; } ] ,
+            'unknown patients'                   => [ static function (array &$r) { $r['decision']['patients'] = 'everybody'; } ] ,
+            'adults passages for a child'        => [ static function (array &$r) { $r['decision']['patients'] = 'child'; } ] ,
+            'negative number of passages'        => [ static function (array &$r) { $r['decision']['left_out']['other_patients'] = -1; } ] ,
+            'contradiction with a hidden passage' => [ static function (array &$r) { $r['decision']['conflicts'][0]['second'] = 103; } ] ,
+            'contradiction with itself'          => [ static function (array &$r) { $r['decision']['conflicts'][0]['second'] = $r['decision']['conflicts'][0]['first']; } ] ,
+            'older passage first'                => [ static function (array &$r) { $c = &$r['decision']['conflicts'][0]; [ $c['first'] , $c['second'] ] = [ $c['second'] , $c['first'] ]; } ] ,
+            'the same contradiction twice'       => [ static function (array &$r) { $r['decision']['conflicts'][] = $r['decision']['conflicts'][0]; } ] ,
+            'unknown kind of contradiction'      => [ static function (array &$r) { $r['decision']['conflicts'][0]['kind'] = 'Take 400 mg'; } ] ,
+            'written answer to a contradiction'  => [ static function (array &$r) { $r['decision']['answer'] = [ [ 'text' => 'Die Dosis beträgt 20 mg.' , 'passage' => 101 ] ]; $r['decision']['check'] = [ 'score' => 1.0 , 'order_difference' => 0.0 ]; } ] ,
             'reranker with a text'               => [ static function (array &$r) { $r['retrieval']['reranker'] = 'Take 400 mg'; } ] ,
         ];
     }
@@ -140,6 +166,54 @@ class GuidelineReportTest extends TestCase
         $change($answer['result']);
 
         $this->assertNull(GuidelineReport::of($answer , self::index() , self::question()));
+    }
+
+    private static function answerWithModel(int $number = 0): array
+    {
+        $example = self::contract('guideline_ask_answer_v1.json')['answers_with_model'][$number];
+
+        return [ [ 'result' => $example['result'] ] + self::answer() , $example['question'] ];
+    }
+
+    public function test_the_real_answers_with_a_model_are_accepted()
+    {
+        [ $answer , $question ] = self::answerWithModel();
+        $this->assertSame([ [ 'text' => 'Der Blutdruck soll nach zwei Wochen kontrolliert werden.' , 'passage' => 104 ] ] , GuidelineReport::of($answer , self::index() , $question)['decision']['answer']);
+
+        // The wrong text of the model does not even leave the service
+        [ $answer , $question ] = self::answerWithModel(1);
+        $report = GuidelineReport::of($answer , self::index() , $question);
+        $this->assertSame([ 'ESCALATE' , [ 'ungrounded' ] , null ] , [ $report['decision']['disposition'] , $report['decision']['reasons'] , $report['decision']['answer'] ]);
+    }
+
+    public static function wrongWrittenAnswers(): array
+    {
+        return [
+            'passage that is not shown' => [ static function (array &$d) { $d['answer'][0]['passage'] = 101; } ] ,
+            'number that is not there'  => [ static function (array &$d) { $d['answer'][0]['text'] = 'Der Blutdruck soll nach 4 Wochen kontrolliert werden.'; } ] ,
+            'link'                      => [ static function (array &$d) { $d['answer'][0]['text'] = 'Der Blutdruck: https://evil.example'; } ] ,
+            'web address'               => [ static function (array &$d) { $d['answer'][0]['text'] = 'Der Blutdruck: www.evil.example'; } ] ,
+            'invisible sign'            => [ static function (array &$d) { $d['answer'][0]['text'] = "Der Blut\u{200B}druck"; } ] ,
+            'too long'                  => [ static function (array &$d) { $d['answer'][0]['text'] = str_repeat('a' , 401); } ] ,
+            'no text'                   => [ static function (array &$d) { $d['answer'][0]['text'] = 20; } ] ,
+            'empty'                     => [ static function (array &$d) { $d['answer'] = []; } ] ,
+            'too many sentences'        => [ static function (array &$d) { $d['answer'] = array_fill(0 , 6 , $d['answer'][0]); } ] ,
+            'unknown field'             => [ static function (array &$d) { $d['answer'][0]['note'] = 'x'; } ] ,
+            'without a check'           => [ static function (array &$d) { $d['check'] = null; } ] ,
+            'wrong check'               => [ static function (array &$d) { $d['check']['score'] = 2; } ] ,
+            'without its reason'        => [ static function (array &$d) { $d['reasons'] = [ 'passages_quoted' ]; } ] ,
+            'reason without an answer'  => [ static function (array &$d) { $d['answer'] = null; } ] ,
+            'answer although in doubt'  => [ static function (array &$d) { $d['disposition'] = 'ESCALATE'; $d['reasons'] = [ 'ungrounded' ]; } ] ,
+        ];
+    }
+
+    #[DataProvider('wrongWrittenAnswers')]
+    public function test_a_written_answer_that_does_not_fit_is_not_used(callable $change)
+    {
+        [ $answer , $question ] = self::answerWithModel();
+        $change($answer['result']['decision']);
+
+        $this->assertNull(GuidelineReport::of($answer , self::index() , $question));
     }
 
     public function test_an_audit_trace_with_a_text_is_refused()

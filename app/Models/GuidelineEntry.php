@@ -24,6 +24,7 @@ class GuidelineEntry extends Model
     [
         'clinic_id'    => 'integer' , 'guideline_id' => 'integer' , 'position'     => 'integer' , 'page' => 'integer' ,
         'has_negation' => 'boolean' , 'trust_level'  => 'integer' , 'review_round' => 'integer' ,
+        'instruction_like' => 'boolean' ,
     ];
 
     protected static function booted()

@@ -59,6 +59,9 @@ select = ["A", "ASYNC", "B", "BLE", "C4", "E", "F", "I", "N", "PT", "RUF", "S", 
 "src/matabe_ai/ingestion/*" = ["RUF001"]
 "src/matabe_ai/guidelines/*" = ["RUF001"]
 "tests/test_guideline_layout.py" = ["RUF001"]
+# Letters of other alphabets that hide a text
+"src/matabe_ai/safety/decoding.py" = ["RUF001"]
+"tests/test_safety.py" = ["RUF001"]
 
 [[tool.mypy.overrides]]
 module = ["snowballstemmer.*", "lxml.*"]

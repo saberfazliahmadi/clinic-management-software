@@ -3,12 +3,12 @@ namespace App\Services\AI\Results;
 
 use App\Services\AI\Privacy\GuidelineIndex;
 
-/** The ids of the passages that the AI service found and the numbers behind them. It has no text: the page prints the passages from
- the database. An answer with another field, or that does not fit in every detail to the passages that were sent, is not used at all **/
+/** The ids of the passages that the AI service found, the numbers behind them and the decision about them. The page prints the passages
+ from the database. The only text is the answer of an optional language model, see GuidelineDecision. An answer with another field, or that does not fit in every detail to the passages that were sent, is not used at all **/
 final class GuidelineReport
 {
     // The same lists as in ai-service/contracts/guideline_ask_v1.json
-    public const OUTCOMES = [ 'ranked' , 'nothing_found' , 'index_missing' ] ;
+    public const OUTCOMES = [ 'ranked' , 'nothing_found' , 'index_missing' , 'not_searched' ] ;
     public const STAGES   =
     [
         'bm25'       => 'Words (BM25)' ,
@@ -42,7 +42,7 @@ final class GuidelineReport
         $report = new self($index , $question) ;
         $result = $answer['result'] ?? null ;
         $steps  = $answer['trace']['steps'] ?? null ;
-        if( !self::hasExactly($result , [ 'outcome' , 'index_version' , 'passages' , 'retrieval' ]) || $result['index_version'] !== $index->version() || !AnswerFormat::isListOf($steps , AnswerFormat::isStepOfTrace(...)) )
+        if( !AnswerFormat::hasExactly($result , [ 'outcome' , 'index_version' , 'passages' , 'retrieval' , 'decision' ]) || $result['index_version'] !== $index->version() || !AnswerFormat::isListOf($steps , AnswerFormat::isStepOfTrace(...)) )
         {
             return null ;
         }
@@ -51,10 +51,15 @@ final class GuidelineReport
         {
             'ranked'        => $report->arePassagesValid($result['passages']) && $result['passages'] !== [] && $report->isRetrievalValid($result['retrieval'] , $result['passages']) ,
             'nothing_found' => $result['passages'] === [] && $report->isRetrievalValid($result['retrieval'] , []) ,
-            'index_missing' => $result['passages'] === [] && $result['retrieval'] === null ,
+            'index_missing' => $result['passages'] === [] && $result['retrieval'] === null && $result['decision'] === null ,
+            'not_searched'  => $result['passages'] === [] && $result['retrieval'] === null ,
             default         => false ,
         } ;
-        return $is_valid ? [ 'outcome' => $result['outcome'] , 'passages' => $result['passages'] , 'retrieval' => $result['retrieval'] , 'steps' => $steps ] : null ;
+        if( !$is_valid || ($result['outcome'] !== 'index_missing' && !GuidelineDecision::isValid($result['decision'] , $result['outcome'] , array_column($result['passages'] , 'id') , $index)) )
+        {
+            return null ;
+        }
+        return [ 'outcome' => $result['outcome'] , 'passages' => $result['passages'] , 'retrieval' => $result['retrieval'] , 'decision' => $result['decision'] , 'steps' => $steps ] ;
     }
 
     private function arePassagesValid(mixed $passages) : bool
@@ -64,16 +69,16 @@ final class GuidelineReport
 
     private function isPassageValid(mixed $passage) : bool
     {
-        return self::hasExactly($passage , [ 'id' , 'sha256' , 'score' , 'features' ])
+        return AnswerFormat::hasExactly($passage , [ 'id' , 'sha256' , 'score' , 'features' ])
             && $this->index->has($passage['id'] , $passage['sha256'])
-            && self::isShare($passage['score'])
-            && self::hasExactly($passage['features'] , array_keys(self::FEATURES))
-            && array_filter($passage['features'] , static fn (mixed $value) => !self::isShare($value)) === [] ;
+            && AnswerFormat::isShare($passage['score'])
+            && AnswerFormat::hasExactly($passage['features'] , array_keys(self::FEATURES))
+            && array_filter($passage['features'] , static fn (mixed $value) => !AnswerFormat::isShare($value)) === [] ;
     }
 
     private function isRetrievalValid(mixed $retrieval , array $passages) : bool
     {
-        if( !self::hasExactly($retrieval , [ 'words' , 'compounds' , 'concepts' , 'unknown_words' , 'reranker' , 'stages' ])
+        if( !AnswerFormat::hasExactly($retrieval , [ 'words' , 'compounds' , 'concepts' , 'unknown_words' , 'reranker' , 'stages' ])
             || !is_int($retrieval['words']) || !is_int($retrieval['compounds']) || $retrieval['compounds'] < 0 || $retrieval['compounds'] > $retrieval['words']
             || !AnswerFormat::isListOf($retrieval['concepts'] , AnswerFormat::isCode(...))
             || !AnswerFormat::isListOf($retrieval['unknown_words'] , $this->isPlaceInQuestion(...))
@@ -103,7 +108,7 @@ final class GuidelineReport
     // Every passage at most once, with places from 1 and without a better one further down
     private function isStageValid(mixed $stage) : bool
     {
-        if( !self::hasExactly($stage , [ 'name' , 'duration_ms' , 'hits' ]) || !is_string($stage['name']) || !self::isNumber($stage['duration_ms']) || !AnswerFormat::isListOf($stage['hits'] , $this->isHitValid(...)) )
+        if( !AnswerFormat::hasExactly($stage , [ 'name' , 'duration_ms' , 'hits' ]) || !is_string($stage['name']) || !AnswerFormat::isNumber($stage['duration_ms']) || !AnswerFormat::isListOf($stage['hits'] , $this->isHitValid(...)) )
         {
             return false ;
         }
@@ -119,22 +124,6 @@ final class GuidelineReport
 
     private function isHitValid(mixed $hit) : bool
     {
-        return self::hasExactly($hit , [ 'rank' , 'id' , 'score' ]) && is_int($hit['rank']) && $this->index->hasId($hit['id']) && self::isNumber($hit['score']) ;
-    }
-
-    /** Also refuses a field that nobody expects, because it could hold a text **/
-    private static function hasExactly(mixed $value , array $names) : bool
-    {
-        return is_array($value) && count($value) === count($names) && array_diff($names , array_keys($value)) === [] ;
-    }
-
-    private static function isNumber(mixed $value) : bool
-    {
-        return (is_int($value) || is_float($value)) && $value >= 0 ;
-    }
-
-    private static function isShare(mixed $value) : bool
-    {
-        return self::isNumber($value) && $value <= 1 ;
+        return AnswerFormat::hasExactly($hit , [ 'rank' , 'id' , 'score' ]) && is_int($hit['rank']) && $this->index->hasId($hit['id']) && AnswerFormat::isNumber($hit['score']) ;
     }
 }

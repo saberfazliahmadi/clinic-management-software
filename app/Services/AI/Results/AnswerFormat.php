@@ -1,6 +1,8 @@
 <?php
 namespace App\Services\AI\Results;
 
+use App\Services\AI\Tasks\GuidelineWords;
+
 /** The checks that every report needs. An answer can hold only codes and numbers where a page expects them **/
 final class AnswerFormat
 {
@@ -12,6 +14,29 @@ final class AnswerFormat
     public static function isCode(mixed $value) : bool
     {
         return is_string($value) && preg_match('/\A[a-z0-9_]{1,80}\z/' , $value) === 1 ;
+    }
+
+    /** Also refuses a field that nobody expects, because it could hold a text **/
+    public static function hasExactly(mixed $value , array $names) : bool
+    {
+        return is_array($value) && count($value) === count($names) && array_diff($names , array_keys($value)) === [] ;
+    }
+
+    public static function isNumber(mixed $value) : bool
+    {
+        return (is_int($value) || is_float($value)) && $value >= 0 ;
+    }
+
+    public static function isShare(mixed $value) : bool
+    {
+        return self::isNumber($value) && $value <= 1 ;
+    }
+
+    /** One line without signs that nobody can see or that the database can not save **/
+    public static function isLineOfText(mixed $text , int $max_letters) : bool
+    {
+        return is_string($text) && trim($text) !== '' && mb_check_encoding($text , 'UTF-8') && mb_strlen($text) <= $max_letters
+            && preg_match('/[\p{Cc}\p{Cf}]/u' , $text) === 0 && preg_match(GuidelineWords::SIGNS_THAT_CAN_NOT_BE_SAVED , $text) === 0 ;
     }
 
     /** A step of the audit trace **/

@@ -78,6 +78,12 @@ final class GuidelineIndex implements AiPayload
         return is_int($id) && isset($this->entries[$id]) ;
     }
 
+    /** @param int $id of a passage in this index **/
+    public function row(int $id) : array
+    {
+        return $this->entries[$id] ;
+    }
+
     public function count() : int
     {
         return count($this->entries) ;

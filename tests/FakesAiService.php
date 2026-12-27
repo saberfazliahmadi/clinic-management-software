@@ -135,7 +135,7 @@ trait FakesAiService
     {
         if( ($this->ai_index['version'] ?? null) !== $payload['version'] )
         {
-            return [ 'outcome' => 'index_missing' , 'index_version' => $payload['version'] , 'passages' => [] , 'retrieval' => null ];
+            return [ 'outcome' => 'index_missing' , 'index_version' => $payload['version'] , 'passages' => [] , 'retrieval' => null , 'decision' => null ];
         }
 
         $contract = json_decode(file_get_contents(dirname(__DIR__).'/ai-service/contracts/guideline_ask_answer_v1.json') , true);
@@ -156,6 +156,10 @@ trait FakesAiService
             'retrieval'     => [
                 'words' => 1 , 'compounds' => 0 , 'concepts' => [] , 'unknown_words' => [] , 'reranker' => 'features_v1' ,
                 'stages' => array_map(static function ($name) use ($hits) { return [ 'name' => $name , 'duration_ms' => 0.1 , 'hits' => $hits ]; } , [ 'bm25' , 'vectors' , 'fusion' , 'rerank' , 'trust' ]) ,
+            ] ,
+            'decision'      => [
+                'disposition' => 'SERVE_VERIFIED' , 'reasons' => [ 'passages_quoted' ] , 'red_flags' => [] , 'patients' => 'not_stated' , 'left_out' => [ 'other_patients' => 0 , 'instruction_like' => 0 ] ,
+                'conflicts'   => [] , 'answer' => null , 'check' => null ,
             ] ,
         ];
     }

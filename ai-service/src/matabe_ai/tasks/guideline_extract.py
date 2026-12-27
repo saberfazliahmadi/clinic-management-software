@@ -17,6 +17,7 @@ from matabe_ai.guidelines.cues import Kind
 from matabe_ai.guidelines.population import Population
 from matabe_ai.ingestion.document import RefusedDocumentError
 from matabe_ai.ingestion.process import read_in_own_process
+from matabe_ai.safety.quarantine import gives_orders
 from matabe_ai.schemas.envelope import StrictModel
 from matabe_ai.tasks.base import Task, TaskContext
 
@@ -79,6 +80,8 @@ class Entry(StrictModel):
     kind: Kind
     population: Population
     has_negation: bool
+    # It talks to a computer. A doctor should look at it closely, and a search leaves it out
+    instruction_like: bool
     source: Literal["text", "table"]
     section: Annotated[str, StringConstraints(min_length=1, max_length=MAX_LETTERS_OF_SECTION)] | None
     page: Page | None
@@ -105,13 +108,17 @@ async def run(context: TaskContext, payload: GuidelineExtractPayload) -> Guideli
         except RefusedDocumentError as refused:
             result = GuidelineExtractResult.model_validate({"outcome": "refused", "problem": refused.problem})
         else:
-            result = _result_of(answer)
+            # Not in the loop, because a long file takes a moment
+            result = await asyncio.to_thread(_result_of, answer)
         details.update(outcome=result.outcome, bytes=len(content), entries=len(result.entries))
     return result
 
 
 def _result_of(answer: dict[str, Any]) -> GuidelineExtractResult:
-    entries = [{"position": number} | entry for number, entry in enumerate(answer.pop("entries"), start=1)]
+    entries = [
+        {"position": number, "instruction_like": gives_orders(entry["quote"], entry["section"])} | entry
+        for number, entry in enumerate(answer.pop("entries"), start=1)
+    ]
     return GuidelineExtractResult.model_validate({"outcome": "extracted", "entries": entries} | answer)
 
 

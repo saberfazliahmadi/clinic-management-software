@@ -191,9 +191,24 @@ class GuidelineStudioTest extends TestCase
             [ $this->clinic_owner->id , $guideline->id , 2 , '3 Gegenanzeigen' , 'text' , 'contraindication' , 'unclear' , true , 'Quelvatrin darf nicht gegeben werden bei: schwerer Leberinsuffizienz' , null , 'pending' , 0 , 1 ] ,
             [ $entry->clinic_id , $entry->guideline_id , $entry->page , $entry->section , $entry->source , $entry->kind , $entry->population , $entry->has_negation , $entry->original_text , $entry->refined_text , $entry->status , $entry->trust_level , $entry->review_round ]
         );
+        $this->assertSame([ 12 ] , [ GuidelineEntry::where('instruction_like' , false)->count() ]);
         // Nothing is accepted by default
         $this->assertSame([ 'pending' ] , GuidelineEntry::distinct()->pluck('status')->all());
         $this->assertDatabaseCount('guideline_reviews' , 0);
+    }
+
+    public function test_the_mark_of_a_passage_that_gives_orders_is_saved()
+    {
+        $this->fakeAiAnswer(function (Request $request)
+        {
+            $answer = $this->contentOfAnswer($request);
+            $answer['result']['entries'][1]['instruction_like'] = true;
+            return $this->signedAnswer($request , $answer);
+        });
+
+        $this->post(route('guidelines.extract' , $this->createGuidelineOf($this->clinic_owner)->id));
+
+        $this->assertSame([ 2 ] , GuidelineEntry::where('instruction_like' , true)->pluck('position')->all());
     }
 
     public function test_a_guideline_is_read_once_so_that_reviews_are_never_lost()
