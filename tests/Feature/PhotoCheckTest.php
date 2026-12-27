@@ -155,7 +155,8 @@ class PhotoCheckTest extends TestCase
         $this->assertCount(1 , $this->ai_requests);
         $this->assertSame('http://127.0.0.1:8100/v1/photo-check' , $this->ai_requests[0]->url());
         $sent = json_decode($this->ai_requests[0]->body() , true);
-        $this->assertSame([ 'content_base64' => base64_encode($content) , 'sha256' => hash('sha256' , $content) ] , $sent['payload']);
+        // The clinic has no other photo to compare with, see SimilarPhotosTest
+        $this->assertSame([ 'content_base64' => base64_encode($content) , 'sha256' => hash('sha256' , $content) , 'candidates' => [] ] , $sent['payload']);
         $this->assertSame([ '11' ] , $this->ai_requests[0]->header('X-Matabe-Clinic-Id'));
         foreach ( [ 'Zimmermann' , 'Knee' , $photo->patients_photos_file_name ] as $private )
         {
@@ -163,7 +164,7 @@ class PhotoCheckTest extends TestCase
         }
     }
 
-    public function test_nothing_is_written_and_the_photo_stays_as_it_is(): void
+    public function test_no_file_is_written_and_the_photo_stays_as_it_is(): void
     {
         $content = file_get_contents(self::inventedPhoto('spot.jpg'));
         $photo   = $this->createPhotoOf($this->patient , $content);

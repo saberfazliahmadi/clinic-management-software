@@ -21,6 +21,7 @@ from matabe_ai.vision.photo import MAX_PREVIEW_BYTES, PREVIEW_SIDE, Pixels, shri
 from matabe_ai.vision.policy import Note, decide, is_clipped, reasons_to_retake
 from matabe_ai.vision.quality import measure
 from matabe_ai.vision.roi import Region, find_region, section_of
+from matabe_ai.vision.similar import packed
 
 _GREY = 128
 
@@ -32,7 +33,7 @@ def look_at(content: bytes) -> dict[str, Any]:
     measures = measure(pixels)
     reasons = reasons_to_retake(measures, min(width, height))
     notes: list[Note] = ["clipped"] if is_clipped(measures) else []
-    region = previews = shape = distance = None
+    region = previews = shape = distance = embedding = None
     if not reasons:
         # Only then, because a region in a photo that can not be judged would be a guess
         region, is_at_edge = find_region(pixels)
@@ -47,6 +48,8 @@ def look_at(content: bytes) -> dict[str, Any]:
         if is_known:
             left, top, across, down = section
             previews["heatmap"] = _jpeg_of(heatmap_on(pixels[top : top + down, left : left + across], seen.heatmap))
+            # Only a photo that the model knows can be saved and compared by the application
+            embedding = packed(seen.embedding)
     return {
         "disposition": decide(None, reasons, distance),
         "photo": {"type": header.type, "width": width, "height": height},
@@ -56,6 +59,7 @@ def look_at(content: bytes) -> dict[str, Any]:
         "region": asdict(region) if region else None,
         "shape": shape,
         "previews": previews,
+        "embedding": embedding,
     }
 
 
@@ -124,6 +128,8 @@ def answer_to(content: bytes) -> dict[str, Any]:
         return {"failure": {"exception": type(exception).__name__, "location": location_of(exception)}}
     if answer["previews"]:
         answer["previews"] = {name: base64.b64encode(jpeg).decode() for name, jpeg in answer["previews"].items()}
+    if answer["embedding"]:
+        answer["embedding"] = base64.b64encode(answer["embedding"]).decode()
     return answer
 
 

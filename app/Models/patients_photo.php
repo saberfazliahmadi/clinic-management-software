@@ -31,6 +31,15 @@ class patients_photo extends Model
         return $query->where($equal_this, findAdminIdFromUsersTable()) ;
     }
 
+    protected static function booted()
+    {
+        // Before the photo, so that an error leaves nothing of a deleted photo behind
+        static::deleting(static function (patients_photo $photo)
+        {
+            PhotoEmbedding::where('photo_id' , $photo->patients_photos_id)->delete() ;
+        }) ;
+    }
+
     static function resultOfPatientEhrPhoto($request_patient_id)
     {
         return self::
@@ -40,13 +49,17 @@ class patients_photo extends Model
         ->get() ;
     }
 
+    /** The photos that a user of this clinic can open. Those of a deleted patient are not among them **/
+    public function scopeOfThisClinic($query)
+    {
+        return $query
+        ->equalThisToAdminIdFromUserTable('patients_photos_dr_related_id')
+        ->whereIn( 'patients_photos_patient_related_id' , patients_general_info::equalThisToAdminIdFromUserTable('patient_dr_related_id')->select('patient_id') ) ;
+    }
+
     static function findPhotoOfThisClinic($photo_id)
     {
-        return self::
-        equalThisToAdminIdFromUserTable('patients_photos_dr_related_id')
-        ->where( 'patients_photos_id' , (int) $photo_id )
-        ->whereIn( 'patients_photos_patient_related_id' , patients_general_info::equalThisToAdminIdFromUserTable('patient_dr_related_id')->select('patient_id') )
-        ->first() ;
+        return self::ofThisClinic()->where( 'patients_photos_id' , (int) $photo_id )->first() ;
     }
 
     /** The place of the file on the ehr_photos disk **/

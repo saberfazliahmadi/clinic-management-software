@@ -7,6 +7,7 @@ use App\Models\GuidelineReview;
 use App\Models\patients_appointment;
 use App\Models\patients_general_info;
 use App\Models\patients_photo;
+use App\Models\PhotoEmbedding;
 use App\Models\User;
 use DOMXPath;
 use Illuminate\Http\Client\Request;
@@ -229,12 +230,18 @@ class OutputEscapingTest extends TestCase
             return $this->signedAnswer($request , $answer);
         });
         $address = route('ehr.check_photo' , encryptDecrypt('encrypt' , $photo->patients_photos_id));
+        // A similar photo of another patient, with an attack in its title too
+        $similar = $photo->replicate();
+        $similar->save();
+        PhotoEmbedding::remember($similar , 'x' , self::embeddingOf('ring.jpg'));
 
         $this->assertNothingInjected($this->parsePage($this->get(route('ehr.create' , encryptDecrypt('encrypt' , $this->patient->patient_id)))->assertSee($address , false)));
         $dom = $this->parsePage($this->post($address)->assertOk());
         $this->assertNothingInjected($dom);
         $this->assertShown([ 'first_name' , 'last_name' ] , $dom);
         $this->assertSame(3 , $dom->query('//*[@role="main"]//img')->length);
+        $this->assertSame('Photo #'.$similar->patients_photos_id , $dom->query('//*[@id="photo_similar"]//a')->item(0)->textContent);
+        $this->assertStringNotContainsString('photo_description' , $dom->query('//*[@id="photo_similar"]')->item(0)->textContent);
 
         // A preview that is no picture never gets into the page, and neither does an unknown name of a shape
         $attacks = [ [ 'shape' => [ 'name' => $this->attackIn('shape') ] ] , [ 'shape' => [ 'model' => $this->attackIn('model') ] ] , [ 'shape' => [ 'scores' => [ $this->attackIn('score') => 0.0 ] ] ] ];
@@ -242,6 +249,7 @@ class OutputEscapingTest extends TestCase
         {
             array_push($attacks , [ 'previews' => [ 'frame' => $preview ] ] , [ 'previews' => [ 'heatmap' => $preview ] ]);
         }
+        array_push($attacks , [ 'similar' => [ [ 'id' => $this->attackIn('similar_id') ] ] ] , [ 'similar' => [ [ 'permille' => $this->attackIn('permille') ] ] ] , [ 'similar' => [ [ 'title' => $this->attackIn('title') ] ] ] , [ 'similar' => $this->attackIn('similar') ] , [ 'embedding' => $this->attackIn('embedding') ]);
         // A photo can be checked ten times a minute
         $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
         foreach ( $attacks as $changes )

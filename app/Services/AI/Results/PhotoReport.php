@@ -6,7 +6,7 @@ use App\Services\AI\Tasks\PhotoWords;
 /** Checks the answer about a photo and works out its decision again. An answer that does not fit in every detail is not used at all **/
 final class PhotoReport
 {
-    private const FIELDS   = [ 'disposition' , 'problem' , 'photo' , 'measures' , 'reasons' , 'notes' , 'region' , 'shape' , 'previews' ] ;
+    private const FIELDS   = [ 'disposition' , 'problem' , 'photo' , 'measures' , 'reasons' , 'notes' , 'region' , 'shape' , 'previews' , 'embedding' , 'similar' ] ;
     private const MEASURES = [ 'content' , 'blur' , 'shadow' , 'highlight' , 'black' , 'white' ] ;
     private const REGION   = [ 'method' , 'left' , 'top' , 'width' , 'height' , 'frame_tokens' , 'region_tokens' , 'saved_permille' ] ;
 
@@ -19,9 +19,10 @@ final class PhotoReport
 
     /**
      * @param string $content the photo that was sent
-     * @return array|null the result with the addresses of the previews and the steps, or nothing if it does not fit
+     * @param string[] $candidates the numbers of the other photos that were sent, each with the id of its photo
+     * @return array|null the result with the addresses of the previews, the numbers of the photo as bytes and the steps, or nothing if it does not fit
      **/
-    public static function of(array $answer , #[\SensitiveParameter] string $content) : ?array
+    public static function of(array $answer , #[\SensitiveParameter] string $content , #[\SensitiveParameter] array $candidates) : ?array
     {
         $result = $answer['result'] ?? null ;
         $steps  = $answer['trace']['steps'] ?? null ;
@@ -48,7 +49,7 @@ final class PhotoReport
         $notes = self::isClipped($result['measures']) ? [ 'clipped' ] : [] ;
         if( $reasons !== [] )
         {
-            $has_nothing_else = $result['region'] === null && $result['shape'] === null && $result['previews'] === null ;
+            $has_nothing_else = $result['region'] === null && $result['shape'] === null && $result['previews'] === null && !isset($result['embedding']) && !isset($result['similar']) ;
             return $result['disposition'] === self::decide($reasons) && $result['notes'] === $notes && $has_nothing_else ? $result + [ 'steps' => $steps ] : null ;
         }
         if( !self::isShape($result['shape']) || $result['disposition'] !== self::decide([] , $result['shape']['distance']) )
@@ -62,8 +63,75 @@ final class PhotoReport
             return null ;
         }
 
+        $embedding = self::bytesOfEmbedding($result['embedding']) ;
+        $similar   = null ;
+        if( $result['disposition'] === 'ADVISORY_ONLY' )
+        {
+            if( $embedding === null )
+            {
+                return null ;
+            }
+            $similar = self::mostSimilar($embedding , $candidates) ;
+        }
+        // The same list again, so a photo that was not sent can not be in it. For any other photo there is neither a list nor numbers
+        if( $result['similar'] !== $similar || ($similar === null && $result['embedding'] !== null) )
+        {
+            return null ;
+        }
+
         $previews = self::addressesOfPreviews($result) ;
-        return $previews === null ? null : [ 'previews' => $previews ] + $result + [ 'steps' => $steps ] ;
+        return $previews === null ? null : [ 'previews' => $previews , 'embedding' => $embedding ] + $result + [ 'steps' => $steps ] ;
+    }
+
+    /**
+     * The same as vision/similar.py of the service
+     * @param string[] $candidates
+     * @return array[] the ids of the photos and how similar they are, the newest first if two are the same
+     **/
+    public static function mostSimilar(#[\SensitiveParameter] string $embedding , #[\SensitiveParameter] array $candidates) : array
+    {
+        $own     = self::numbersOf($embedding) ;
+        $length  = self::product($own , $own) ;
+        $similar = [] ;
+        foreach ( $candidates as $id => $candidate )
+        {
+            $other    = self::numbersOf($candidate) ;
+            // Whole numbers up to the root and the division, so both sides get exactly the same
+            $permille = (int) floor(1000 * self::product($other , $own) / sqrt(self::product($other , $other) * $length)) ;
+            if( $permille >= PhotoWords::SIMILAR['least_permille'] )
+            {
+                $similar[] = [ 'id' => $id , 'permille' => $permille ] ;
+            }
+        }
+        usort($similar , static fn (array $a , array $b) => [ $b['permille'] , $b['id'] ] <=> [ $a['permille'] , $a['id'] ]) ;
+
+        return array_slice($similar , 0 , PhotoWords::SIMILAR['most_shown']) ;
+    }
+
+    private static function bytesOfEmbedding(mixed $embedding) : ?string
+    {
+        $bytes = is_string($embedding) ? base64_decode($embedding , true) : false ;
+        if( $bytes === false || base64_encode($bytes) !== $embedding || strlen($bytes) !== PhotoWords::SIMILAR['numbers'] )
+        {
+            return null ;
+        }
+        return max(array_map('abs' , self::numbersOf($bytes))) === PhotoWords::SIMILAR['strongest'] ? $bytes : null ;
+    }
+
+    /** @return int[] **/
+    private static function numbersOf(string $embedding) : array
+    {
+        return unpack('c*' , $embedding) ;
+    }
+
+    private static function product(array $first , array $second) : int
+    {
+        $sum = 0 ;
+        foreach ( $first as $place => $number )
+        {
+            $sum += $number * $second[$place] ;
+        }
+        return $sum ;
     }
 
     /** The quality decides first. The shape model comes last, so it can only make the decision stricter **/
@@ -128,7 +196,8 @@ final class PhotoReport
     {
         return $result['disposition'] === 'REFUSED' && is_string($result['problem']) && isset(PhotoWords::PROBLEMS[$result['problem']])
             && $result['reasons'] === [] && $result['notes'] === []
-            && !isset($result['photo']) && !isset($result['measures']) && !isset($result['region']) && !isset($result['shape']) && !isset($result['previews']) ;
+            && !isset($result['photo']) && !isset($result['measures']) && !isset($result['region']) && !isset($result['shape']) && !isset($result['previews'])
+            && !isset($result['embedding']) && !isset($result['similar']) ;
     }
 
     /** Width and height can change places, because the service turns the photo upright **/

@@ -3,15 +3,19 @@
 Fixed rules decide about the quality. After them a small shape model looks at the photo. It knows only four invented
 shapes, and for a picture that is not like its drawings it gives no name. No language model gets the photo or anything
 about it. The photo stays in the memory for this one answer and is not saved here. The answer says nothing about a
-disease."""
+disease.
+
+A photo that the model knows is compared with other photos of the same clinic. Their numbers come with the request,
+because the application saves them and this service keeps nothing."""
 
 import asyncio
 import base64
 import binascii
 import hashlib
-from typing import Annotated, Literal
+from collections.abc import Sequence
+from typing import Annotated, Any, Literal
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import AfterValidator, Field, StringConstraints, model_validator
 from pydantic_core import PydanticCustomError
 
 from matabe_ai.ingestion.document import RefusedDocumentError
@@ -23,6 +27,7 @@ from matabe_ai.vision.photo import MAX_PREVIEW_BYTES
 from matabe_ai.vision.policy import Disposition, Note, Reason, decide
 from matabe_ai.vision.process import look_in_own_process
 from matabe_ai.vision.roi import Method
+from matabe_ai.vision.similar import MAX_CANDIDATES, MOST_SHOWN, is_packed, most_similar
 
 NAME = "photo-check"
 # As in the form of the application
@@ -40,9 +45,32 @@ Side = Annotated[int, Field(ge=1)]
 Preview = Annotated[str, StringConstraints(min_length=4, max_length=4 * (MAX_PREVIEW_BYTES // 3 + 1))]
 
 
+def _numbers_of_a_photo(text: str) -> str:
+    try:
+        content = base64.b64decode(text, validate=True)
+    except binascii.Error:
+        content = b""
+    if not is_packed(content) or base64.b64encode(content).decode() != text:
+        raise PydanticCustomError("wrong_embedding", "these are not the numbers of a photo")
+    return text
+
+
+# 128 bytes, one for each number
+Embedding = Annotated[str, StringConstraints(min_length=172, max_length=172), AfterValidator(_numbers_of_a_photo)]
+PhotoId = Annotated[int, Field(gt=0, lt=2**63)]
+
+
+class Candidate(StrictModel):
+    """Another photo of the same clinic: its number in the application and what the shape model saw in it."""
+
+    id: PhotoId
+    embedding: Embedding
+
+
 class PhotoCheckPayload(StrictModel):
     content_base64: Annotated[str, StringConstraints(min_length=4, max_length=4 * (MAX_FILE_BYTES // 3 + 1))]
     sha256: Annotated[str, StringConstraints(pattern=r"\A[0-9a-f]{64}\z")]
+    candidates: Annotated[list[Candidate], Field(max_length=MAX_CANDIDATES)]
 
     @model_validator(mode="after")
     def _is_a_whole_file(self) -> "PhotoCheckPayload":
@@ -54,6 +82,8 @@ class PhotoCheckPayload(StrictModel):
             raise PydanticCustomError("too_large", "the photo is too large")
         if hashlib.sha256(content).hexdigest() != self.sha256:
             raise PydanticCustomError("wrong_checksum", "the photo is not the one of the checksum")
+        if len({candidate.id for candidate in self.candidates}) != len(self.candidates):
+            raise PydanticCustomError("repeated_photo", "every photo can be there only once")
         return self
 
     @property
@@ -105,6 +135,11 @@ class Previews(StrictModel):
     heatmap: Preview | None = None
 
 
+class SimilarPhoto(StrictModel):
+    id: PhotoId
+    permille: Annotated[int, Field(ge=0, le=1000)]
+
+
 class PhotoCheckResult(StrictModel):
     disposition: Disposition
     problem: Problem | None = None
@@ -115,6 +150,9 @@ class PhotoCheckResult(StrictModel):
     region: PhotoRegion | None = None
     shape: PhotoShape | None = None
     previews: Previews | None = None
+    # Both only for ADVISORY_ONLY. An empty list means that no photo is similar enough
+    embedding: Embedding | None = None
+    similar: Annotated[list[SimilarPhoto], Field(max_length=MOST_SHOWN)] | None = None
 
 
 async def run(context: TaskContext, payload: PhotoCheckPayload) -> PhotoCheckResult:
@@ -124,9 +162,17 @@ async def run(context: TaskContext, payload: PhotoCheckPayload) -> PhotoCheckRes
             answer = await asyncio.to_thread(look_in_own_process, content, SECONDS_FOR_A_PHOTO)
         except RefusedDocumentError as refused:
             answer = {"disposition": decide(refused.problem, []), "problem": refused.problem}
-        result = PhotoCheckResult.model_validate(answer)
-        details.update(disposition=result.disposition, bytes=len(content))
-    return result
+        details.update(disposition=answer["disposition"], bytes=len(content))
+    if answer.get("embedding"):
+        with context.trace.step("compare_photos") as details:
+            answer["similar"] = similar_photos(answer["embedding"], payload.candidates)
+            details.update(candidates=len(payload.candidates), similar=len(answer["similar"]))
+    return PhotoCheckResult.model_validate(answer)
+
+
+def similar_photos(embedding: str, candidates: Sequence[Candidate]) -> list[dict[str, Any]]:
+    photos = {candidate.id: base64.b64decode(candidate.embedding) for candidate in candidates}
+    return [{"id": photo, "permille": share} for photo, share in most_similar(base64.b64decode(embedding), photos)]
 
 
 PHOTO_CHECK = Task(

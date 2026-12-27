@@ -163,8 +163,9 @@ With both switches on, level 2 and higher get a button next to each saved photo 
 - If the quality is good enough, the page also shows the part that stands out from a calm background, and the photo with everything else covered. If no part stands out clearly, it takes the whole photo instead of guessing.
 - Fixed rules decide about the quality, and no language model is used. The check **says nothing about a disease**. Its limits were chosen with invented pictures and were never compared with real photos.
 - After these rules, a very small image model looks at the part. It knows only **four invented shapes** (no single shape, one round spot, one line, one ring) from drawings that a computer made, and it never saw a photo of a patient. It can only make the answer stricter. For a picture that is not like its drawings, which is **expected for most real photos** (none was tested), the page shows no name and no heatmap, only the quality and the part. Otherwise it shows the name, the scores and a heatmap (Grad-CAM) of the places that counted. This is a technical demonstration without clinical value, see the [model card](ai-service/src/matabe_ai/vision/training/MODEL_CARD.md).
+- For a photo that the shape model knows, the page also lists up to five **similar photos of the same clinic**, only as "Photo #12" with a similarity and a link, without a name of a patient. They can be photos of other patients of the clinic. Similar means a similar shape for this small model, not the same finding, disease or patient. Only photos that were checked with the button before can be found, at most the newest 2,000.
 - The covered picture is **not anonymous**: nobody looks for faces or written names in it.
-- Nothing runs on its own. Uploading and opening photos works without the check. The photo stays as it is, the small pictures exist only in the page, and the activity log has only the number of the photo.
+- Nothing runs on its own. Uploading and opening photos works without the check. The photo stays as it is, the small pictures exist only in the page, and the activity log has only the number of the photo. For the similar photos, the database keeps 128 small numbers about a photo that the shape model knows, never for any other photo. A later check that does not accept the photo removes them, and they are deleted together with the photo.
 - A photo can show a face or a name and cannot be cleaned like a text. So it is sent only to a service on the same computer or in the private network, also with `https`.
 
 ### Access levels
@@ -247,7 +248,7 @@ resources/views/back/   pages of the dashboard
 tests/                  Unit and Feature: the normal suite, Bridge: with the real AI service
 ```
 
-Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patients_appointments`, `financial_transactions`, `patients_e_h_r_documents`, `patients_photos`, `activity_logs`, `guidelines`, `guideline_entries`, `guideline_reviews`.
+Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patients_appointments`, `financial_transactions`, `patients_e_h_r_documents`, `patients_photos`, `photo_embeddings` (what the shape model saw in a photo), `activity_logs`, `guidelines`, `guideline_entries`, `guideline_reviews`.
 
 ## Security and Privacy
 
@@ -258,7 +259,7 @@ Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patie
 | Clinic isolation | Ids in addresses and forms are checked against the clinic of the signed-in user, and queries are limited to that clinic. |
 | Registration can be closed | With `ALLOW_REGISTRATION=false` the registration page and its form answer with 403 and the link disappears. Any unclear value also closes it. |
 | Access levels | Pages above the level of the user answer with 403. Banned accounts are signed out. |
-| Private EHR photos | Stored outside the public folder with random names, one folder for each clinic and patient. They open only for level 2 or higher of the same clinic. |
+| Private EHR photos | Stored outside the public folder with random names, one folder for each clinic and patient. They open only for level 2 or higher of the same clinic. Similar photos are searched only among those that the user can open, and the application calculates the list of the AI service again before it shows it. |
 | Private guidelines | Only level 2 or higher of the same clinic can open them. The type is checked by the content of the file, the stored name is random, and the file is sent only as a download that the browser does not open or keep. The service reads it in a separate process that is stopped after 8 seconds. |
 | Messages to patients | Sent only on a click by level 2 or higher of the same clinic, with a CSRF token and at most 10 requests a minute. Medications are left out unless the sender adds them. |
 | Activity log without patient data | Only the owner of the clinic can open it. The table has no column for free text: only the ids of the clinic, the user and the record, an action from a fixed list, the route name, the method and the time. An entry is saved after the change is confirmed. If it cannot be saved, the change stays and the error goes to the log file. |
@@ -387,9 +388,9 @@ Plain `http` is accepted only for this computer and for private networks. The cl
 php vendor/bin/phpunit
 ```
 
-The suite has 1,632 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check the clinic guidelines and the photo check with a fake service.
+The suite has 1,693 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check, the clinic guidelines and the photo check with a fake service.
 
-The AI service has its own 1,569 tests, and 45 more tests let the application talk to the real service on your computer:
+The AI service has its own 1,607 tests, and 50 more tests let the application talk to the real service on your computer:
 
 ```bash
 cd ai-service && uv sync --group train && uv run --no-sync pytest && cd ..
@@ -425,7 +426,7 @@ LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/b
 - Signs of an emergency, groups of patients and instructions to the computer are found by fixed German and English words, so some are missed. In an emergency call the local emergency number and do not ask this page.
 - The written answer of a language model was tested only with an invented model, not with a real one.
 - The photo check can miss a bad photo or complain about a good one, because its limits come from invented pictures. An even picture, such as smooth skin without a mark, is reported as nearly empty. A photo is sent to the AI service as it is, with everything that can be seen on it.
-- The shape model of the photo check can give a name to a picture that it does not know. In the measurement with invented pictures this happened with 15 of 24 stars, but with none of the fans, clouds and tables. The name says nothing about a disease.
+- The shape model of the photo check can give a name to a picture that it does not know. In the measurement with invented pictures this happened with 15 of 24 stars, but with none of the fans, clouds and tables. All 15 also got a list of similar photos. Neither the name nor the list says anything about a disease.
 - An uploaded guideline cannot be replaced or read a second time after its passages were found. Delete it and upload it again, which also deletes its reviews.
 - The AI service runs as one process, because it remembers used one-time numbers in its memory.
 - The interface is in English. Only a few texts are translated into Persian, and the language cannot be changed.

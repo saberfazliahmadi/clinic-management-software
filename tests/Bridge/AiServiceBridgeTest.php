@@ -7,6 +7,7 @@ use App\Models\GuidelineEntry;
 use App\Models\patients_appointment;
 use App\Models\patients_general_info;
 use App\Models\patients_photo;
+use App\Models\PhotoEmbedding;
 use App\Models\User;
 use App\Services\AI\Http\AiClient;
 use App\Services\AI\Http\RequestSigner;
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 use Symfony\Component\Process\Process;
 use Tests\GuidelineFixtures;
 use Tests\TestCase;
@@ -529,6 +532,80 @@ class AiServiceBridgeTest extends TestCase
         $this->assertSame($previews , substr_count($response->getContent() , 'src="data:image/jpeg;base64,/9j/'));
         $this->assertSame([ $photo->patients_photos_id ] , ActivityLog::where('action' , 'ehr.check_photo')->pluck('entity_id')->all());
         $this->assertSame([ $photo->pathOfFile() ] , Storage::disk('ehr_photos')->allFiles());
+        // Three previews mean that the shape model knows the photo, and only then its numbers are saved
+        $this->assertSame($previews === 3 ? [ $photo->patients_photos_id ] : [] , PhotoEmbedding::pluck('photo_id')->all());
+    }
+
+    public function test_similar_photos_are_found_in_the_same_clinic_only(): void
+    {
+        $other_owner = $this->createClinicOwner();
+        $patient     = $this->createPatientOf($this->clinic_owner , [ 'patient_last_name' => 'Zimmermann' ]);
+        $second      = $this->createPatientOf($this->clinic_owner , [ 'patient_last_name' => 'Brandt' ]);
+        $ring        = $this->createPhotoOf($patient , self::inventedPhoto('ring.jpg'));
+        $spot        = $this->createPhotoOf($patient , self::inventedPhoto('spot.jpg'));
+        // The same picture in another file
+        $twin        = $this->createPhotoOf($second , self::inventedPhoto('ring.jpg')."\0");
+        $foreign     = $this->createPhotoOf($this->createPatientOf($other_owner) , self::inventedPhoto('ring.jpg'));
+
+        $this->actingAs($other_owner);
+        $this->assertSame([] , $this->similarPhotosOf($foreign));
+        $this->actingAs($this->clinic_owner);
+        $this->assertSame([] , $this->similarPhotosOf($ring));
+        $this->assertSame([] , $this->similarPhotosOf($spot));
+        $this->assertSame([ 'Photo #'.$ring->patients_photos_id.': 100.0 % similar' ] , $this->similarPhotosOf($twin));
+        $this->assertSame([ 'Photo #'.$twin->patients_photos_id.': 100.0 % similar' ] , $this->similarPhotosOf($ring));
+        // The service has seen five photos by now and has kept none of them
+        $this->actingAs($other_owner);
+        $this->assertSame([] , $this->similarPhotosOf($foreign));
+
+        $this->assertSame(4 , PhotoEmbedding::count());
+        $this->assertSame([ $this->clinic_owner->id , $other_owner->id ] , PhotoEmbedding::orderBy('clinic_id')->distinct()->pluck('clinic_id')->all());
+        $ring->delete();
+        $this->actingAs($this->clinic_owner);
+        $this->assertSame([] , $this->similarPhotosOf($twin));
+    }
+
+    public static function photosThatAreNeverCompared(): array
+    {
+        return [ 'page' => [ 'page.png' ] , 'radiograph' => [ 'film.jpg' ] , 'blurry photo' => [ 'blurred.jpg' ] ];
+    }
+
+    #[DataProvider('photosThatAreNeverCompared')]
+    public function test_a_photo_that_the_real_model_does_not_know_has_no_similar_photos(string $name): void
+    {
+        $patient = $this->createPatientOf($this->clinic_owner);
+        $known   = $this->createPhotoOf($patient , self::inventedPhoto('ring.jpg'));
+        $this->checkPhoto($known)->assertSee('id="photo_similar"' , false);
+
+        $this->checkPhoto($this->createPhotoOf($patient , self::inventedPhoto($name)))->assertOk()
+        ->assertDontSee('Nothing was checked')->assertDontSee('id="photo_similar"' , false)->assertDontSee('Photo #'.$known->patients_photos_id);
+
+        $this->assertSame([ $known->patients_photos_id ] , PhotoEmbedding::pluck('photo_id')->all());
+    }
+
+    public function test_the_largest_photo_goes_through_with_two_thousand_others(): void
+    {
+        $patient = $this->createPatientOf($this->clinic_owner);
+        $photo   = $this->createPhotoOf($patient , str_pad(self::inventedPhoto('ring.jpg') , 10048 * 1024 , "\0"));
+        $random  = new Randomizer(new Mt19937(1));
+        foreach ( array_chunk(range(10001 , 12000) , 500) as $ids )
+        {
+            DB::table('patients_photos')->insert(array_map(static function ($id) use ($patient) { return [ 'patients_photos_id' => $id , 'patients_photos_file_name' => 'x.jpg' , 'patients_photos_patient_related_id' => $patient->patient_id , 'patients_photos_dr_related_id' => $patient->patient_dr_related_id ]; } , $ids));
+            DB::table('photo_embeddings')->insert(array_map(function ($id) use ($random) { return [
+                'clinic_id' => $this->clinic_owner->id , 'photo_id' => $id , 'model_version' => 'shapes-v1' , 'photo_sha256' => str_repeat('a' , 64) ,
+                // The strongest number has to be there, and -128 is never written
+                'embedding' => "\x7f".str_replace("\x80" , "\x81" , $random->getBytes(127)) ,
+            ]; } , $ids));
+        }
+        $twin = $this->createPhotoOf($patient , self::inventedPhoto('ring.jpg'));
+        $this->checkPhoto($twin)->assertSee('id="photo_similar"' , false);
+
+        $started_at = microtime(true);
+        $response   = $this->checkPhoto($photo)->assertOk()->assertSee('the newest 2,000 photos of this clinic')->assertSee('Photo #'.$twin->patients_photos_id);
+
+        // Random numbers are not similar to a photo
+        $this->assertSame(1 , substr_count($response->getContent() , '% similar'));
+        $this->assertLessThan(6 , microtime(true) - $started_at);
     }
 
     public function test_an_old_svg_file_is_refused_by_the_real_service(): void
@@ -615,7 +692,7 @@ class AiServiceBridgeTest extends TestCase
     private function createPhotoOf(patients_general_info $patient , string $content): patients_photo
     {
         $photo = patients_photo::create([
-            'patients_photos_file_name'          => 'zimmermann.jpg' ,
+            'patients_photos_file_name'          => 'zimmermann'.patients_photo::count().'.jpg' ,
             'patients_photos_file_description'   => 'Knee of Zimmermann' ,
             'patients_photos_patient_related_id' => $patient->patient_id ,
             'patients_photos_dr_related_id'      => $patient->patient_dr_related_id ,
@@ -628,6 +705,18 @@ class AiServiceBridgeTest extends TestCase
     private function checkPhoto(patients_photo $photo): TestResponse
     {
         return $this->post(route('ehr.check_photo' , encryptDecrypt('encrypt' , $photo->patients_photos_id)));
+    }
+
+    /** @return string[] **/
+    private function similarPhotosOf(patients_photo $photo): array
+    {
+        $page = $this->checkPhoto($photo)->assertOk()->assertSee('id="photo_similar"' , false);
+        preg_match('/<div id="photo_similar".*?<\/div>/s' , $page->getContent() , $part);
+        // The page names the patient of this photo at its top, but nobody beside the similar photos
+        $this->assertDoesNotMatchRegularExpression('/zimmermann|brandt|knee/i' , $part[0]);
+        preg_match_all('/<li>.*?<\/li>/s' , $part[0] , $photos);
+
+        return array_map('strip_tags' , $photos[0]);
     }
 
     private function ask(string $question): TestResponse

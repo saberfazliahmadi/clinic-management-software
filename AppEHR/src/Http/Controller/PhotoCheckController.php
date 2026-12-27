@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\PatientsPhotoController;
 use App\Models\ActivityLog;
 use App\Models\patients_photo;
+use App\Models\PhotoEmbedding;
 use App\Responses\Responses;
 use App\Services\AI\AiNotice;
 use App\Services\AI\Results\AiResult;
@@ -13,8 +14,8 @@ use AppEHR\Services\PatientsEHRDocumentsService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Storage;
 
-/** The photo check only advises. It runs when somebody presses its button, shows the result and changes nothing:
- the photo stays as it is, and the small previews exist only in the page **/
+/** The photo check only advises. It runs when somebody presses its button and shows the result. The photo stays as it is, and
+ the small previews exist only in the page. Of a photo that the shape model knows, 128 numbers are saved to find similar photos of this clinic **/
 class PhotoCheckController extends Controller
 {
     private const REASONS =
@@ -45,10 +46,13 @@ class PhotoCheckController extends Controller
             }
 
             $patient = $this->PatientsEHRDocumentsService->fetchInfoOfThisPatientId($photo->patients_photos_patient_related_id) ;
-            $result  = $this->PhotoCheck->run($disk->get($photo->pathOfFile())) ;
+            $content = $disk->get($photo->pathOfFile()) ;
+            $others  = PhotoEmbedding::comparableWith($photo) ;
+            $result  = $this->PhotoCheck->run($content , $others) ;
             if( $result->isAvailable() )
             {
                 ActivityLog::record('ehr.check_photo' , $photo->patients_photos_id) ;
+                PhotoEmbedding::remember($photo , $content , $result->data()['embedding']) ;
             }
         }
         catch (QueryException $exception)
@@ -66,6 +70,7 @@ class PhotoCheckController extends Controller
             'address_of_photo' => route('ehr.photo' , encryptDecrypt('encrypt' , $photo->patients_photos_id)) ,
             'explanation'      => $result->isAvailable() ? null : AiNotice::explain($result , self::REASONS) ,
             'report'           => $result->isAvailable() ? $result->data() : null ,
+            'count_of_others'  => count($others) ,
         ]))->header('Cache-Control' , 'no-store, private') ;
     }
 }

@@ -1,6 +1,6 @@
 # AI service of MatabeOnline
 
-A small service that the [main application](../README.md) can ask for advice. At the moment it has four tasks for clinics: a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules, a check if the steps around an appointment fit together in time, a reader and a search for the guidelines of a clinic, and a check of the quality of a photo. The application uses them only if it has `AI_CLINICAL_CHECKS=true`, because they get texts of patients, photos and whole files. Without it the only text is an invented one, for the connection test.
+A small service that the [main application](../README.md) can ask for advice. At the moment it has four tasks for clinics: a check of a prescription against the allergies, the conditions and the other drugs of a patient, with a small list of fixed rules, a check if the steps around an appointment fit together in time, a reader and a search for the guidelines of a clinic, and a check of the quality of a photo, which also finds similar photos of the same clinic. The application uses them only if it has `AI_CLINICAL_CHECKS=true`, because they get texts of patients, photos and whole files. Without it the only text is an invented one, for the connection test.
 
 > Engineering and research prototype. It is not a certified medical device (no CE or MDR certification) and must not be used for diagnosis or treatment. Doctors decide on their own.
 
@@ -183,7 +183,7 @@ There are five layers against attacks:
 
 ## Photo check
 
-The request has the photo as Base64 and its SHA-256, and no name, title or number. The answer has codes, measures and two or three small previews. [`contracts/photo_v1.json`](contracts/photo_v1.json) has the codes, limits and calculations, [`contracts/photo_answer_v1.json`](contracts/photo_answer_v1.json) whole real answers. The tests of both sides read them, and the application works out the decision again.
+The request has the photo as Base64 and its SHA-256, without its name, title or number, and a list of other photos of the same clinic to compare it with: only their numbers in the application and 128 bytes for each. The answer has codes, measures and two or three small previews, and for a photo that the model knows its own 128 bytes and the similar photos. [`contracts/photo_v1.json`](contracts/photo_v1.json) has the codes, limits and calculations, [`contracts/photo_answer_v1.json`](contracts/photo_answer_v1.json) whole real answers. The tests of both sides read them, and the application works out the decision and the similar photos again.
 
 This task uses fixed rules and a very small image model, with OpenCV and NumPy. **No language model gets the photo or anything about it**, also if one is set. The answer says nothing about a disease.
 
@@ -194,6 +194,7 @@ This task uses fixed rules and a very small image model, with OpenCV and NumPy. 
 5. **Region** (`vision/roi.py`): what differs from the calm color along the edges. If the edges are not calm, only an empty border is cut off, or the whole frame is used.
 6. **Shape** (`vision/network.py`): the model gets the region with a margin of 20 % and knows four invented shapes, `plain`, `round_spot`, `line` and `ring`. If the picture is too far from the drawings of its training, the answer is `NOT_LIKE_TRAINING_IMAGES`, without a name, scores or a heatmap. **This is the expected answer for most real photos**, but none was tested. The [model card](src/matabe_ai/vision/training/MODEL_CARD.md) says what the model cannot do and how it was trained.
 7. **Previews:** at most 480 pixels, without the hidden data of the file. One has everything outside of the region covered. **It is not anonymous**: nobody looks for faces or written names. The heatmap (Grad-CAM) colors the places that counted for the name of the shape, not a finding.
+8. **Similar photos** (`vision/similar.py`), only for `ADVISORY_ONLY`: the 128 numbers in front of the last layer of the model are packed into one byte each and compared with those in the request (cosine similarity). The answer has at most five photos with a similarity of at least 50 %, the most similar first. **This service keeps no photo and no numbers**, neither on the disk nor in the memory. The application saves them, sends only those of one clinic, and accepts the answer only if its own calculation gives exactly the same list.
 
 The saved image tokens are an estimate for squares of 28 pixels: `1 - region / whole frame`, both in the same scale. Models count differently, and no photo is sent to one.
 
@@ -201,6 +202,7 @@ The saved image tokens are an estimate for squares of 28 pixels: `1 - region / w
 |---|---|
 | Size of the photo | 10,048 KB, as in the form of the application (15,000,000 bytes for this request) |
 | Photos at the same time | 2. A third one gets `429` |
+| Photos to compare with | 2,000. The application sends the newest ones |
 
 The limits of the quality were chosen with invented pictures: a spot, a page and bars like on a radiograph. No photo of a patient was used, and nobody compared the results with the eye of a doctor. A part of a JPEG that is damaged in the middle can stay unnoticed. `uv run python -m evaluation.photos` draws the pictures of the tests.
 
@@ -216,8 +218,16 @@ The limits of the quality were chosen with invented pictures: a spot, a page and
 | New drawings that are taken for strange pictures | 1 of 72 | at most 6 % |
 | Strange pictures that get a name, of kinds that were used to choose the limit | 1 of 120 | at most 3 % |
 | **Strange pictures that get a name, of kinds that were only used to measure** | **15 of 96, all of them stars** | at most 18 % |
+| **The same strange pictures that also get similar photos** | **15 of 96, the same stars** | at most 18 % |
+| First similar photo shows the same shape (Precision@1) | 100 % of 77 | at least 97 % |
+| First five similar photos show the same shape (Precision@5, an empty place counts as wrong) | 99.5 % | at least 95 % |
+| Similar photos that show the same shape | 100 % | at least 97 % |
+| Similar photos of another clinic | 0 | 0 |
+| Blurry, dark, bright, flat and strange pictures that are compared | 0 of 20 | 0 |
 
-The last row is a weakness, and it stays visible on purpose: 15 of 24 stars got the name of one of the four shapes, probably because a star is one compact shape on a calm background too. None of the 24 speckled fans, 24 clouds and 24 tables did.
+The rows with the stars are a weakness, and they stay visible on purpose: 15 of 24 stars got the name of one of the four shapes, probably because a star is one compact shape on a calm background too. None of the 24 speckled fans, 24 clouds and 24 tables did.
+
+The similar photos look so good because the task is easy: four invented shapes, and the model learned to tell exactly these apart. For the row with the other clinic, two clinics have the same pictures under different numbers and ask in turns, so a photo of the other one would always be the most similar.
 
 ## Signature
 

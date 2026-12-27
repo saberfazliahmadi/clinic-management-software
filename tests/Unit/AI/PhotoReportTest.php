@@ -21,9 +21,21 @@ class PhotoReportTest extends TestCase
         return file_get_contents(dirname(__DIR__ , 3).'/ai-service/evaluation/fixtures/photos/'.$name);
     }
 
-    private static function reportOf(array $result , string $content): ?array
+    /** @return string[] the photos that were sent with every invented photo of the contract **/
+    private static function candidates(): array
     {
-        return PhotoReport::of([ 'result' => $result , 'trace' => [ 'steps' => self::TRACE ] ] , $content);
+        return array_map('base64_decode' , array_column(self::contract('photo_answer_v1.json')['candidates'] , 'embedding' , 'id'));
+    }
+
+    private static function reportOf(array $result , string $content , ?array $candidates = null): ?array
+    {
+        return PhotoReport::of([ 'result' => $result , 'trace' => [ 'steps' => self::TRACE ] ] , $content , $candidates ?? self::candidates());
+    }
+
+    /** The contract leaves out the zeros at the end **/
+    private static function packed(array $numbers): string
+    {
+        return pack('c*' , ...array_pad($numbers , 128 , 0));
     }
 
     public function test_the_codes_and_limits_are_those_of_the_contract(): void
@@ -35,6 +47,7 @@ class PhotoReportTest extends TestCase
         $this->assertSame([ $contract['patch_side'] , $contract['token_side'] ] , [ PhotoWords::PATCH_SIDE , PhotoWords::TOKEN_SIDE ]);
         $this->assertSame($contract['limits'] , PhotoWords::LIMITS);
         $this->assertSame([ $contract['shape_model'] , $contract['most_distance'] , $contract['section_margin'] ] , [ PhotoWords::SHAPE_MODEL , PhotoWords::MOST_DISTANCE , PhotoWords::SECTION_MARGIN ]);
+        $this->assertSame(array_diff_key($contract['similar'] , [ 'examples' => 1 ]) , PhotoWords::SIMILAR);
         foreach ( [ 'types' => PhotoWords::TYPES , 'dispositions' => PhotoWords::DISPOSITIONS , 'problems' => PhotoWords::PROBLEMS , 'methods' => PhotoWords::METHODS , 'retake_reasons' => PhotoWords::REASONS , 'notes' => PhotoWords::NOTES , 'shapes' => PhotoWords::SHAPES ] as $name => $words )
         {
             $this->assertSame($contract[$name] , array_keys($words) , $name);
@@ -53,6 +66,8 @@ class PhotoReportTest extends TestCase
         $report = self::reportOf($result , self::photo($name));
 
         $this->assertSame([ $result['disposition'] , $result['reasons'] , $result['notes'] , self::TRACE ] , [ $report['disposition'] , $report['reasons'] , $report['notes'] , $report['steps'] ]);
+        $this->assertSame($result['similar'] , $report['similar']);
+        $this->assertSame($result['embedding'] === null ? null : base64_decode($result['embedding']) , $report['embedding']);
         if( $result['previews'] === null )
         {
             $this->assertNull($report['previews']);
@@ -76,6 +91,8 @@ class PhotoReportTest extends TestCase
         $this->assertNull(self::reportOf([ 'problem' => null ] + $refused , '<svg/>'));
         $this->assertNull(self::reportOf([ 'problem' => 'Zimmermann' ] + $refused , '<svg/>'));
         $this->assertNull(self::reportOf([ 'reasons' => [ 'blurry' ] ] + $refused , '<svg/>'));
+        $this->assertNull(self::reportOf([ 'similar' => [] ] + $refused , '<svg/>'));
+        $this->assertNull(self::reportOf([ 'embedding' => base64_encode(self::packed([ 127 ])) ] + $refused , '<svg/>'));
         $this->assertNull(self::reportOf([ 'measures' => self::contract('photo_answer_v1.json')['results']['spot.jpg']['measures'] ] + $refused , '<svg/>'));
     }
 
@@ -125,6 +142,51 @@ class PhotoReportTest extends TestCase
         $region = array_combine([ 'left' , 'top' , 'width' , 'height' ] , $example['region']) + [ 'method' => $example['method'] ];
 
         $this->assertSame($example['section'] , PhotoReport::sectionOf($region , [ 'width' => $example['photo'][0] , 'height' => $example['photo'][1] ]));
+    }
+
+    public static function similarPhotos(): array
+    {
+        $examples = self::contract('photo_v1.json')['similar']['examples'];
+
+        return array_combine(array_column($examples , 'why') , array_map(static function ($example) { return [ $example ]; } , $examples));
+    }
+
+    #[DataProvider('similarPhotos')]
+    public function test_the_similar_photos_are_worked_out_again(array $example): void
+    {
+        $candidates = array_map(self::packed(...) , array_column($example['candidates'] , 1 , 0));
+        $expected   = array_map(static function ($pair) { return array_combine([ 'id' , 'permille' ] , $pair); } , $example['similar']);
+
+        $this->assertSame($expected , PhotoReport::mostSimilar(self::packed($example['embedding']) , $candidates));
+    }
+
+    public function test_without_other_photos_the_list_is_empty(): void
+    {
+        $result = self::contract('photo_answer_v1.json')['results']['ring.jpg'];
+
+        $this->assertNull(self::reportOf($result , self::photo('ring.jpg') , []) , 'Photos that nobody sent');
+        $this->assertSame([] , self::reportOf([ 'similar' => [] ] + $result , self::photo('ring.jpg') , [])['similar']);
+    }
+
+    public static function numbersThatAreNoPhoto(): array
+    {
+        return [
+            'too few'                      => [ substr(self::packed([ 127 ]) , 1) ] ,
+            'too many'                     => [ self::packed([ 127 ])."\0" ] ,
+            'only zeros'                   => [ self::packed([]) ] ,
+            'not the whole range'          => [ self::packed([ 126 ]) ] ,
+            'a number that is not written' => [ self::packed([ 127 , -128 ]) ] ,
+        ];
+    }
+
+    #[DataProvider('numbersThatAreNoPhoto')]
+    public function test_other_bytes_are_never_saved_as_the_numbers_of_a_photo(string $embedding): void
+    {
+        // Without other photos, so that only the numbers can be wrong
+        $result = [ 'embedding' => base64_encode($embedding) , 'similar' => [] ] + self::contract('photo_answer_v1.json')['results']['ring.jpg'];
+
+        $this->assertNull(self::reportOf($result , self::photo('ring.jpg') , []));
+        $this->assertSame(self::packed([ -127 ]) , self::reportOf([ 'embedding' => base64_encode(self::packed([ -127 ])) ] + $result , self::photo('ring.jpg') , [])['embedding']);
     }
 
     public static function answersThatDoNotFit(): array
@@ -209,6 +271,29 @@ class PhotoReportTest extends TestCase
             'scores of a strange picture'    => [ 'film.jpg' , static function (array &$r) { $r['shape']['scores'] = self::contract('photo_answer_v1.json')['results']['ring.jpg']['shape']['scores']; } ] ,
             'heatmap of a strange picture'   => [ 'film.jpg' , static function (array &$r) { $r['previews']['heatmap'] = $r['previews']['region']; } ] ,
             'shape of a bad photo'           => [ 'blurred.jpg' , static function (array &$r) { $r['shape'] = self::contract('photo_answer_v1.json')['results']['ring.jpg']['shape']; } ] ,
+            // Similar photos. The candidates 31 to 34 were sent, and 32 and 34 are similar
+            'photo that was not sent'        => [ 'ring.jpg' , static function (array &$r) { $r['similar'][0]['id'] = 99; } ] ,
+            'one more that was not sent'     => [ 'ring.jpg' , static function (array &$r) { $r['similar'][] = [ 'id' => 99 , 'permille' => 700 ]; } ] ,
+            'photo that is not similar'      => [ 'ring.jpg' , static function (array &$r) { $r['similar'][] = [ 'id' => 33 , 'permille' => 700 ]; } ] ,
+            'similar photo that is missing'  => [ 'ring.jpg' , static function (array &$r) { array_pop($r['similar']); } ] ,
+            'the same photo twice'           => [ 'ring.jpg' , static function (array &$r) { $r['similar'][] = $r['similar'][0]; } ] ,
+            'more similar than it is'        => [ 'ring.jpg' , static function (array &$r) { $r['similar'][0]['permille']++; } ] ,
+            'less similar than it is'        => [ 'ring.jpg' , static function (array &$r) { $r['similar'][1]['permille']--; } ] ,
+            'other order'                    => [ 'ring.jpg' , static function (array &$r) { $r['similar'] = array_reverse($r['similar']); } ] ,
+            'number of the photo as a text'  => [ 'ring.jpg' , static function (array &$r) { $r['similar'][0]['id'] = (string) $r['similar'][0]['id']; } ] ,
+            'similarity as a text'           => [ 'ring.jpg' , static function (array &$r) { $r['similar'][0]['permille'] = (string) $r['similar'][0]['permille']; } ] ,
+            'similar photo with a name'      => [ 'ring.jpg' , static function (array &$r) { $r['similar'][0]['patient'] = 'Zimmermann'; } ] ,
+            'similar photos as a text'       => [ 'ring.jpg' , static function (array &$r) { $r['similar'] = '<script>alert(1)</script>'; } ] ,
+            'no list of similar photos'      => [ 'ring.jpg' , static function (array &$r) { $r['similar'] = null; } ] ,
+            'no numbers of the photo'        => [ 'ring.jpg' , static function (array &$r) { $r['embedding'] = null; } ] ,
+            'neither numbers nor a list'     => [ 'ring.jpg' , static function (array &$r) { $r['embedding'] = null; $r['similar'] = null; } ] ,
+            'numbers of another photo'       => [ 'ring.jpg' , static function (array &$r) { $r['embedding'] = self::contract('photo_answer_v1.json')['results']['spot.jpg']['embedding']; } ] ,
+            'numbers with a line break'      => [ 'ring.jpg' , static function (array &$r) { $r['embedding'] = chunk_split($r['embedding']); } ] ,
+            'numbers as a list'              => [ 'ring.jpg' , static function (array &$r) { $r['embedding'] = [ $r['embedding'] ]; } ] ,
+            'similar to a strange picture'   => [ 'film.jpg' , static function (array &$r) { $r['similar'] = []; } ] ,
+            'numbers of a strange picture'   => [ 'film.jpg' , static function (array &$r) { $r['embedding'] = self::contract('photo_answer_v1.json')['results']['ring.jpg']['embedding']; } ] ,
+            'similar to a bad photo'         => [ 'blurred.jpg' , static function (array &$r) { $r['similar'] = []; } ] ,
+            'numbers of a bad photo'         => [ 'blurred.jpg' , static function (array &$r) { $r['embedding'] = self::contract('photo_answer_v1.json')['results']['ring.jpg']['embedding']; } ] ,
             'preview as a list'          => [ 'spot.jpg' , static function (array &$r) { $r['previews']['frame'] = [ $r['previews']['frame'] ]; } ] ,
         ];
     }
@@ -242,7 +327,7 @@ class PhotoReportTest extends TestCase
     {
         $answer = [ 'result' => self::contract('photo_answer_v1.json')['results']['spot.jpg'] , 'trace' => [ 'steps' => [ [ 'details' => [ 'note' => 'Mary Smith' ] ] + self::TRACE[0] ] ] ];
 
-        $this->assertNull(PhotoReport::of($answer , self::photo('spot.jpg')));
-        $this->assertNull(PhotoReport::of([] , self::photo('spot.jpg')));
+        $this->assertNull(PhotoReport::of($answer , self::photo('spot.jpg') , self::candidates()));
+        $this->assertNull(PhotoReport::of([] , self::photo('spot.jpg') , self::candidates()));
     }
 }

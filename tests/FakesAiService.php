@@ -167,6 +167,7 @@ trait FakesAiService
 
     /**
      * The real answer for one of the invented photos, and for every other file that it is no photo.
+     * The photos to compare with are those of the request.
      */
     private function photoResult(array $payload): array
     {
@@ -175,10 +176,38 @@ trait FakesAiService
         {
             if( hash_equals(hash_file('sha256' , self::inventedPhoto($name)) , $payload['sha256']) )
             {
-                return $result;
+                return [ 'similar' => $result['embedding'] === null ? null : self::similarPhotos($result['embedding'] , $payload['candidates']) ] + $result;
             }
         }
         return $contract['refused'];
+    }
+
+    /**
+     * Its own calculation on purpose, like the signature.
+     */
+    private static function similarPhotos(string $embedding, array $candidates): array
+    {
+        $numbers_of = static function (string $text) { return array_values(unpack('c*' , base64_decode($text))); };
+        $product    = static function (array $first , array $second) { return array_sum(array_map(static function ($a , $b) { return $a * $b; } , $first , $second)); };
+        $own        = $numbers_of($embedding);
+        $similar    = [];
+        foreach ( $candidates as $candidate )
+        {
+            $other     = $numbers_of($candidate['embedding']);
+            $similar[] = [ 'id' => $candidate['id'] , 'permille' => (int) floor(1000 * $product($own , $other) / sqrt($product($own , $own) * $product($other , $other))) ];
+        }
+        $similar = array_filter($similar , static function ($photo) { return $photo['permille'] >= 500; });
+        usort($similar , static function ($a , $b) { return [ $b['permille'] , $b['id'] ] <=> [ $a['permille'] , $a['id'] ]; });
+
+        return array_slice($similar , 0 , 5);
+    }
+
+    /**
+     * What the real service answered for one of the invented photos, as it is saved in the database.
+     */
+    protected static function embeddingOf(string $name): string
+    {
+        return base64_decode(json_decode(file_get_contents(dirname(__DIR__).'/ai-service/contracts/photo_answer_v1.json') , true)['results'][$name]['embedding']);
     }
 
     protected static function inventedPhoto(string $name): string

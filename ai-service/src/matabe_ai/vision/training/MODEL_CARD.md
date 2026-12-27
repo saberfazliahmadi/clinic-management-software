@@ -26,6 +26,10 @@ The model always has a best shape, also for a page of text. So it first measures
 
 The distance is no proof, and strange pictures get through. The measurement below shows it: 15 of 24 stars got the name of one of the four shapes. A real photo with one dark mark on even skin can get a name in the same way. That is why the page always says that the name of a shape has nothing to do with a disease.
 
+## Similar photos
+
+The 128 numbers in front of the last layer also serve to find similar photos of the same clinic (`vision/similar.py`). They were trained only to tell the four shapes apart, so similar means: a similar shape for this model. It does not mean the same finding, disease or patient. The least similarity of 50 % was chosen with 240 other drawings, where two different shapes never came above 45 %. Numbers of different versions of the model cannot be compared, so **new weights always need a new `VERSION`** (a test checks it).
+
 The way to measure the distance and its limit were chosen with five kinds of strange pictures (bars like on a radiograph, a page, stripes, a checkerboard and many spots). Four other kinds were only used to measure, after everything was fixed: a fan, clouds, a table and a star.
 
 ## Measured with invented pictures
@@ -42,6 +46,10 @@ The way to measure the distance and its limit were chosen with five kinds of str
 | New drawings that are taken for strange pictures | 1 of 72 | at most 6 % |
 | Strange pictures that get a name, of kinds that were used to choose the limit | 1 of 120 | at most 3 % |
 | **Strange pictures that get a name, of kinds that were only used to measure** | **15 of 96, all of them stars** | at most 18 % |
+| **The same strange pictures that also get similar photos** | **15 of 96, the same stars** | at most 18 % |
+| First similar photo shows the same shape (Precision@1) | 100 % of 77 | at least 97 % |
+| First five similar photos show the same shape (Precision@5, an empty place counts as wrong) | 99.5 % | at least 95 % |
+| Similar photos that show the same shape | 100 % | at least 97 % |
 
 Only 12 of the 24 drawings of `plain` had a good quality, because an even picture is reported as nearly empty before the model is asked. So the name `plain` appears seldom.
 

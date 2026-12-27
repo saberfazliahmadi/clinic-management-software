@@ -37,6 +37,21 @@
         {"distance": 7.5, "disposition": "NOT_LIKE_TRAINING_IMAGES"}
     ],
     "patch_side": 28,
+    "similar": {
+        "numbers": 128,
+        "strongest": 127,
+        "max_candidates": 2000,
+        "most_shown": 5,
+        "least_permille": 500,
+        "examples": [
+            {"why": "nothing to compare with", "embedding": [127], "candidates": [], "similar": []},
+            {"why": "the most similar first, and the newest first if two are the same", "embedding": [127], "candidates": [[7, [127]], [8, [127, 127]], [9, [127, 0, -127]]], "similar": [[7, 1000], [9, 707], [8, 707]]},
+            {"why": "exactly the limit, and a little less", "embedding": [127], "candidates": [[7, [127, 127, 127, 127]], [8, [127, 127, 127, 127, 1]]], "similar": [[7, 500]]},
+            {"why": "nothing in common, and the opposite", "embedding": [127], "candidates": [[7, [0, 127]], [8, [-127]]], "similar": []},
+            {"why": "rounded down", "embedding": [64, 127], "candidates": [[7, [127, 64]]], "similar": [[7, 803]]},
+            {"why": "at most five", "embedding": [127], "candidates": [[1, [127]], [2, [127]], [3, [127]], [4, [127]], [5, [127]], [6, [127]], [7, [127]]], "similar": [[7, 1000], [6, 1000], [5, 1000], [4, 1000], [3, 1000]]}
+        ]
+    },
     "token_side": 1568,
     "decisions": [
         {"measures": {"content": 0.4, "blur": 2.5, "shadow": 195, "highlight": 220, "black": 0.0, "white": 0.0}, "smaller_side": 200, "reasons": [], "clipped": false},

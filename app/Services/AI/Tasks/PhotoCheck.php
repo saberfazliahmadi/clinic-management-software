@@ -17,7 +17,8 @@ class PhotoCheck
     {
     }
 
-    public function run(#[\SensitiveParameter] string $content) : AiResult
+    /** @param string[] $candidates the numbers of other photos of this clinic, each with the id of its photo **/
+    public function run(#[\SensitiveParameter] string $content , #[\SensitiveParameter] array $candidates) : AiResult
     {
         $settings = AiSettings::fromConfig() ;
         $reason   = match (true)
@@ -34,12 +35,12 @@ class PhotoCheck
             return AiResult::unavailable($reason) ;
         }
 
-        $answer = $this->client->runTask(self::TASK , new PhotoFile($content)) ;
+        $answer = $this->client->runTask(self::TASK , new PhotoFile($content , $candidates)) ;
         if( !$answer->isAvailable() )
         {
             return $answer ;
         }
-        $report = PhotoReport::of($answer->data() , $content) ;
+        $report = PhotoReport::of($answer->data() , $content , $candidates) ;
         if( $report === null )
         {
             LogTypes::runNormalLog('AI Service Unavailable' , [ 'Reason' => AiResult::INVALID_ANSWER ]) ;

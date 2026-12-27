@@ -7,6 +7,8 @@ import pytest
 
 from matabe_ai.evaluation import vision
 from matabe_ai.evaluation.pictures import STRANGE_FOR_MEASUREMENT, STRANGE_WHILE_BUILDING
+from matabe_ai.tasks import photo_check
+from matabe_ai.vision.similar import most_similar
 
 
 def test_the_pictures_to_measure_are_not_those_that_were_looked_at_before() -> None:
@@ -63,3 +65,34 @@ def test_a_hidden_quality_problem_is_noticed(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr("matabe_ai.vision.worker.reasons_to_retake", lambda *_: [])
 
     assert vision.measure_quality()["bad_photos_found"] < 0.5
+
+
+def test_a_service_that_remembers_photos_is_noticed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The measurement has to notice a photo of another clinic."""
+    remembered: dict[int, bytes] = {}
+
+    def forgetful(embedding: bytes, candidates: dict[int, bytes]) -> list[tuple[int, int]]:
+        remembered.update(candidates)
+        return most_similar(embedding, remembered)
+
+    monkeypatch.setattr(vision, "HOW_MANY", 3)
+    monkeypatch.setattr(photo_check, "most_similar", forgetful)
+
+    assert vision.measure_similar(vision.photos_of_a_clinic())["photos_of_another_clinic_shown"] > 0
+
+
+def test_a_search_that_does_not_compare_is_noticed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(vision, "HOW_MANY", 6)
+    monkeypatch.setattr(photo_check, "most_similar", lambda _, candidates: [(photo, 900) for photo in candidates][:5])
+
+    measured = vision.measure_similar(vision.photos_of_a_clinic())
+
+    assert measured["similar_precision_at_1"] < 0.7
+    assert measured["similar_photos_right"] < 0.7
+
+
+def test_photos_that_should_not_be_compared_are_noticed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(vision, "HOW_MANY", 3)
+    monkeypatch.setattr("matabe_ai.vision.network.ShapeModel.distance", lambda *_: 0.0)
+
+    assert vision.measure_similar(vision.photos_of_a_clinic())["unusable_photos_compared"] > 0

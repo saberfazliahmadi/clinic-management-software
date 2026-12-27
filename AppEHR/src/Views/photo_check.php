@@ -103,6 +103,37 @@ else
         </div>' ;
     }
 
+    if( $report['similar'] !== null )
+    {
+        $is_limited = $count_of_others === PhotoWords::SIMILAR['max_candidates'] ;
+        echo '
+        <div id="photo_similar" >
+            <h4>Similar photos of this clinic</h4>' ;
+        if( $count_of_others === 0 )
+        {
+            echo '
+            <p>No other photo of this clinic can be compared yet. Only photos that were checked with this button and that the shape model knows can be found here.</p>' ;
+        }
+        else
+        {
+            echo '
+            <p>The shape model compared this photo with '.e($is_limited ? 'the newest '.number_format($count_of_others).' photos' : $count_of_others.' other '.($count_of_others === 1 ? 'photo' : 'photos')).' of this clinic. Only photos that were checked with this button and that the model knows are among them.</p>' ;
+            echo $report['similar'] === [] ? '
+            <p>None of them is similar enough to be shown.</p>' : '
+            <ul>' ;
+            foreach ( $report['similar'] as $similar )
+            {
+                echo '
+                <li><a href="'.e(route('ehr.photo' , encryptDecrypt('encrypt' , $similar['id']))).'" target="_blank" rel="noopener" style="text-decoration:underline;" >Photo #'.e($similar['id']).'</a>: '.e(number_format($similar['permille'] / 10 , 1)).' % similar</li>' ;
+            }
+            echo $report['similar'] === [] ? '' : '
+            </ul>' ;
+        }
+        echo '
+            <p>Similar means that this small model sees a similar shape. It says nothing about a disease, and it does not mean that two photos show the same finding or the same patient. Photos can be of other patients of this clinic.</p>
+        </div>' ;
+    }
+
     if( $report['measures'] !== null )
     {
         $measures = $report['measures'] ;
@@ -131,7 +162,7 @@ else
 
     echo '
         <h4>How this answer was made</h4>
-        <p>With fixed rules and no language model. '.e($report['shape'] === null ? 'The shape model was not asked.' : 'After them a small model for four invented shapes looked at the photo. It can only make the result stricter.').' This result is only shown here and not saved.</p>' ;
+        <p>With fixed rules and no language model. '.e($report['shape'] === null ? 'The shape model was not asked.' : 'After them a small model for four invented shapes looked at the photo. It can only make the result stricter.').' This result is only shown here and not saved.'.e($report['similar'] === null ? '' : ' Only 128 numbers of the shape model are saved with the number of the photo, so that later checks in this clinic can find it. They are deleted together with the photo.').'</p>' ;
     $steps_of_trace = $report['steps'] ;
     include '../resources/views/back/layout/ai_audit_trace.php' ;
 }

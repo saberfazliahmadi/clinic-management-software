@@ -4,10 +4,12 @@ Every picture is drawn, saved as a JPEG and goes through the same steps as a pho
 these invented pictures and say nothing about photos of patients. No picture was in the training of the shape model."""
 
 import argparse
+import base64
 import json
 import sys
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -26,9 +28,11 @@ from matabe_ai.evaluation.pictures import (
     page,
     spot,
 )
+from matabe_ai.tasks.photo_check import Candidate, similar_photos
 from matabe_ai.vision import worker
-from matabe_ai.vision.network import SHAPES
+from matabe_ai.vision.network import SHAPES, Shape
 from matabe_ai.vision.photo import Pixels
+from matabe_ai.vision.similar import MOST_SHOWN
 from matabe_ai.vision.training.shapes import SEEDS_FOR_MEASUREMENT, Example, draw
 
 LIMITS = Path(__file__).parent / "vision_limits_v1.json"
@@ -45,8 +49,17 @@ _DAMAGES: tuple[Callable[[Pixels], Pixels], ...] = (
 )
 
 
+@dataclass(frozen=True)
+class SavedPhoto:
+    """What the application keeps of a photo that the shape model knows."""
+
+    shape: Shape
+    embedding: str
+
+
 def measure_all() -> dict[str, float]:
-    return measure_quality() | measure_shapes() | measure_strange()
+    photos = photos_of_a_clinic()
+    return measure_quality() | measure_shapes() | measure_strange(photos) | measure_similar(photos)
 
 
 def measure_quality() -> dict[str, float]:
@@ -84,11 +97,73 @@ def measure_shapes() -> dict[str, float]:
     }
 
 
-def measure_strange() -> dict[str, float]:
+def photos_of_a_clinic() -> list[SavedPhoto]:
+    """Drawings of all shapes that nobody looked at before. Those with a bad quality or a strange look are not saved."""
+    pairs = [(shape, SEEDS_FOR_MEASUREMENT + 200 + number) for shape in SHAPES for number in range(HOW_MANY)]
+    results = _each(lambda pair: _look(draw(*pair).pixels), pairs)
+    return [
+        SavedPhoto(shape, base64.b64encode(result["embedding"]).decode())
+        for (shape, _), result in zip(pairs, results, strict=True)
+        if result["embedding"]
+    ]
+
+
+def measure_similar(photos: Sequence[SavedPhoto]) -> dict[str, float]:
+    """Two clinics have the same photos under other numbers. They ask in turns, about each of their photos.
+
+    A photo of the other clinic would always be the first one, because one of them is the same as the photo in the
+    question. So nothing hides it if the service would keep a photo or mix up two requests."""
+    clinics = [{first + place: photo for place, photo in enumerate(photos)} for first in (1, 1_000_001)]
+    right: dict[Shape, list[list[bool]]] = {}
+    foreign = []
+    for numbers in zip(*clinics, strict=True):
+        for clinic, number in zip(clinics, numbers, strict=True):
+            photo = clinic[number]
+            shown = similar_photos(photo.embedding, _candidates(clinic, without=number))
+            foreign += [found["id"] not in clinic for found in shown]
+            right.setdefault(photo.shape, []).append(
+                [found["id"] in clinic and clinic[found["id"]].shape == photo.shape for found in shown]
+            )
+    print("Similar photos of the same clinic, for each photo that was saved")  # noqa: T201
+    for shape, lists in right.items():
+        print(  # noqa: T201
+            f"  {shape:<14}{len(lists) // 2:>3} photos, precision@1 {_precision(lists, 1):>6.1%},"
+            f" precision@{MOST_SHOWN} {_precision(lists, MOST_SHOWN):>6.1%}"
+        )
+    everything = [shown for lists in right.values() for shown in lists]
+    unusable = [damage(draw("ring", SEEDS_FOR_MEASUREMENT + 200).pixels) for damage in _DAMAGES]
+    unusable += [draw_one(200 + number).pixels for draw_one in (page, film) for number in range(HOW_MANY // 3)]
+    return {
+        "similar_precision_at_1": _precision(everything, 1),
+        f"similar_precision_at_{MOST_SHOWN}": _precision(everything, MOST_SHOWN),
+        "similar_photos_right": mean([is_right for shown in everything for is_right in shown]),
+        "photos_of_another_clinic_shown": mean(foreign),
+        "unusable_photos_compared": mean([result["embedding"] is not None for result in _each(_look, unusable)]),
+    }
+
+
+def _precision(shown: Sequence[Sequence[bool]], places: int) -> float:
+    """An empty place counts as a wrong photo, so a search that hides everything can not look good."""
+    return mean([sum(photos[:places]) / places for photos in shown])
+
+
+def _candidates(clinic: dict[int, SavedPhoto], without: int | None = None) -> list[Candidate]:
+    return [Candidate(id=number, embedding=photo.embedding) for number, photo in clinic.items() if number != without]
+
+
+def measure_strange(photos: Sequence[SavedPhoto] = ()) -> dict[str, float]:
+    candidates = _candidates(dict(enumerate(photos, 1)))
+    with_similar: list[bool] = []
+
     def shown(kinds: dict[str, Callable[[int], Pixels]]) -> float:
         shares = {}
+        with_similar.clear()
         for name, draw_one in kinds.items():
             results = _each(lambda pair: _look(pair[0](pair[1])), [(draw_one, 100 + seed) for seed in range(HOW_MANY)])
+            with_similar.extend(
+                bool(result["embedding"] and similar_photos(base64.b64encode(result["embedding"]).decode(), candidates))
+                for result in results
+            )
             shares[name] = mean([result["disposition"] == "ADVISORY_ONLY" for result in results])
             stopped = sum(bool(result["reasons"]) for result in results)
             print(f"  {name:<14}{shares[name]:>7.1%} shown as a shape, {stopped} stopped for quality")  # noqa: T201
@@ -100,6 +175,7 @@ def measure_strange() -> dict[str, float]:
     return {
         "strange_pictures_shown_as_a_shape": shown(STRANGE_FOR_MEASUREMENT),
         "known_strange_pictures_shown_as_a_shape": known,
+        "strange_pictures_with_similar_photos": mean(with_similar),
     }
 
 

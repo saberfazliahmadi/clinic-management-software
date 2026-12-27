@@ -1,5 +1,6 @@
 """The fixed rules for photos: what is refused, what should be taken again, and which part stands out."""
 
+import base64
 import json
 import struct
 import subprocess
@@ -17,7 +18,7 @@ from matabe_ai.evaluation.pictures import Box, Drawing, blurred, encoded, expose
 from matabe_ai.ingestion.document import RefusedDocumentError
 from matabe_ai.ingestion.process import MAX_MEMORY_BYTES
 from matabe_ai.tasks import photo_check
-from matabe_ai.vision import header, network, photo, policy, process, roi, worker
+from matabe_ai.vision import header, network, photo, policy, process, roi, similar, worker
 from matabe_ai.vision.photo import Pixels
 from matabe_ai.vision.quality import Measures, measure
 from matabe_ai.vision.training.shapes import SEEDS_FOR_MEASUREMENT
@@ -380,6 +381,7 @@ def test_a_learned_shape_gets_its_name_and_a_heatmap(shape: network.Shape) -> No
     section = roi.section_of(roi.Region(**result["region"]), width, height)
     heatmap = decoded(result["previews"]["heatmap"])
     assert (heatmap.shape[1], heatmap.shape[0]) == photo.size_within(section[2], section[3], photo.PREVIEW_SIDE)
+    assert similar.is_packed(result["embedding"])
 
 
 @pytest.mark.parametrize("draw_strange", [page, film])
@@ -390,6 +392,8 @@ def test_a_strange_picture_gets_no_name_and_no_heatmap(draw_strange: Any) -> Non
     assert result["shape"]["distance"] > 1
     assert result["shape"]["name"] is None
     assert result["shape"]["scores"] is None
+    # Without these numbers the application can neither save nor compare the photo
+    assert result["embedding"] is None
     # Quality and place are found with fixed rules and stay
     assert result["region"]["method"] == "stands_out"
     assert result["measures"]["blur"] is not None
@@ -403,6 +407,7 @@ def test_the_model_is_not_asked_about_a_bad_photo(monkeypatch: pytest.MonkeyPatc
 
     assert result["disposition"] == "RETAKE_OR_MANUAL_REVIEW"
     assert result["shape"] is None
+    assert result["embedding"] is None
 
 
 def test_the_heatmap_is_warm_where_the_model_looked() -> None:
@@ -450,6 +455,7 @@ def test_the_heatmap_of_the_largest_photo_fits_too() -> None:
     assert (result["photo"]["width"], result["photo"]["height"]) == (5_000, 8_000)
     assert (result["disposition"], result["shape"]["name"]) == ("ADVISORY_ONLY", "round_spot")
     assert set(result["previews"]) == {"frame", "region", "heatmap"}
+    assert similar.is_packed(base64.b64decode(result["embedding"]))
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such limit")

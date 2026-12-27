@@ -15,6 +15,9 @@ final class PhotoWords
     public const MOST_DISTANCE     = 1 ;
     public const SECTION_MARGIN    = 20 ;
 
+    // Similar photos of the same clinic. Each photo has 128 numbers from -127 to 127, and 1000 means the same direction
+    public const SIMILAR = [ 'numbers' => 128 , 'strongest' => 127 , 'max_candidates' => 2000 , 'most_shown' => 5 , 'least_permille' => 500 ] ;
+
     public const TYPES = [ 'jpeg' => IMAGETYPE_JPEG , 'png' => IMAGETYPE_PNG , 'gif' => IMAGETYPE_GIF ] ;
 
     public const LIMITS =
