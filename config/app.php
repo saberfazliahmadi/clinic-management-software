@@ -67,6 +67,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Demo
+    |--------------------------------------------------------------------------
+    |
+    | Only docker-compose.yml turns this on. It allows "php artisan demo:install"
+    | to create an invented clinic with a public password in an empty database.
+    | Every value that is not a clear yes keeps it off.
+    |
+    */
+
+    'demo' => filter_var(env('DEMO_MODE', false), FILTER_VALIDATE_BOOLEAN),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

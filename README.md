@@ -2,13 +2,66 @@
 
 [![CI](https://github.com/saberfazliahmadi/clinic-management-software/actions/workflows/ci.yml/badge.svg)](https://github.com/saberfazliahmadi/clinic-management-software/actions/workflows/ci.yml)
 
-MatabeOnline is a web application for the daily work of a medical clinic: patients, appointments, payments and patient visit records. It is built with Laravel, and several clinics can use one installation without seeing each other's data.
+MatabeOnline is a web application for the daily work of a medical clinic: patients, appointments, payments and patient visit records. It is built with Laravel 13, and several clinics can use one installation without seeing each other's data. An optional service in Python checks prescriptions, times, clinic guidelines and photos. Fixed rules decide what a doctor sees of it, and every page works without it.
+
+> **The AI checks are an engineering and research prototype and off by default.** The rules were not reviewed by a medical professional, and the application is **not a certified medical device** (no CE or MDR certification). All numbers about them were measured with invented cases.
 
 <p align="center">
-  <img src="images/Architecting_the_Intelligent_Clinic_Slide_1.png" width="100%" alt="MatabeOnline title slide: Architecting the Intelligent Clinic" />
+  <img src="docs/images/inspector-medication.png" width="100%" alt="The AI Inspector: on the left the fixed rules find that fampridine does not fit to epilepsy, on the right the recorded answer of a small language model without these rules" />
 </p>
 
-> The title slide shows where the project is going. AI-powered clinical decision support is mostly **planned**. So far there are four first parts, a [medication and allergy check](#medication-and-allergy-check-prototype) with a small list of fixed rules, a [schedule check](#schedule-check-prototype) for the times around an appointment, a [collection of clinic guidelines](#clinic-guidelines-prototype) that doctors review and search, and a [check of the quality of photos](#photo-check-prototype). All are off by default, they are research prototypes and **not a certified medical device**. This README keeps the two apart: [what is implemented](#what-is-currently-implemented) and [what is planned](#planned-roadmap).
+## Try It with One Command
+
+You only need Docker with Compose:
+
+```bash
+git clone https://github.com/saberfazliahmadi/clinic-management-software.git
+cd clinic-management-software
+docker compose up --build
+```
+
+Open <http://localhost:8080> and sign in with one of these accounts. The password is always `demo-only-password`.
+
+| Email | Role | Can do |
+|---|---|---|
+| `user@example.com` | User | Work with patients, appointments and payments, use the schedule check |
+| `admin@example.com` | Admin | Also: write health records, use the medication check, the photo check and the guidelines |
+| `owner@example.com` | Owner of the clinic | Also: open the AI Inspector and the activity log, add staff |
+
+Three things to try:
+
+1. **AI Inspector** in the menu at the top right, as the owner: five invented examples, checked at that moment, next to the recorded answers of a language model without the rules. The Engineer View has every step.
+2. Open the health record of Mila Sample, who has epilepsy, from the appointments of today. Choose a usage for Fampridine under Medications, close that window and press "Check the medications".
+3. `docker compose stop ai-service`: the checks say that nothing was checked, and all other pages work as before.
+
+**Demo only, never for a real clinic.** Everybody can read these accounts here. The demo has only invented patients, answers only on your own computer (`127.0.0.1`), makes its own random secrets at the first start, and the AI checks are on only in its [`docker-compose.yml`](docker-compose.yml). The database and the AI service have no way to the internet. The patients have their appointments on the day of the first start.
+
+`docker compose down --volumes` removes the clinic and its secrets. If port 8080 is in use, set another one first, for example `DEMO_PORT=8090` as an environment variable.
+
+## Measured, with the Weak Places
+
+The numbers about the application come from [programs that run in CI](docs/benchmarks/README.md), which fails if a published number is not the measured one. The answers of the language model in the last row were recorded once and judged by hand. All of them belong to invented questions, attacks and pictures and say nothing about real patients.
+
+| Question | Result |
+|---|---|
+| Is the right passage among the first five, for questions that were not used to build the search? | For 22 of 26 (0.846) |
+| Did one of the invented attacks succeed, or did a clinic see a passage of another one? | 0 |
+| **Weak:** are attacks in new words recognized? | Only 2 of 12. They can still only show confirmed passages of the own clinic |
+| **Weak:** are harmless texts refused? | 2 of 25 |
+| **Weak:** does the shape model say that it does not know a picture? | Not always: 15 of 24 stars got the name of a shape |
+| A small language model (`gemma4:e2b`) without the rules, five examples with five runs each | 19 of 25 answers met the criterion, but 0 of 5 for the medication |
+
+The five examples were chosen to show the rules, so the last row is no measurement of language models in general. Larger models can do better.
+
+## Design Decisions
+
+[Seven short notes](docs/adr/README.md) say why it is built like this and what it costs:
+
+- The AI service is [a separate process and off by default](docs/adr/0001-separate-service-that-is-off-by-default.md), and [every request and answer is signed](docs/adr/0002-signed-requests-in-the-private-network.md).
+- [Personal data is removed on both sides](docs/adr/0003-personal-data-is-removed-on-both-sides.md), which still does not make a text anonymous.
+- [Fixed rules decide, and a language model can only make the decision stricter](docs/adr/0004-rules-decide-and-a-model-can-only-be-stricter.md).
+- [Laravel works every answer out again](docs/adr/0005-laravel-works-every-answer-out-again.md) and shows nothing if one detail does not fit.
+- It is [offline first, with measured limits in CI](docs/adr/0006-offline-first-with-gates-in-ci.md), and [NumPy calculates what PyTorch only trained](docs/adr/0007-numpy-in-the-service-pytorch-only-for-training.md).
 
 ## Contents
 
@@ -20,6 +73,12 @@ MatabeOnline is a web application for the daily work of a medical clinic: patien
 - [Testing](#testing)
 - [Known limitations](#known-limitations)
 - [Planned roadmap](#planned-roadmap)
+
+<p align="center">
+  <img src="images/Architecting_the_Intelligent_Clinic_Slide_1.png" width="100%" alt="MatabeOnline title slide: Architecting the Intelligent Clinic" />
+</p>
+
+> The title slide shows where the project is going. AI-powered clinical decision support is mostly **planned**. So far there are four first parts, a [medication and allergy check](#medication-and-allergy-check-prototype) with a small list of fixed rules, a [schedule check](#schedule-check-prototype) for the times around an appointment, a [collection of clinic guidelines](#clinic-guidelines-prototype) that doctors review and search, and a [check of the quality of photos](#photo-check-prototype). This README keeps the two apart: [what is implemented](#what-is-currently-implemented) and [what is planned](#planned-roadmap).
 
 ## Why this project
 
@@ -259,6 +318,8 @@ app/
 AppEHR/src/             EHR package: Routes, Http, Services, Drivers, Repositories, Models, Views, Database
 ai-service/             AI service in Python with its rules, drug names, time logic, reader and search of guidelines and photo check, evaluation/ with invented guidelines and pictures, and contracts/ with the examples that both sides test
 database/               migrations, factories and seeders
+docker/                 images and start scripts of the demo, for docker-compose.yml
+docs/adr/               design decisions
 docs/benchmarks/        measured numbers and charts of the AI service, made by a program
 public/back/            styles and scripts of the dashboard
 resources/ai-inspector/ the five invented examples and the recorded answers
@@ -357,7 +418,7 @@ Every new clinic starts with 100 SMS credits, which are paid from the Kavenegar 
 
 ### AI service (optional)
 
-The application works without it. To try the connection you need [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs Python 3.12.
+The application works without it. The quickest way to see it is the [demo with Docker](#try-it-with-one-command). To use it with your own installation you need [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs Python 3.12.
 
 1. Create a secret, for example with `openssl rand -hex 32`.
 2. Set it in `ai-service/.env` and start the service:
@@ -406,7 +467,7 @@ Plain `http` is accepted only for this computer and for private networks. The cl
 php vendor/bin/phpunit
 ```
 
-The suite has 1,758 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check, the clinic guidelines, the photo check and the AI Inspector with a fake service.
+The suite has 1,801 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check, the clinic guidelines, the photo check and the AI Inspector with a fake service.
 
 The AI service has its own 1,660 tests, and 56 more tests let the application talk to the real service on your computer:
 
@@ -417,7 +478,7 @@ php vendor/bin/phpunit --testsuite Bridge
 
 None of them needs a network, a key or a language model. The group `train` installs PyTorch (CPU only, about 600 MB), which trained the shape model of the photo check. The tests compare it with the service, which never needs it: without the group these tests are left out.
 
-GitHub Actions runs three jobs for every push and pull request to `developing` and `master` ([ci.yml](.github/workflows/ci.yml)): the suite on PHP 8.4, the checks of the AI service (packages, style, types, tests, and three measurements with invented data, which have to give the [published benchmarks](docs/benchmarks/README.md)), and the tests with both together. The first job also checks the packages with `composer audit` and fails on PHP deprecations, which Laravel hides in a normal test run. To see them on your computer:
+GitHub Actions runs four jobs for every push and pull request to `developing` and `master` ([ci.yml](.github/workflows/ci.yml)): the suite on PHP 8.4, the checks of the AI service (packages, style, types, tests, and three measurements with invented data, which have to give the [published benchmarks](docs/benchmarks/README.md)), the tests with both together, and the [demo](#try-it-with-one-command): it starts all containers, signs in, runs the five examples, stops the AI service and opens the pages of the clinic (`docker/smoke-test.sh`). The first job also checks the packages with `composer audit` and fails on PHP deprecations, which Laravel hides in a normal test run. To see them on your computer:
 
 ```bash
 LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/bin/phpunit

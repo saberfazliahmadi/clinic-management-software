@@ -1,0 +1,143 @@
+# Demo only, never for a real clinic: an invented clinic on your own computer, with accounts and passwords that everybody can read.
+# Start:   docker compose up --build      then open http://localhost:8080
+# Remove:  docker compose down --volumes
+# The AI checks are turned on only in this file. They are a research prototype and not a certified medical device.
+name: matabeonline-demo
+
+services:
+  # Writes random secrets into volumes of this project at the first start. They belong only to this demo and are in no file of the repository
+  secrets:
+    image: matabeonline-demo-app
+    build: &app_build
+      context: .
+      dockerfile: docker/app/Dockerfile
+    entrypoint: ["make-demo-secrets.sh"]
+    network_mode: none
+    volumes:
+      - app_secrets:/demo-secrets/app
+      - database_secrets:/demo-secrets/database
+      - ai_secrets:/demo-secrets/ai
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # It does not wait for the AI service on purpose: no page of a clinic needs it
+  app:
+    image: matabeonline-demo-app
+    build: *app_build
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8080}:8080"
+    environment:
+      APP_NAME: MatabeOnline Demo
+      APP_ENV: demo
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:${DEMO_PORT:-8080}
+      APP_KEY_FILE: /demo-secrets/app/key
+      DEMO_MODE: "true"
+      ALLOW_REGISTRATION: "false"
+      LOG_CHANNEL: stderr
+      SESSION_LIFETIME: "120"
+      # Nothing leaves this computer: without the settings of a provider, every message to patients is switched off
+      MAIL_MAILER: log
+      DB_HOST: database
+      DB_DATABASE: matabeonline_demo
+      DB_USERNAME: demo
+      DB_PASSWORD_FILE: /demo-secrets/database/password
+      AI_ENABLED: "true"
+      AI_CLINICAL_CHECKS: "true"
+      AI_SERVICE_URL: http://ai-service:8100
+      AI_SERVICE_SECRET_FILE: /demo-secrets/ai/secret
+    volumes:
+      - app_files:/var/www/html/storage/app
+      - app_secrets:/demo-secrets/app:ro
+      - database_secrets:/demo-secrets/database:ro
+      - ai_secrets:/demo-secrets/ai:ro
+    networks:
+      - web
+      - database
+      - ai
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8080/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+
+  database:
+    image: mariadb:11.8.10-noble
+    command: ["--innodb-buffer-pool-size=64M"]
+    environment:
+      MARIADB_DATABASE: matabeonline_demo
+      MARIADB_USER: demo
+      MARIADB_PASSWORD_FILE: /demo-secrets/database/password
+      MARIADB_ROOT_PASSWORD_FILE: /demo-secrets/database/root_password
+      MARIADB_ROOT_HOST: localhost
+    volumes:
+      - database_files:/var/lib/mysql
+      - database_secrets:/demo-secrets/database:ro
+    networks:
+      - database
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+
+  # Offline: fixed rules, no language model, no key and no way to the internet
+  ai-service:
+    image: matabeonline-demo-ai-service
+    build:
+      context: ./ai-service
+      dockerfile: ../docker/ai-service/Dockerfile
+    environment:
+      # Every address inside this container. Only the application is in the same network
+      MATABE_AI_HOST: 0.0.0.0
+      MATABE_AI_PROVIDER: offline
+      MATABE_AI_SECRET_FILE: /demo-secrets/ai/secret
+    volumes:
+      - ai_secrets:/demo-secrets/ai:ro
+    networks:
+      - ai
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    init: true
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+
+networks:
+  # Only so that your browser reaches the application
+  web:
+  database:
+    internal: true
+  ai:
+    internal: true
+
+volumes:
+  app_files:
+  app_secrets:
+  database_files:
+  database_secrets:
+  ai_secrets:

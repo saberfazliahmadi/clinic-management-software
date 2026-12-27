@@ -10,3 +10,6 @@ CHANGELOG.md export-ignore
 /ai-service/evaluation/fixtures/photos/* binary
 /resources/ai-inspector/film.jpg binary
 *.npz binary
+# These files run on Linux, also when the images are built on Windows
+/docker/** text eol=lf
+/.dockerignore text eol=lf

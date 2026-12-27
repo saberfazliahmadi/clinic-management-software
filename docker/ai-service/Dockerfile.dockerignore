@@ -1,0 +1,8 @@
+# Only what the service needs to run: no tests, no training pictures, no settings of a local installation
+*
+!README.md
+!pyproject.toml
+!src
+!uv.lock
+**/.env*
+**/__pycache__

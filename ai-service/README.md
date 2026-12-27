@@ -6,9 +6,11 @@ A small service that the [main application](../README.md) can ask for advice. At
 
 The service has no database and never changes anything in the application. It cannot save records, change appointments or send messages.
 
+Why it is built like this is written in seven short [design decisions](../docs/adr/README.md), and what was measured in the [benchmarks](../docs/benchmarks/README.md).
+
 ## Start
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs Python 3.12.
+The [demo with Docker](../README.md#try-it-with-one-command) starts this service together with the application and an invented clinic, with one command. To run it without Docker, you need [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs Python 3.12.
 
 ```bash
 cp .env.example .env      # set MATABE_AI_SECRET, for example from: openssl rand -hex 32
@@ -231,6 +233,8 @@ The similar photos look so good because the task is easy: four invented shapes, 
 
 ## Signature
 
+The reasons are in the decision about [signed requests](../docs/adr/0002-signed-requests-in-the-private-network.md).
+
 Each request has five headers: `X-Matabe-Key-Id`, `X-Matabe-Timestamp` (whole seconds), `X-Matabe-Nonce` (32 hexadecimal digits), `X-Matabe-Clinic-Id` and `X-Matabe-Signature`. The signature is an HMAC-SHA256 over these lines, joined with `\n`:
 
 ```text
@@ -253,6 +257,8 @@ matabe-ai-request-v1
 [`contracts/hmac_v1.json`](contracts/hmac_v1.json) holds examples that were made with `openssl`. The tests of the application and of the service read the same file.
 
 ## Personal data
+
+The reasons are in the decision about [removing it on both sides](../docs/adr/0003-personal-data-is-removed-on-both-sides.md).
 
 The application removes personal data before it sends a text. This service checks the text again with patterns for email and web addresses, phone numbers, ids, bank accounts and full dates (the year stays), in Persian, English and German. The examples are in [`contracts/redaction_v1.json`](contracts/redaction_v1.json).
 

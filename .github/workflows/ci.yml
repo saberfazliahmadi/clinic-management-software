@@ -154,3 +154,30 @@ jobs:
       # The tests start the service themselves, offline and with a secret that exists only for this run
       - name: Run the tests of the connection
         run: php vendor/bin/phpunit --testsuite Bridge --display-all-issues --fail-on-all-issues
+
+  demo:
+    name: Demo with Docker Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The same command as in the README. The secrets are made at the start and exist only in this run
+      - name: Start the demo
+        run: docker compose up --build --detach
+
+      # Signs in, runs the five invented examples, then stops the AI service and opens the pages of the clinic
+      - name: Visit the demo
+        run: bash docker/smoke-test.sh
+
+      - name: Show what the containers wrote
+        if: failure()
+        run: docker compose ps --all && docker compose logs --no-color --tail 200
+
+      - name: Remove the demo
+        if: always()
+        run: docker compose down --volumes

@@ -1,0 +1,19 @@
+# Nothing gets into the image of the demo unless it is on this list, so that no secret and no data of a clinic can get in by accident
+*
+!app
+!AppEHR
+!artisan
+!bootstrap
+!composer.json
+!composer.lock
+!config
+!database
+!docker/app
+!public
+!resources
+!routes
+bootstrap/cache/*
+public/hot
+public/storage
+**/.env*
+**/__pycache__
