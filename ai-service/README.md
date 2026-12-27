@@ -291,10 +291,17 @@ uv run --no-sync pytest
 uv run --no-sync python -m matabe_ai.evaluation.run --check
 uv run --no-sync python -m matabe_ai.evaluation.red_team --check
 uv run --no-sync python -m matabe_ai.evaluation.vision --check
+uv run --no-sync python -m matabe_ai.evaluation.report --check
 uv run --no-sync pip-audit --skip-editable
 uv run --no-sync pip-audit --skip-editable -s osv
 ```
 
 The group `train` installs PyTorch for the CPU, only to train the shape model and to compare it with the service. The service never loads it, and `uv sync` alone does not install it. Then `--no-sync` is important, because `uv run` would remove it again. `pip-audit` does not find `torch+cpu` on PyPI and skips it, so the last line asks OSV.
+
+The last of the measurements, `report --check`, runs the three before it again and compares them with the published [benchmarks](../docs/benchmarks/README.md). Without `--check` it writes the numbers and charts there. If a number changes, also to a better one, publish it again. CI gives it the files of the three steps with `--from`, so nothing is measured twice.
+
+`evaluation/record_baseline.py` recorded the answers of a small language model for the page **AI Inspector** of the application. It is only for development, needs Ollama with exactly one model on the same computer and is never part of the tests. The tests check only the recorded file: five answers for each example, the same prompts and criteria, and a judgment with a quote for every answer.
+
+The five answers to the picture say that there is no picture. The log of Ollama 0.31.1 shows that it was read (256 tokens). In a test after the recording, the model described another invented picture, a brown spot, as a grid of faces. So something does not work with pictures in this combination of program and model, and these answers do not show how carefully it reads a picture. They were not recorded again.
 
 The tests need no network. The test of the application with the real service is in [`tests/Bridge`](../tests/Bridge) of the main application.

@@ -187,6 +187,7 @@ class ActivityLogTest extends TestCase
             'add a staff member'     => [ 'owner' , 'POST'   , '/users'                       , self::STAFF , [ 'users.store' , 'staff.create' , 'User' , 13 ] , [ 'users' , [ 'id' => 13 , 'email' => 'ali@example.com' ] ] ] ,
             'change a staff member'  => [ 'owner' , 'PUT'    , '/users/update_group'          , self::STAFF_SETTINGS + self::settingsForm() , [ 'users.update.group' , 'staff.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
             'change own settings'    => [ 'admin' , 'PUT'    , '/users/update'                , self::settingsForm() , [ 'users.update' , 'settings.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
+            'run an AI example'      => [ 'owner' , 'POST'   , '/ai/inspector/injection'     , [ 'question' => 'Zimmermann Quelvatrin?' ] , [ 'ai.inspector.run' , 'ai.inspect' , 'User' , 11 ] , null ] ,
             'test the AI connection' => [ 'owner' , 'POST'   , '/ai/connection-test'          , [] , [ 'ai.connection_test' , 'ai.connection_test' , 'User' , 11 ] , [ 'users' , [ 'id' => 11 ] ] ] ,
             'change own password'    => [ 'admin' , 'PUT'    , '/users/update_password'       , self::NEW_PASSWORD , [ 'users.update.password' , 'password.change' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'password' => '{old password}' ] , false ] ] ,
         ];
@@ -286,6 +287,7 @@ class ActivityLogTest extends TestCase
             'settings'     => [ '/users/edit' ] ,
             'activity log' => [ '/users/activities_logs' ] ,
             'AI status'    => [ '/ai/status' ] ,
+            'AI inspector' => [ '/ai/inspector' ] ,
             'schedule'     => [ '/appointments/201/schedule_check' ] ,
             'guidelines'   => [ '/guidelines' ] ,
             'guideline'    => [ '/guidelines/501' ] ,

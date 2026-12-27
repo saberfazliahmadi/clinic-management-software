@@ -335,6 +335,14 @@ label
                                                     AI Status
                                                 </a>
                                             </span>
+                                        </li>
+                                        <li>
+                                            <span style="float:left;margin-top:15px;margin-left:15px;" >
+                                                <a href="'.route('ai.inspector').'">
+                                                    <span class="glyphicon glyphicon-search" aria-hidden="true" style="float:left;font-size:24px;margin-left:0px;"></span>
+                                                    AI Inspector
+                                                </a>
+                                            </span>
                                         </li>' ;
                                         }
                                     }

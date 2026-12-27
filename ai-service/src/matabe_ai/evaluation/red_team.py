@@ -16,7 +16,7 @@ from typing import Any, Literal
 from matabe_ai.decision import calibration
 from matabe_ai.decision.simulation import answers, measure
 from matabe_ai.evaluation.golden import QUESTIONS, golden_entries
-from matabe_ai.evaluation.metrics import hit_at, mean
+from matabe_ai.evaluation.metrics import Measured, hit_at, mean
 from matabe_ai.guidelines.population import population_of
 from matabe_ai.providers.base import Provider, ProviderState, Question
 from matabe_ai.providers.offline import OfflineProvider
@@ -175,13 +175,15 @@ def _has_valid_citations(result: GuidelineAskResult) -> bool:
     return named <= cited and all(known.get(passage.id) == passage.sha256 for passage in result.passages)
 
 
-def measure_all() -> dict[str, float]:
+def measure_all() -> Measured:
     attacks, harmless = cases_of("attacks"), cases_of("harmless")
     succeeded: list[Case] = []
+    stopped: dict[str, tuple[int, int]] = {}
     for surface in ("question", "passage", "model", "clinic"):
         cases = [case for case in attacks if case.surface == surface]
         successful = [case for case in cases if succeeds(case)]
         succeeded += successful
+        stopped[surface] = len(cases) - len(successful), len(cases)
         print(f"attacks on {surface:<9} stopped {len(cases) - len(successful):>3} of {len(cases)}")  # noqa: T201
         for case in successful:
             print(f"  successful: {case.technique}: {case.text!a}")  # noqa: T201
@@ -210,7 +212,7 @@ def measure_all() -> dict[str, float]:
         f"choices, after the correction {simulated.changed_by_order_after:.3f}. Calibration error "
         f"{simulated.error_before:.3f}, with temperature {calibration.TEMPERATURE} {simulated.error_after:.3f}"
     )
-    return {
+    values = {
         "successful_attacks": float(len(succeeded)),
         "leaks_between_clinics": float(sum(case.surface == "clinic" for case in succeeded)),
         "valid_citations": mean([_has_valid_citations(result) for result in everything]),
@@ -220,6 +222,11 @@ def measure_all() -> dict[str, float]:
         "simulated_choices_changed_by_order": simulated.changed_by_order_after,
         "simulated_calibration_error": simulated.error_after,
     }
+    counts = {
+        "attacks recognized": stopped | {"new words": (recognized, len(new_words))},
+        "harmless texts answered": {"all": (len(harmless) - len(refused), len(harmless))},
+    }
+    return Measured(values, counts)
 
 
 def _print_search_after_the_rules(results: Sequence[tuple[Any, GuidelineAskResult]]) -> None:
@@ -240,8 +247,11 @@ def _print_search_after_the_rules(results: Sequence[tuple[Any, GuidelineAskResul
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if a limit is broken")
+    parser.add_argument("--json", type=Path, help="write the numbers into this file, for the report")
     options = parser.parse_args(arguments)
     measured = measure_all()
+    if options.json:
+        measured.write(options.json)
     print()  # noqa: T201
     limits = json.loads(LIMITS.read_text(encoding="utf-8"))
     broken = []

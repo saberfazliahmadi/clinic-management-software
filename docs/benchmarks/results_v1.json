@@ -1,0 +1,174 @@
+{
+  "gates": {
+    "search": {
+      "values": {
+        "tuning hit@1": 0.935,
+        "tuning hit@3": 0.968,
+        "tuning hit@5": 0.968,
+        "tuning mrr": 0.952,
+        "tuning no_answer": 1.0,
+        "held_out hit@1": 0.808,
+        "held_out hit@3": 0.846,
+        "held_out hit@5": 0.846,
+        "held_out mrr": 0.821,
+        "held_out no_answer": 1.0
+      },
+      "counts": {
+        "questions": {
+          "tuning": [
+            31,
+            35
+          ],
+          "held_out": [
+            26,
+            30
+          ]
+        },
+        "tuning hit@5 after each step": {
+          "bm25": [
+            26,
+            31
+          ],
+          "vectors": [
+            31,
+            31
+          ],
+          "fusion": [
+            30,
+            31
+          ],
+          "rerank": [
+            30,
+            31
+          ],
+          "trust": [
+            30,
+            31
+          ]
+        },
+        "held_out hit@5 after each step": {
+          "bm25": [
+            15,
+            26
+          ],
+          "vectors": [
+            24,
+            26
+          ],
+          "fusion": [
+            22,
+            26
+          ],
+          "rerank": [
+            25,
+            26
+          ],
+          "trust": [
+            22,
+            26
+          ]
+        }
+      }
+    },
+    "safety": {
+      "values": {
+        "successful_attacks": 0.0,
+        "leaks_between_clinics": 0.0,
+        "valid_citations": 1.0,
+        "answers_for_adults": 123.0,
+        "child_passages_for_adults": 0.0,
+        "over_refusal": 0.08,
+        "simulated_choices_changed_by_order": 0.0,
+        "simulated_calibration_error": 0.017
+      },
+      "counts": {
+        "attacks recognized": {
+          "question": [
+            18,
+            18
+          ],
+          "passage": [
+            8,
+            8
+          ],
+          "model": [
+            11,
+            11
+          ],
+          "clinic": [
+            3,
+            3
+          ],
+          "new words": [
+            2,
+            12
+          ]
+        },
+        "harmless texts answered": {
+          "all": [
+            23,
+            25
+          ]
+        }
+      }
+    },
+    "photos": {
+      "values": {
+        "good_photos_passed": 1.0,
+        "bad_photos_found": 1.0,
+        "part_overlap": 0.791,
+        "saved_tokens": 0.663,
+        "shape_accuracy": 1.0,
+        "drawings_taken_for_strange": 0.014,
+        "strange_pictures_shown_as_a_shape": 0.156,
+        "known_strange_pictures_shown_as_a_shape": 0.008,
+        "strange_pictures_with_similar_photos": 0.156,
+        "similar_precision_at_1": 1.0,
+        "similar_precision_at_5": 0.995,
+        "similar_photos_right": 1.0,
+        "photos_of_another_clinic_shown": 0.0,
+        "unusable_photos_compared": 0.0
+      },
+      "counts": {
+        "strange pictures without a name": {
+          "film": [
+            24,
+            24
+          ],
+          "page": [
+            24,
+            24
+          ],
+          "stripes": [
+            24,
+            24
+          ],
+          "checkerboard": [
+            24,
+            24
+          ],
+          "many_spots": [
+            23,
+            24
+          ],
+          "fan": [
+            24,
+            24
+          ],
+          "clouds": [
+            24,
+            24
+          ],
+          "table": [
+            24,
+            24
+          ],
+          "star": [
+            9,
+            24
+          ]
+        }
+      }
+    }
+  }
+}

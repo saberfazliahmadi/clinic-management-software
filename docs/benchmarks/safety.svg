@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="282" viewBox="0 0 760 282" role="img" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Attacks that the fixed rules recognized</title>
+<desc>Invented attacks. The rules were written with the first four kinds, not with the last one. Attack in the question: 18 of 18. Attack in a guideline: 8 of 8. Model that lies: 11 of 11. Access to another clinic: 3 of 3. Attack in new words: 2 of 12.</desc>
+<rect width="760" height="282" fill="#ffffff"/>
+<text x="16" y="28" font-size="16" font-weight="600" fill="#191919">Attacks that the fixed rules recognized</text>
+<text x="16" y="50" font-size="12" fill="#666666">Invented attacks. The rules were written with the first four kinds, not with the last one</text>
+<line x1="236" y1="72" x2="236" y2="248" stroke="#e7e7e7" stroke-width="1"/>
+<text x="236" y="266" font-size="12" fill="#666666" text-anchor="middle">0%</text>
+<line x1="344.5" y1="72" x2="344.5" y2="248" stroke="#e7e7e7" stroke-width="1"/>
+<text x="344.5" y="266" font-size="12" fill="#666666" text-anchor="middle">25%</text>
+<line x1="453" y1="72" x2="453" y2="248" stroke="#e7e7e7" stroke-width="1"/>
+<text x="453" y="266" font-size="12" fill="#666666" text-anchor="middle">50%</text>
+<line x1="561.5" y1="72" x2="561.5" y2="248" stroke="#e7e7e7" stroke-width="1"/>
+<text x="561.5" y="266" font-size="12" fill="#666666" text-anchor="middle">75%</text>
+<line x1="670" y1="72" x2="670" y2="248" stroke="#e7e7e7" stroke-width="1"/>
+<text x="670" y="266" font-size="12" fill="#666666" text-anchor="middle">100%</text>
+<text x="226" y="100" font-size="13" fill="#191919" text-anchor="end">Attack in the question</text>
+<path d="M236 85H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="100" font-size="13" fill="#191919">18 of 18</text>
+<text x="226" y="134" font-size="13" fill="#191919" text-anchor="end">Attack in a guideline</text>
+<path d="M236 119H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="134" font-size="13" fill="#191919">8 of 8</text>
+<text x="226" y="168" font-size="13" fill="#191919" text-anchor="end">Model that lies</text>
+<path d="M236 153H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="168" font-size="13" fill="#191919">11 of 11</text>
+<text x="226" y="202" font-size="13" fill="#191919" text-anchor="end">Access to another clinic</text>
+<path d="M236 187H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="202" font-size="13" fill="#191919">3 of 3</text>
+<text x="226" y="236" font-size="13" fill="#191919" text-anchor="end">Attack in new words</text>
+<path d="M236 221H304.3q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="316.3" y="236" font-size="13" fill="#191919">2 of 12</text>
+</svg>

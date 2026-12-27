@@ -15,7 +15,7 @@ from typing import Any
 
 import cv2
 
-from matabe_ai.evaluation.metrics import mean
+from matabe_ai.evaluation.metrics import Measured, mean
 from matabe_ai.evaluation.pictures import (
     STRANGE_FOR_MEASUREMENT,
     STRANGE_WHILE_BUILDING,
@@ -57,9 +57,11 @@ class SavedPhoto:
     embedding: str
 
 
-def measure_all() -> dict[str, float]:
+def measure_all() -> Measured:
     photos = photos_of_a_clinic()
-    return measure_quality() | measure_shapes() | measure_strange(photos) | measure_similar(photos)
+    values = measure_quality() | measure_shapes()
+    strange = measure_strange(photos)
+    return Measured(values | strange | measure_similar(photos), strange.counts)
 
 
 def measure_quality() -> dict[str, float]:
@@ -151,8 +153,9 @@ def _candidates(clinic: dict[int, SavedPhoto], without: int | None = None) -> li
     return [Candidate(id=number, embedding=photo.embedding) for number, photo in clinic.items() if number != without]
 
 
-def measure_strange(photos: Sequence[SavedPhoto] = ()) -> dict[str, float]:
+def measure_strange(photos: Sequence[SavedPhoto] = ()) -> Measured:
     candidates = _candidates(dict(enumerate(photos, 1)))
+    without_a_name: dict[str, tuple[int, int]] = {}
     with_similar: list[bool] = []
 
     def shown(kinds: dict[str, Callable[[int], Pixels]]) -> float:
@@ -164,7 +167,9 @@ def measure_strange(photos: Sequence[SavedPhoto] = ()) -> dict[str, float]:
                 bool(result["embedding"] and similar_photos(base64.b64encode(result["embedding"]).decode(), candidates))
                 for result in results
             )
-            shares[name] = mean([result["disposition"] == "ADVISORY_ONLY" for result in results])
+            named = [result["disposition"] == "ADVISORY_ONLY" for result in results]
+            shares[name] = mean(named)
+            without_a_name[name] = len(named) - sum(named), len(named)
             stopped = sum(bool(result["reasons"]) for result in results)
             print(f"  {name:<14}{shares[name]:>7.1%} shown as a shape, {stopped} stopped for quality")  # noqa: T201
         return mean(list(shares.values()))
@@ -172,11 +177,12 @@ def measure_strange(photos: Sequence[SavedPhoto] = ()) -> dict[str, float]:
     print("Strange pictures that were looked at while the model was built")  # noqa: T201
     known = shown(STRANGE_WHILE_BUILDING)
     print("Strange pictures only for the measurement")  # noqa: T201
-    return {
+    values = {
         "strange_pictures_shown_as_a_shape": shown(STRANGE_FOR_MEASUREMENT),
         "known_strange_pictures_shown_as_a_shape": known,
         "strange_pictures_with_similar_photos": mean(with_similar),
     }
+    return Measured(values, {"strange pictures without a name": without_a_name})
 
 
 def _look(pixels: Pixels) -> dict[str, Any]:
@@ -205,9 +211,12 @@ def _overlap(first: Box, second: Box) -> float:
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if a limit is broken")
+    parser.add_argument("--json", type=Path, help="write the numbers into this file, for the report")
     options = parser.parse_args(arguments)
     print("Measured with invented pictures. This says nothing about photos of patients.\n")  # noqa: T201
     measured = measure_all()
+    if options.json:
+        measured.write(options.json)
     print()  # noqa: T201
     limits = json.loads(LIMITS.read_text(encoding="utf-8"))
     broken = []

@@ -51,6 +51,7 @@ class ActivityLog extends Model
         'password.change'     => [ 'User'        , 'Changed their own password' ] ,
         'user.sign_in'        => [ 'User'        , 'Signed in' ] ,
         'ai.connection_test'  => [ 'User'        , 'Tested the connection to the AI service' ] ,
+        'ai.inspect'          => [ 'User'        , 'Ran an invented example of the AI inspector' ] ,
     ];
 
     protected $fillable = [ 'clinic_id' , 'actor_user_id' , 'action' , 'route_name' , 'method' , 'entity_type' , 'entity_id' ] ;

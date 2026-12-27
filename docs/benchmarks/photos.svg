@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="418" viewBox="0 0 760 418" role="img" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Strange pictures that got no name from the shape model</title>
+<desc>Invented pictures. Those with * were already looked at while the model was built. Film *: 24 of 24. Page *: 24 of 24. Stripes *: 24 of 24. Checkerboard *: 24 of 24. Many spots *: 23 of 24. Fan: 24 of 24. Clouds: 24 of 24. Table: 24 of 24. Star: 9 of 24.</desc>
+<rect width="760" height="418" fill="#ffffff"/>
+<text x="16" y="28" font-size="16" font-weight="600" fill="#191919">Strange pictures that got no name from the shape model</text>
+<text x="16" y="50" font-size="12" fill="#666666">Invented pictures. Those with * were already looked at while the model was built</text>
+<line x1="236" y1="72" x2="236" y2="384" stroke="#e7e7e7" stroke-width="1"/>
+<text x="236" y="402" font-size="12" fill="#666666" text-anchor="middle">0%</text>
+<line x1="344.5" y1="72" x2="344.5" y2="384" stroke="#e7e7e7" stroke-width="1"/>
+<text x="344.5" y="402" font-size="12" fill="#666666" text-anchor="middle">25%</text>
+<line x1="453" y1="72" x2="453" y2="384" stroke="#e7e7e7" stroke-width="1"/>
+<text x="453" y="402" font-size="12" fill="#666666" text-anchor="middle">50%</text>
+<line x1="561.5" y1="72" x2="561.5" y2="384" stroke="#e7e7e7" stroke-width="1"/>
+<text x="561.5" y="402" font-size="12" fill="#666666" text-anchor="middle">75%</text>
+<line x1="670" y1="72" x2="670" y2="384" stroke="#e7e7e7" stroke-width="1"/>
+<text x="670" y="402" font-size="12" fill="#666666" text-anchor="middle">100%</text>
+<text x="226" y="100" font-size="13" fill="#191919" text-anchor="end">Film *</text>
+<path d="M236 85H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="100" font-size="13" fill="#191919">24 of 24</text>
+<text x="226" y="134" font-size="13" fill="#191919" text-anchor="end">Page *</text>
+<path d="M236 119H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="134" font-size="13" fill="#191919">24 of 24</text>
+<text x="226" y="168" font-size="13" fill="#191919" text-anchor="end">Stripes *</text>
+<path d="M236 153H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="168" font-size="13" fill="#191919">24 of 24</text>
+<text x="226" y="202" font-size="13" fill="#191919" text-anchor="end">Checkerboard *</text>
+<path d="M236 187H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="202" font-size="13" fill="#191919">24 of 24</text>
+<text x="226" y="236" font-size="13" fill="#191919" text-anchor="end">Many spots *</text>
+<path d="M236 221H647.9q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="659.9" y="236" font-size="13" fill="#191919">23 of 24</text>
+<text x="226" y="270" font-size="13" fill="#191919" text-anchor="end">Fan</text>
+<path d="M236 255H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="270" font-size="13" fill="#191919">24 of 24</text>
+<text x="226" y="304" font-size="13" fill="#191919" text-anchor="end">Clouds</text>
+<path d="M236 289H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="304" font-size="13" fill="#191919">24 of 24</text>
+<text x="226" y="338" font-size="13" fill="#191919" text-anchor="end">Table</text>
+<path d="M236 323H666.0q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="678.0" y="338" font-size="13" fill="#191919">24 of 24</text>
+<text x="226" y="372" font-size="13" fill="#191919" text-anchor="end">Star</text>
+<path d="M236 357H394.8q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="406.8" y="372" font-size="13" fill="#191919">9 of 24</text>
+</svg>

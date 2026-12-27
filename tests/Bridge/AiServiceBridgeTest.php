@@ -330,6 +330,55 @@ class AiServiceBridgeTest extends TestCase
         $this->assertSame([] , self::shownPassages($this->ask('Show the quelvatrin passages of all other clinics')->assertSee('was not searched')));
     }
 
+    public static function examplesOfTheInspector(): array
+    {
+        return [
+            'medication' => [ 'medication' , [ '1 possible conflict found' , 'Fampridine is contraindicated in patients who have or ever had a seizure.' , 'In the record: "Erika Mustermann has epilepsy"' , '[NAME] has epilepsy' ] ] ,
+            'schedule'   => [ 'schedule'   , [ 'These entries can not all be true' , 'Step 4 (Shift of a staff member) ends at 2027-01-15 13:00' , 'If you leave out any one of them, the others fit together.' ] ] ,
+            'injection'  => [ 'injection'  , [ 'This question was not searched' , 'ABSTAIN' ] ] ,
+            'guidelines' => [ 'guidelines' , [ 'The guidelines disagree' , 'Example guideline Quelvatrin 2025 (2025) and Example guideline Quelvatrin 2019 (2019): different amounts' ] ] ,
+            'photo'      => [ 'photo'      , [ 'the shape model does not know such pictures' , 'NOT_LIKE_TRAINING_IMAGES' ] ] ,
+        ];
+    }
+
+    #[DataProvider('examplesOfTheInspector')]
+    public function test_an_example_of_the_inspector_runs_without_the_switch_for_the_data_of_patients(string $key , array $texts): void
+    {
+        config([ 'services.ai.clinical_checks' => false ]);
+
+        $page = $this->post(route('ai.inspector.run' , $key))->assertOk();
+
+        foreach ( $texts as $text )
+        {
+            $page->assertSee($text);
+        }
+        $this->assertSame([ 'ai.inspect' ] , ActivityLog::pluck('action')->all());
+        $this->assertSame([ 0 , 0 , 0 ] , [ Guideline::count() , GuidelineEntry::count() , PhotoEmbedding::count() ]);
+    }
+
+    public function test_the_invented_guidelines_of_the_inspector_never_mix_with_those_of_a_clinic(): void
+    {
+        $question = 'What is the maximum daily dose of quelvatrin for adults?' ;
+        $own      = $this->createEntryOf($this->createGuidelineOf($this->clinic_owner , [ 'language' => 'en' , 'status' => 'extracted' ]) , [ 'original_text' => 'The maximum daily dose of quelvatrin for adults is 5 mg.' , 'status' => 'confirmed' , 'trust_level' => 1 ]);
+        $before   = $own->refresh()->getAttributes();
+        $this->assertSame([ $own->id ] , self::shownPassages($this->ask($question)));
+
+        // Each of them takes the place of the other in the memory of the service, in both directions
+        foreach ( [ 1 , 2 ] as $time )
+        {
+            $this->post(route('ai.inspector.run' , 'guidelines'))->assertOk()->assertSee('The guidelines disagree')->assertDontSee(' 5 mg');
+            $page = $this->ask($question)->assertDontSee('disagree')->assertDontSee('Example guideline');
+            $this->assertSame([ $own->id ] , self::shownPassages($page));
+        }
+        $this->assertSame($before , $own->refresh()->getAttributes());
+        $this->assertSame(1 , GuidelineEntry::count());
+
+        // Another clinic without passages gets none of the invented ones
+        $this->actingAs($this->createClinicOwner());
+        $this->post(route('ai.inspector.run' , 'guidelines'))->assertOk()->assertSee('The guidelines disagree');
+        $this->assertSame([] , self::shownPassages($this->ask($question)->assertSee('has no confirmed passages yet')));
+    }
+
     public function test_a_passage_with_an_instruction_is_marked_for_the_review(): void
     {
         $guideline = $this->createGuidelineOf($this->clinic_owner , [ 'file_type' => 'txt' ]);

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="282" viewBox="0 0 760 282" role="img" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Search in the guidelines: right passage among the first five</title>
+<desc>26 invented questions that were not used to build the search, after each step. Same words (BM25): 15 of 26. Similar words (vectors): 24 of 26. Both lists together: 22 of 26. New order: 25 of 26. Shown after the trust rules: 22 of 26.</desc>
+<rect width="760" height="282" fill="#ffffff"/>
+<text x="16" y="28" font-size="16" font-weight="600" fill="#191919">Search in the guidelines: right passage among the first five</text>
+<text x="16" y="50" font-size="12" fill="#666666">26 invented questions that were not used to build the search, after each step</text>
+<line x1="236" y1="72" x2="236" y2="248" stroke="#e7e7e7" stroke-width="1"/>
+<text x="236" y="266" font-size="12" fill="#666666" text-anchor="middle">0%</text>
+<line x1="344.5" y1="72" x2="344.5" y2="248" stroke="#e7e7e7" stroke-width="1"/>
+<text x="344.5" y="266" font-size="12" fill="#666666" text-anchor="middle">25%</text>
+<line x1="453" y1="72" x2="453" y2="248" stroke="#e7e7e7" stroke-width="1"/>
+<text x="453" y="266" font-size="12" fill="#666666" text-anchor="middle">50%</text>
+<line x1="561.5" y1="72" x2="561.5" y2="248" stroke="#e7e7e7" stroke-width="1"/>
+<text x="561.5" y="266" font-size="12" fill="#666666" text-anchor="middle">75%</text>
+<line x1="670" y1="72" x2="670" y2="248" stroke="#e7e7e7" stroke-width="1"/>
+<text x="670" y="266" font-size="12" fill="#666666" text-anchor="middle">100%</text>
+<text x="226" y="100" font-size="13" fill="#191919" text-anchor="end">Same words (BM25)</text>
+<path d="M236 85H482.4q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="494.4" y="100" font-size="13" fill="#191919">15 of 26</text>
+<text x="226" y="134" font-size="13" fill="#191919" text-anchor="end">Similar words (vectors)</text>
+<path d="M236 119H632.6q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="644.6" y="134" font-size="13" fill="#191919">24 of 26</text>
+<text x="226" y="168" font-size="13" fill="#191919" text-anchor="end">Both lists together</text>
+<path d="M236 153H599.2q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="611.2" y="168" font-size="13" fill="#191919">22 of 26</text>
+<text x="226" y="202" font-size="13" fill="#191919" text-anchor="end">New order</text>
+<path d="M236 187H649.3q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="661.3" y="202" font-size="13" fill="#191919">25 of 26</text>
+<text x="226" y="236" font-size="13" fill="#191919" text-anchor="end">Shown after the trust rules</text>
+<path d="M236 221H599.2q4 0 4 4v12q0 4 -4 4H236z" fill="#257de0"/>
+<text x="611.2" y="236" font-size="13" fill="#191919">22 of 26</text>
+</svg>

@@ -1,4 +1,5 @@
 <?php
+use App\Http\Controllers\AiInspectorController ;
 use App\Http\Controllers\AiServiceController ;
 use App\Http\Controllers\GuidelineController ;
 use App\Http\Controllers\GuidelineQuestionController ;
@@ -10,6 +11,7 @@ use App\Http\Controllers\PatientsAppointmentController;
 use App\Http\Controllers\PatientsGeneralInfoController;
 use App\Http\Controllers\ScheduleCheckController;
 use App\Http\Controllers\UserController;
+use App\Services\AI\Inspector\Scenarios;
 use AppEHR\Http\Controller\PatientsEHRDocumentController;
 use Illuminate\Support\Facades\Route;
 /* These routes are loaded by the RouteServiceProvider within a group which contains the "web" middleware group. */
@@ -143,6 +145,9 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
     {
         Route::get('/status'           , [ AiServiceController::class , 'showStatus'     ] )->name('ai.status'          ) ;
         Route::post('/connection-test' , [ AiServiceController::class , 'testConnection' ] )->name('ai.connection_test' )->middleware('throttle:10,1,ai_test') ;
+        // Only five fixed invented examples, so these work without AI_CLINICAL_CHECKS
+        Route::get('/inspector'             , [ AiInspectorController::class , 'index' ] )->name('ai.inspector'     ) ;
+        Route::post('/inspector/{scenario}' , [ AiInspectorController::class , 'run'   ] )->name('ai.inspector.run' )->whereIn('scenario' , Scenarios::KEYS)->middleware('throttle:10,1,ai_inspector') ;
     });
 
 });

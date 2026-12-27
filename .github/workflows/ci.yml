@@ -100,14 +100,18 @@ jobs:
 
       # Invented questions, no network and no model. It fails if the search in the guidelines finds less than before
       - name: Measure the search in the guidelines
-        run: uv run --no-sync python -m matabe_ai.evaluation.run --check
+        run: uv run --no-sync python -m matabe_ai.evaluation.run --check --json "$RUNNER_TEMP/measured/search.json"
 
       - name: Attack the guidelines with the fixed safety suite
-        run: uv run --no-sync python -m matabe_ai.evaluation.red_team --check
+        run: uv run --no-sync python -m matabe_ai.evaluation.red_team --check --json "$RUNNER_TEMP/measured/safety.json"
 
       # Drawings that the shape model never saw. The numbers say nothing about photos of patients
       - name: Measure the photo check with invented pictures
-        run: uv run --no-sync python -m matabe_ai.evaluation.vision --check
+        run: uv run --no-sync python -m matabe_ai.evaluation.vision --check --json "$RUNNER_TEMP/measured/photos.json"
+
+      # The numbers and charts in docs/benchmarks have to be those of the three steps before
+      - name: Compare the published benchmarks with the measurement
+        run: uv run --no-sync python -m matabe_ai.evaluation.report --check --from "$RUNNER_TEMP/measured"
 
   bridge:
     name: Laravel with the real AI service

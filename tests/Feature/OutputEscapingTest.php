@@ -180,6 +180,7 @@ class OutputEscapingTest extends TestCase
             'new staff member'          => [ '/users/create' , [] ] ,
             'activity log'              => [ '/users/activities_logs' , [ 'Staff_name' , 'logged_action' , 'logged_entity' ] ] ,
             'AI status'                 => [ '/ai/status' , [] ] ,
+            'AI inspector'              => [ '/ai/inspector' , [] ] ,
             // The time of this appointment is no time, so there is no form
             'schedule check'            => [ '/appointments/{appointment}/schedule_check' , [] ] ,
             'password'                  => [ '/users/edit_password' , [] ] ,

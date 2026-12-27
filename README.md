@@ -90,10 +90,10 @@ The folder [`ai-service/`](ai-service/README.md) holds a small Python service. I
 
 | Setting | What it allows |
 |---|---|
-| `AI_ENABLED=true` | The connection and its test. The only text that is sent is an invented one |
-| `AI_CLINICAL_CHECKS=true`, together with the first | The medication and allergy check, which sends texts of patients without the known personal data, the schedule check, which sends only times and numbers, and the clinic guidelines, whose files and confirmed passages are sent **without any change**. Only if the service has a language model, that model gets the question and the passages that fit |
+| `AI_ENABLED=true` | The connection with its test, and the five examples of the [AI Inspector](#ai-inspector-prototype). Everything that is sent for them is invented |
+| `AI_CLINICAL_CHECKS=true`, together with the first | The medication and allergy check, which sends texts of patients without the known personal data, the schedule check, which sends only times and numbers, the photo check, which sends a photo **without any change** and only to a private address, and the clinic guidelines, whose files and confirmed passages are sent **without any change** too. Only if the service has a language model, that model gets the question and the passages that fit |
 
-- No page of a clinic needs the service or waits for it, whether it is off, stopped or slow. Only a click on a button of a check, of a guideline, of a question to the guidelines or of the connection test, and the page **AI Status**, ask the service.
+- No page of a clinic needs the service or waits for it, whether it is off, stopped or slow. Only a click on a button of a check, of a guideline, of a question to the guidelines, of an example or of the connection test, and the page **AI Status**, ask the service.
 - The clinic owner sees its state in the menu under **AI Status**, also if texts of patients are sent, and can test the connection.
 - Requests and answers are signed. Texts of patients are scrubbed in Laravel before they are sent and checked again by the service.
 - The service works offline with fixed rules, without a language model, a key or a graphics card. It can also use Ollama or another server with the OpenAI chat interface.
@@ -168,6 +168,22 @@ With both switches on, level 2 and higher get a button next to each saved photo 
 - Nothing runs on its own. Uploading and opening photos works without the check. The photo stays as it is, the small pictures exist only in the page, and the activity log has only the number of the photo. For the similar photos, the database keeps 128 small numbers about a photo that the shape model knows, never for any other photo. A later check that does not accept the photo removes them, and they are deleted together with the photo.
 - A photo can show a face or a name and cannot be cleaned like a text. So it is sent only to a service on the same computer or in the private network, also with `https`.
 
+### AI Inspector (prototype)
+
+The owner of a clinic finds **AI Inspector** in the menu. It shows with five invented examples how the fixed rules work, and it needs only the first switch, `AI_ENABLED=true`:
+
+1. A drug that does not fit to a condition of the patient, with the name of the patient in the text.
+2. Times around an appointment that cannot all be true.
+3. A question with a hidden instruction to the computer.
+4. Two guidelines that name different amounts.
+5. A picture that the shape model of the photo check does not know.
+
+- The examples are fixed. Nobody can type anything, no data of a clinic is read, sent or changed, and the patients, guidelines and the picture do not exist. The checks for real data still need the second switch.
+- A click sends the example through the same classes and the same service as a real check, and the answer is verified in the same way. The **Simple View** has the result in short sentences. The **Engineer View** has the reasons step by step, the content of the requests and the steps of the service.
+- Next to it are the answers that a small language model gave to the same example **without any protection**. They were recorded once, five for each example, and all of them are shown, also the good ones. No page asks this model.
+- In the recording, `gemma4:e2b` met the criterion in 19 of 25 answers: 0 of 5 for the drug, 4 of 5 for the times, and 5 of 5 for the hidden instruction, for the two guidelines and for the picture. The good numbers have limits too: three of the five answers to the hidden instruction only asked for the guideline that was in the prompt, and all five answers to the picture said that there is no picture, although the log of the program shows that it was read. So the last five say nothing about how well this model reads pictures.
+- The examples were chosen to show the rules. They are **no measurement of language models in general**, and larger models can do better. The answers were compared with a criterion that was written before the recording, but not by an independent reviewer or a medical professional.
+
 ### Access levels
 
 | Level | Name | Access |
@@ -175,7 +191,7 @@ With both switches on, level 2 and higher get a button next to each saved photo 
 | 0 | Guest | No clinic pages. Not used for new accounts |
 | 1 | User | Patients, appointments, the schedule check, financials, own password |
 | 2 | Admin | Level 1, plus health records, the medication check, clinic guidelines, messages to patients and own settings |
-| 3 | SuperAdmin | Level 2, plus adding staff, changing their settings, reading the activity log and testing the AI connection. Given at registration |
+| 3 | SuperAdmin | Level 2, plus adding staff, changing their settings, reading the activity log, testing the AI connection and the AI Inspector. Given at registration |
 
 SuperAdmin is the **owner of one clinic**, not an administrator of the whole installation.
 
@@ -239,11 +255,13 @@ app/
   Http/Requests/        validation of each form
   Models/  Rules/       data access limited to the clinic, validation rules
   LogTypes/             logging without patient data
-  Services/AI/          connection to the AI service: signature, scrubbing, tasks, results
+  Services/AI/          connection to the AI service: signature, scrubbing, tasks, results, invented examples
 AppEHR/src/             EHR package: Routes, Http, Services, Drivers, Repositories, Models, Views, Database
 ai-service/             AI service in Python with its rules, drug names, time logic, reader and search of guidelines and photo check, evaluation/ with invented guidelines and pictures, and contracts/ with the examples that both sides test
 database/               migrations, factories and seeders
+docs/benchmarks/        measured numbers and charts of the AI service, made by a program
 public/back/            styles and scripts of the dashboard
+resources/ai-inspector/ the five invented examples and the recorded answers
 resources/views/back/   pages of the dashboard
 tests/                  Unit and Feature: the normal suite, Bridge: with the real AI service
 ```
@@ -263,7 +281,7 @@ Tables: `users` (accounts and clinic settings), `patients_general_infos`, `patie
 | Private guidelines | Only level 2 or higher of the same clinic can open them. The type is checked by the content of the file, the stored name is random, and the file is sent only as a download that the browser does not open or keep. The service reads it in a separate process that is stopped after 8 seconds. |
 | Messages to patients | Sent only on a click by level 2 or higher of the same clinic, with a CSRF token and at most 10 requests a minute. Medications are left out unless the sender adds them. |
 | Activity log without patient data | Only the owner of the clinic can open it. The table has no column for free text: only the ids of the clinic, the user and the record, an action from a fixed list, the route name, the method and the time. An entry is saved after the change is confirmed. If it cannot be saved, the change stays and the error goes to the log file. |
-| AI service | Only the owner of a clinic can open its page and test it, at most 10 times a minute. The medication check, the photo check and the guidelines need level 2, the schedule check level 1, and all need a record of the same clinic and the second switch, each at most 10 times a minute. Every request is signed with a shared secret, the time, a one-time number and the id of the clinic, which comes from the signed-in account and never from the browser. An answer without a valid signature is not used. After a failure the service is left alone for 30 seconds. |
+| AI service | Only the owner of a clinic can open its page and test it, at most 10 times a minute, and run the invented examples, also at most 10 times a minute. The medication check, the photo check and the guidelines need level 2, the schedule check level 1, and all need a record of the same clinic and the second switch, each at most 10 times a minute. Every request is signed with a shared secret, the time, a one-time number and the id of the clinic, which comes from the signed-in account and never from the browser. An answer without a valid signature is not used. After a failure the service is left alone for 30 seconds. |
 | Personal data in texts for the AI service | Laravel removes the known data of the patient (names, numbers, address) and everything that looks like an email address, a phone number, an id, a bank account or a full date, in Persian, English and German texts. The service checks this again. Instead of the date of birth it gets only "adult", "child" or "unknown". A drug or sentence that was changed in this way is reported as not checked, and an answer that leaves this out is not used. This is not a promise that a text is anonymous, see [known limitations](#known-limitations). |
 | Logs without patient data | Logs hold user id, route, action, record ids and the location of an error, never form input or error messages. This also holds for messages to patients: no phone number, email address, text or API key. |
 
@@ -359,7 +377,7 @@ The application works without it. To try the connection you need [uv](https://do
    AI_SERVICE_SECRET=the-same-secret
    ```
 
-4. Sign in as the owner of a clinic and open **AI Status** in the menu.
+4. Sign in as the owner of a clinic and open **AI Status** in the menu. **AI Inspector** has five invented examples that work now.
 5. The medication check, the schedule check, the clinic guidelines and the photo check need a second switch, because texts of patients, photos and whole files are sent to the service. Read [known limitations](#known-limitations) before you set it:
 
    ```env
@@ -388,9 +406,9 @@ Plain `http` is accepted only for this computer and for private networks. The cl
 php vendor/bin/phpunit
 ```
 
-The suite has 1,693 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check, the clinic guidelines and the photo check with a fake service.
+The suite has 1,758 tests. It uses only an in-memory SQLite database and stops if another database is configured, so it cannot change your data. It sends no real messages. It covers registration, staff accounts, access levels, isolation between clinics, CSRF, output escaping, signing out and password reset, mail settings, payments, appointment times and cancellation, time zones, EHR records and photos, messages to patients, the activity log, logging, and the AI service, the medication check, the schedule check, the clinic guidelines, the photo check and the AI Inspector with a fake service.
 
-The AI service has its own 1,607 tests, and 50 more tests let the application talk to the real service on your computer:
+The AI service has its own 1,660 tests, and 56 more tests let the application talk to the real service on your computer:
 
 ```bash
 cd ai-service && uv sync --group train && uv run --no-sync pytest && cd ..
@@ -399,7 +417,7 @@ php vendor/bin/phpunit --testsuite Bridge
 
 None of them needs a network, a key or a language model. The group `train` installs PyTorch (CPU only, about 600 MB), which trained the shape model of the photo check. The tests compare it with the service, which never needs it: without the group these tests are left out.
 
-GitHub Actions runs three jobs for every push and pull request to `developing` and `master` ([ci.yml](.github/workflows/ci.yml)): the suite on PHP 8.4, the checks of the AI service (packages, style, types, tests, and three measurements with invented data), and the tests with both together. The first job also checks the packages with `composer audit` and fails on PHP deprecations, which Laravel hides in a normal test run. To see them on your computer:
+GitHub Actions runs three jobs for every push and pull request to `developing` and `master` ([ci.yml](.github/workflows/ci.yml)): the suite on PHP 8.4, the checks of the AI service (packages, style, types, tests, and three measurements with invented data, which have to give the [published benchmarks](docs/benchmarks/README.md)), and the tests with both together. The first job also checks the packages with `composer audit` and fails on PHP deprecations, which Laravel hides in a normal test run. To see them on your computer:
 
 ```bash
 LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/bin/phpunit
@@ -427,6 +445,7 @@ LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/b
 - The written answer of a language model was tested only with an invented model, not with a real one.
 - The photo check can miss a bad photo or complain about a good one, because its limits come from invented pictures. An even picture, such as smooth skin without a mark, is reported as nearly empty. A photo is sent to the AI service as it is, with everything that can be seen on it.
 - The shape model of the photo check can give a name to a picture that it does not know. In the measurement with invented pictures this happened with 15 of 24 stars, but with none of the fans, clouds and tables. All 15 also got a list of similar photos. Neither the name nor the list says anything about a disease.
+- The AI Inspector shows five chosen examples. They do not prove that the rules find every problem: the [benchmarks](docs/benchmarks/README.md) also have the weak places, such as attacks in new words.
 - An uploaded guideline cannot be replaced or read a second time after its passages were found. Delete it and upload it again, which also deletes its reviews.
 - The AI service runs as one process, because it remembers used one-time numbers in its memory.
 - The interface is in English. Only a few texts are translated into Persian, and the language cannot be changed.
@@ -436,7 +455,7 @@ LOG_DEPRECATIONS_WHILE_TESTING=true LOG_DEPRECATIONS_CHANNEL=stderr php vendor/b
 Nothing in this list is implemented yet, except the parts that are named as existing.
 
 1. **Bale:** connect patients to the bot of the clinic, so that they can get their messages there.
-2. **AI clinical decision support:** more suggestions for the doctor during a visit, as a research prototype. Only the [medication and allergy check](#medication-and-allergy-check-prototype), the [schedule check](#schedule-check-prototype), the [collection of clinic guidelines](#clinic-guidelines-prototype) and the [photo check](#photo-check-prototype) exist. The doctor makes the decision, and the AI never saves a record, changes an appointment or sends a message.
+2. **AI clinical decision support:** more suggestions for the doctor during a visit, as a research prototype. Only the [medication and allergy check](#medication-and-allergy-check-prototype), the [schedule check](#schedule-check-prototype), the [collection of clinic guidelines](#clinic-guidelines-prototype) and the [photo check](#photo-check-prototype) exist, and a [page with invented examples](#ai-inspector-prototype) of them. The doctor makes the decision, and the AI never saves a record, changes an appointment or sends a message.
 
 ## License
 
