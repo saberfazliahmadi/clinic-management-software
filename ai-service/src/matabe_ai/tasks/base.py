@@ -1,0 +1,27 @@
+"""A task is one kind of question to the sidecar. A new phase adds its tasks to the list in tasks/__init__.py."""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+
+from pydantic import BaseModel
+
+from matabe_ai.providers.base import Provider
+from matabe_ai.providers.offline import OfflineRule
+from matabe_ai.schemas.trace import TraceRecorder
+
+
+@dataclass(frozen=True)
+class TaskContext:
+    clinic_id: int
+    provider: Provider
+    trace: TraceRecorder
+
+
+@dataclass(frozen=True)
+class Task[PayloadT: BaseModel, ResultT: BaseModel]:
+    # Also the address: POST /v1/<name>
+    name: str
+    payload: type[PayloadT]
+    result: type[ResultT]
+    run: Callable[[TaskContext, PayloadT], Awaitable[ResultT]]
+    offline_rule: OfflineRule

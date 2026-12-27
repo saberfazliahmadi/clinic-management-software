@@ -171,6 +171,7 @@ class OutputEscapingTest extends TestCase
             'settings of the staff'     => [ '/users/edit_group' , array_merge([ 'Staff_name' ] , $settings) ] ,
             'new staff member'          => [ '/users/create' , [] ] ,
             'activity log'              => [ '/users/activities_logs' , [ 'Staff_name' , 'logged_action' , 'logged_entity' ] ] ,
+            'AI status'                 => [ '/ai/status' , [] ] ,
             'password'                  => [ '/users/edit_password' , [] ] ,
             'EHR form'                  => [ '/ehr/create/{patient}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_11' , 'menu_12' , 'first_name' , 'last_name' , 'birth_day' , 'surgery_history' , 'disease_background' , 'medication_history' , 'allergies_history' , 'more_description' , 'hypersensitivity_1' , 'common_drug' , 'common_diet' , 'common_return_date' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'Doctor' , 'photo_description' , 'menu_0' , 'menu_1' , 'menu_2' , 'menu_3' , 'menu_4' , 'menu_5' , 'menu_9' , 'menu_10' , 'menu_13' ] ] ,
             'saved EHR'                 => [ '/ehr/{ehr}/{name}' , [ 'value_of_chart_1' , 'value_of_chart_2' , 'value_of_chart_3' , 'value_of_chart_4' , 'menu_10' , 'menu_11' , 'menu_12' , 'menu_13' , 'name_in_the_address' , 'college_branch' , 'prescribed_drug' , 'prescribed_diet' , 'prescribed' , 'menu_2' , 'menu_3' , 'menu_4' ] ] ,

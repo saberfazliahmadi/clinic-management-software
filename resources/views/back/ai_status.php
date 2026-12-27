@@ -1,0 +1,75 @@
+<?php
+
+// Add your custom css files here. (will located in header)
+$extra_links_header = '' ;
+
+// Add your custom js files here. (will located in footer)
+$extra_links_footer = '' ;
+
+// call the header include.
+include 'layout/header.php' ;
+
+$provider = $service['provider'] ?? [] ;
+$places   = [ 'offline' => 'Offline: fixed rules without a language model' , 'local' => 'A language model on a server of the private network' , 'remote' => 'A language model on a server outside of the private network' ] ;
+
+if( $state !== 'ready' )
+{
+    $headline = $explanation ;
+}
+else
+{
+    $headline = $provider['ready'] ? 'The AI service is ready.' : 'The AI service answers, but its language model can not be used. Please tell the person who runs this server.' ;
+}
+
+echo '
+<!-- page content -->
+<div class="right_col" role="main">
+
+    <div style="width: 100%;padding: 10px 0;" >
+      <center>
+         <h3 style="text-align:center;">
+             '.e($title_of_page).'
+         </h3>
+         <p>
+             This page only checks the connection. There are no AI features for patients yet, and no data of your patients is sent.
+         </p>
+      </center>
+    </div>
+
+    <div class="col-md-12 col-sm-12 col-xs-12" style="margin-bottom:100px;" >
+        <div class="alert alert-warning" role="note" style="color:#333;text-shadow:none;" >
+            '.e($notice).'
+        </div>
+
+        <h4 id="ai_state">'.e($headline).'</h4>
+        <p>All other pages of the clinic work without this service.</p>' ;
+
+        if( $state === 'ready' )
+        {
+            echo '
+        <div class="table-responsive" >
+            <table class="table table-striped table-bordered" style="background-color:white;text-align:left;" >
+                <tbody>
+                    <tr><th>Answers come from</th><td>'.e($places[$provider['mode']]).'</td></tr>
+                    <tr><th>Language model</th><td>'.e($provider['model'] ?? 'None').'</td></tr>
+                    <tr><th>Version of the service</th><td>'.e($service['service_version']).'</td></tr>
+                </tbody>
+            </table>
+        </div>' ;
+        }
+
+        if( $state !== \App\Services\AI\Results\AiResult::DISABLED )
+        {
+            echo '
+        <form method="post" action="'.route('ai.connection_test').'" >
+            '.csrf_field().'
+            <button type="submit" class="btn btn-primary" >Test the connection with an invented text</button>
+        </form>' ;
+        }
+
+    echo '
+    </div>
+</div>
+<!-- /page content -->' ;
+
+include 'layout/footer.php' ;

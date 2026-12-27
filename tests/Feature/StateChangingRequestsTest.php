@@ -10,12 +10,14 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\FakesAiService;
 use Tests\SubmitsPageForms;
 use Tests\TestCase;
 
 class StateChangingRequestsTest extends TestCase
 {
     use SubmitsPageForms;
+    use FakesAiService;
 
     /** @var User */
     private $clinic_owner ;
@@ -53,6 +55,7 @@ class StateChangingRequestsTest extends TestCase
         Mail::fake();
         Http::fake();
         config([ 'mail.from.address' => 'clinic@clinic.test' , 'services.kavenegar.api_key' => 'sms-key-55555' ]);
+        $this->turnAiOn();
     }
 
     #[DataProvider('addressesOfActions')]
@@ -77,6 +80,7 @@ class StateChangingRequestsTest extends TestCase
             'delete payment'               => [ '/financial/{payment}' ] ,
             'delete payment, old link'     => [ '/financial/{payment}/destroy' ] ,
             'send message to patient'      => [ '/ehr/{ehr}/send_message?channel=sms' ] ,
+            'test the AI connection'       => [ '/ai/connection-test' ] ,
         ];
     }
 
@@ -85,13 +89,13 @@ class StateChangingRequestsTest extends TestCase
         $checked_actions = 0 ;
         foreach ( Route::getRoutes() as $route )
         {
-            if( preg_match('/^(store|update|destroy|cancel|restore|send|ifUserClick)/i' , $route->getActionMethod()) )
+            if( preg_match('/^(store|update|destroy|cancel|restore|send|test|ifUserClick)/i' , $route->getActionMethod()) )
             {
                 $this->assertNotContains('GET' , $route->methods() , $route->uri());
                 $checked_actions++ ;
             }
         }
-        $this->assertGreaterThanOrEqual(16 , $checked_actions);
+        $this->assertGreaterThanOrEqual(17 , $checked_actions);
     }
 
     #[DataProvider('actions')]
@@ -117,6 +121,7 @@ class StateChangingRequestsTest extends TestCase
             'delete payment'                => [ 'DELETE' , '/financial/{payment}' ] ,
             'send email to patient'         => [ 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'email' ] ] ,
             'send SMS to patient'           => [ 'POST'   , '/ehr/{ehr}/send_message' , [ 'channel' => 'sms' ] ] ,
+            'test the AI connection'        => [ 'POST'   , '/ai/connection-test' ] ,
         ];
     }
 

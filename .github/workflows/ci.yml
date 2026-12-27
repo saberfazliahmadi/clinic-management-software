@@ -56,3 +56,82 @@ jobs:
             echo "The lines above are PHP deprecations. Fix them, for example by casting NULL: strlen((string) \$x)"
             exit 1
           fi
+
+  ai-service:
+    name: AI service on Python 3.12
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ai-service
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # This action has no tag for a whole major version, so it is fixed to one commit
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.11.14'
+          working-directory: ai-service
+
+      - name: Install the Python packages of the lock file
+        run: uv sync --locked
+
+      - name: Check the packages for known vulnerabilities
+        run: uv run --no-sync pip-audit --skip-editable
+
+      - name: Check the style and the types
+        run: |
+          uv run --no-sync ruff check .
+          uv run --no-sync ruff format --check .
+          uv run --no-sync mypy
+
+      # Offline: a test that tries to reach another computer fails
+      - name: Run the tests
+        run: uv run --no-sync pytest
+
+  bridge:
+    name: Laravel with the real AI service
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, fileinfo, mbstring, openssl, pdo_sqlite
+          coverage: none
+        env:
+          fail-fast: 'true'
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.11.14'
+          working-directory: ai-service
+
+      - name: Install the PHP packages
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Install the Python packages
+        run: uv sync --locked --no-dev
+        working-directory: ai-service
+
+      - name: Create the settings file and the application key
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # The tests start the service themselves, offline and with a secret that exists only for this run
+      - name: Run the tests of the connection
+        run: php vendor/bin/phpunit --testsuite Bridge --display-all-issues --fail-on-all-issues

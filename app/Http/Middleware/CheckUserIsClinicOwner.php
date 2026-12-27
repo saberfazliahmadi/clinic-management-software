@@ -19,6 +19,6 @@ class CheckUserIsClinicOwner
             return $next($request);
         }
 
-        return Responses::forbidden( 'Only the owner of the clinic can add staff' ) ;
+        return Responses::forbidden( 'Only the owner of the clinic can do this' ) ;
     }
 }

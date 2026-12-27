@@ -1,0 +1,47 @@
+<?php
+namespace App\Services\AI\Results;
+
+/** Either a checked answer of the AI service, or one of these reasons why there is none. There is no third case and no exception **/
+final class AiResult
+{
+    public const DISABLED          = 'disabled' ;
+    public const MISCONFIGURED     = 'misconfigured' ;
+    // The service failed a moment ago and is not asked again yet
+    public const PAUSED            = 'paused' ;
+    public const UNREACHABLE       = 'unreachable' ;
+    // Something answered, but not our service
+    public const NOT_AUTHENTICATED = 'not_authenticated' ;
+    // The service does not accept the request, for example because the clocks differ
+    public const REFUSED           = 'refused' ;
+    public const FAILED            = 'failed' ;
+    public const INVALID_ANSWER    = 'invalid_answer' ;
+
+    private function __construct(private ?array $data , private ?string $reason)
+    {
+    }
+
+    public static function available(array $data) : self
+    {
+        return new self($data , null) ;
+    }
+
+    public static function unavailable(string $reason) : self
+    {
+        return new self(null , $reason) ;
+    }
+
+    public function isAvailable() : bool
+    {
+        return $this->reason === null ;
+    }
+
+    public function data() : array
+    {
+        return $this->data ?? [] ;
+    }
+
+    public function reason() : ?string
+    {
+        return $this->reason ;
+    }
+}

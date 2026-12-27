@@ -1,0 +1,48 @@
+[project]
+name = "matabe-ai"
+version = "0.1.0"
+description = "Advisory AI sidecar of MatabeOnline. A research prototype, not a certified medical device."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.168,<0.169",
+    "httpx>=0.29,<0.30",
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.16,<3",
+    "uvicorn>=0.58,<0.59",
+]
+
+[project.scripts]
+matabe-ai = "matabe_ai.__main__:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5,<3",
+    "pip-audit>=2.10,<3",
+    "pytest>=9.2,<10",
+    "ruff>=0.17,<0.18",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.14,<0.12"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config -ra"
+filterwarnings = ["error"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+plugins = ["pydantic.mypy"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["A", "ASYNC", "B", "BLE", "C4", "E", "F", "I", "N", "PT", "RUF", "S", "SIM", "T20", "UP", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]

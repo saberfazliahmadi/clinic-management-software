@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\FakesAiService;
 use Tests\TestCase;
 
 /**
@@ -23,6 +24,8 @@ use Tests\TestCase;
  */
 class ActivityLogTest extends TestCase
 {
+    use FakesAiService;
+
     // Of the user factory
     private const PASSWORD = '12345678' ;
     private const PATIENT  = [
@@ -75,6 +78,8 @@ class ActivityLogTest extends TestCase
         Storage::fake('ehr_photos' , config('filesystems.disks.ehr_photos'));
         Http::fake([ 'api.kavenegar.com/*' => Http::response([ 'return' => [ 'status' => 200 ] ]) ]);
         config([ 'services.kavenegar.api_key' => 'sms-key-55555' , 'services.bale.bot_token' => null ]);
+        $this->turnAiOn();
+        $this->fakeAiService();
 
         $this->createClinic([ 'id' => 10 ] , 100);
         $money_is_on        = [ 'options_for_user' => serialize([ 't' ]) , 'financial_management' => 'Visit: 5000' ];
@@ -162,6 +167,7 @@ class ActivityLogTest extends TestCase
             'add a staff member'     => [ 'owner' , 'POST'   , '/users'                       , self::STAFF , [ 'users.store' , 'staff.create' , 'User' , 13 ] , [ 'users' , [ 'id' => 13 , 'email' => 'ali@example.com' ] ] ] ,
             'change a staff member'  => [ 'owner' , 'PUT'    , '/users/update_group'          , self::STAFF_SETTINGS + self::settingsForm() , [ 'users.update.group' , 'staff.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
             'change own settings'    => [ 'admin' , 'PUT'    , '/users/update'                , self::settingsForm() , [ 'users.update' , 'settings.update' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'common_drug' => 'Rebif' ] ] ] ,
+            'test the AI connection' => [ 'owner' , 'POST'   , '/ai/connection-test'          , [] , [ 'ai.connection_test' , 'ai.connection_test' , 'User' , 11 ] , [ 'users' , [ 'id' => 11 ] ] ] ,
             'change own password'    => [ 'admin' , 'PUT'    , '/users/update_password'       , self::NEW_PASSWORD , [ 'users.update.password' , 'password.change' , 'User' , 12 ] , [ 'users' , [ 'id' => 12 , 'password' => '{old password}' ] , false ] ] ,
         ];
     }
@@ -245,6 +251,7 @@ class ActivityLogTest extends TestCase
             'patient'      => [ '/patients/{patient}/edit' ] ,
             'settings'     => [ '/users/edit' ] ,
             'activity log' => [ '/users/activities_logs' ] ,
+            'AI status'    => [ '/ai/status' ] ,
         ];
     }
 

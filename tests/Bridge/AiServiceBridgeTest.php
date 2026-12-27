@@ -1,0 +1,235 @@
+<?php
+namespace Tests\Bridge;
+
+use App\Models\ActivityLog;
+use App\Models\User;
+use App\Services\AI\Http\AiClient;
+use App\Services\AI\Http\RequestSigner;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Process\Process;
+use Tests\TestCase;
+
+/**
+ * The application talks to the real AI service over the network of this computer: php vendor/bin/phpunit --testsuite Bridge
+ * The service has to be installed first (cd ai-service && uv sync). It runs offline, with a secret for this run only.
+ */
+class AiServiceBridgeTest extends TestCase
+{
+    private static ?Process $service = null ;
+    private static string $secret ;
+    private static int $port ;
+
+    /** @var User */
+    private $clinic_owner ;
+    /** @var string */
+    private $working_directory ;
+
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+
+        self::$secret = bin2hex(random_bytes(32));
+        self::$port   = self::freePort();
+        self::startService();
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        self::$service->stop(0);
+
+        parent::tearDownAfterClass();
+    }
+
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        $this->working_directory = getcwd();
+        chdir(public_path());
+        config([ 'services.ai' => [ 'enabled' => true , 'url' => 'http://127.0.0.1:'.self::$port , 'secret' => self::$secret , 'key_id' => 'k1' ] ]);
+        $this->clinic_owner = $this->createClinicOwner();
+        $this->actingAs($this->clinic_owner);
+    }
+
+    public function tearDown(): void
+    {
+        chdir($this->working_directory);
+
+        parent::tearDown();
+    }
+
+    public function test_the_page_shows_the_real_service(): void
+    {
+        $this->get('/ai/status')->assertOk()->assertSee('The AI service is ready')->assertSee('Offline')->assertSee('0.1.0');
+    }
+
+    public function test_the_connection_test_goes_through_both_layers(): void
+    {
+        $this->post('/ai/connection-test')->assertRedirect(route('ai.status'));
+
+        $this->assertStringContainsString('The connection to the AI service works' , session('success_message'));
+        $this->assertSame([ 'ai.connection_test' ] , ActivityLog::pluck('action')->all());
+    }
+
+    public function test_the_first_request_after_a_start_is_accepted(): void
+    {
+        // The application signs with whole seconds, so the time of its first request lies before the start of the service
+        foreach ( range(1 , 3) as $start )
+        {
+            self::$service->stop(0);
+            self::startService();
+
+            $this->assertNull(app(AiClient::class)->status()->reason());
+        }
+    }
+
+    public function test_a_repeated_request_is_refused(): void
+    {
+        $headers = $this->signedHeaders('GET' , '/v1/status');
+
+        $this->assertSame([ 200 , null ] , $this->answerOf($headers));
+        $this->assertSame([ 409 , 'replayed' ] , $this->answerOf($headers));
+    }
+
+    public static function changedHeaders(): array
+    {
+        return [ 'clinic' => [ 'X-Matabe-Clinic-Id' , '12' ] , 'time' => [ 'X-Matabe-Timestamp' , '1800000000' ] , 'nonce' => [ 'X-Matabe-Nonce' , str_repeat('0' , 32) ] ];
+    }
+
+    #[DataProvider('changedHeaders')]
+    public function test_a_changed_request_is_refused(string $header , string $value): void
+    {
+        $this->assertSame([ 401 , 'unauthorized' ] , $this->answerOf([ $header => $value ] + $this->signedHeaders('GET' , '/v1/status')));
+    }
+
+    public function test_another_secret_gives_no_result(): void
+    {
+        config([ 'services.ai.secret' => str_repeat('b2' , 32) ]);
+
+        $this->assertSame('not_authenticated' , app(AiClient::class)->status()->reason());
+    }
+
+    public static function proxies(): array
+    {
+        return [ [ 'HTTP_PROXY' ] , [ 'http_proxy' ] , [ 'ALL_PROXY' ] , [ 'all_proxy' ] ];
+    }
+
+    #[DataProvider('proxies')]
+    public function test_a_proxy_of_the_server_is_not_used(string $name): void
+    {
+        putenv($name.'=http://127.0.0.1:1');
+        $_SERVER[$name] = 'http://127.0.0.1:1';
+
+        try
+        {
+            $this->assertNull(app(AiClient::class)->status()->reason());
+        }
+        finally
+        {
+            putenv($name);
+            unset($_SERVER[$name]);
+        }
+    }
+
+    public function test_a_service_that_never_answers_costs_two_seconds_once(): void
+    {
+        // The system accepts the connection, but nobody reads from it
+        $silent_server = stream_socket_server('tcp://127.0.0.1:0');
+        config([ 'services.ai.url' => 'http://'.stream_socket_get_name($silent_server , false) ]);
+
+        $this->assertLessThan(3.5 , $this->secondsFor('/ai/status' , 'does not answer'));
+        $this->assertLessThan(1 , $this->secondsFor('/ai/status' , 'does not answer'));
+        $this->assertLessThan(1 , $this->secondsFor('/home' , 'Activity Log'));
+        fclose($silent_server);
+    }
+
+    public function test_a_service_that_was_stopped_does_not_stop_the_clinic(): void
+    {
+        self::$service->stop(0);
+        try
+        {
+            $this->assertLessThan(3.5 , $this->secondsFor('/ai/status' , 'does not answer'));
+            $this->assertLessThan(1 , $this->secondsFor('/home' , 'Activity Log'));
+        }
+        finally
+        {
+            self::startService();
+        }
+        $this->assertTrue(Cache::pull('ai_service_has_a_pause'));
+        $this->get('/ai/status')->assertSee('The AI service is ready');
+    }
+
+    public function test_the_service_logs_neither_texts_nor_secrets(): void
+    {
+        // A new one, so that no line of an earlier test arrives late
+        self::$service->stop(0);
+        self::startService();
+        $this->post('/ai/connection-test');
+        $this->answerOf([ 'X-Matabe-Nonce' => 'Zimmermann' ] + $this->signedHeaders('GET' , '/v1/status'));
+        usleep(200000);
+
+        $log   = self::$service->getErrorOutput().self::$service->getOutput();
+        $lines = array_map(static function ($line) { return json_decode($line , true , 512 , JSON_THROW_ON_ERROR); } , preg_split('/\R/' , trim($log)));
+
+        $this->assertSame([ 'start' , 'request' , 'refused' ] , array_column($lines , 'event'));
+        $this->assertSame([ '/v1/connection-test' , $this->clinic_owner->id ] , [ $lines[1]['path'] , $lines[1]['clinic_id'] ]);
+        foreach ( [ 'Penicillin' , '[NAME]' , 'Zimmermann' , self::$secret ] as $private )
+        {
+            $this->assertStringNotContainsString($private , $log);
+        }
+    }
+
+    private function signedHeaders(string $method , string $path): array
+    {
+        $headers = [ 'X-Matabe-Key-Id' => 'k1' , 'X-Matabe-Timestamp' => (string) time() , 'X-Matabe-Nonce' => bin2hex(random_bytes(16)) , 'X-Matabe-Clinic-Id' => '11' ];
+        $text    = RequestSigner::textOfRequest('k1' , $method , $path , $headers['X-Matabe-Timestamp'] , $headers['X-Matabe-Nonce'] , '11' , '');
+
+        return $headers + [ 'X-Matabe-Signature' => RequestSigner::sign($text , hex2bin(self::$secret)) ];
+    }
+
+    private function answerOf(array $headers): array
+    {
+        /** @var Response $response */
+        $response = Http::withHeaders($headers)->withOptions([ 'proxy' => '' ])->timeout(5)->get('http://127.0.0.1:'.self::$port.'/v1/status');
+
+        return [ $response->status() , $response->json('error') ];
+    }
+
+    private function secondsFor(string $address , string $text): float
+    {
+        $started_at = microtime(true);
+        $this->get($address)->assertOk()->assertSee($text);
+
+        return microtime(true) - $started_at;
+    }
+
+    private static function freePort(): int
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        $port   = (int) substr(strrchr(stream_socket_get_name($server , false) , ':') , 1);
+        fclose($server);
+
+        return $port;
+    }
+
+    private static function startService(): void
+    {
+        $python = dirname(__DIR__ , 2).'/ai-service/.venv/'.(PHP_OS_FAMILY === 'Windows' ? 'Scripts/python.exe' : 'bin/python');
+        self::assertFileExists($python , 'Install the AI service first: cd ai-service && uv sync');
+
+        // Not in the folder of the service, whose .env belongs to the developer
+        self::$service = new Process([ $python , '-m' , 'matabe_ai' ] , sys_get_temp_dir() , [ 'MATABE_AI_SECRET' => self::$secret , 'MATABE_AI_PORT' => (string) self::$port , 'MATABE_AI_PROVIDER' => 'offline' ]);
+        self::$service->start();
+
+        $give_up_at = microtime(true) + 30;
+        while ( !($connection = @stream_socket_client('tcp://127.0.0.1:'.self::$port , $code , $message , 0.2)) )
+        {
+            self::assertTrue(self::$service->isRunning() && microtime(true) < $give_up_at , 'The AI service did not start: '.self::$service->getErrorOutput());
+            usleep(20000);
+        }
+        fclose($connection);
+    }
+}

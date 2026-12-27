@@ -1,4 +1,5 @@
 <?php
+use App\Http\Controllers\AiServiceController ;
 use App\Http\Controllers\HomeController ;
 use App\Http\Controllers\HeaderController ;
 use App\Http\Controllers\FinancialTransactionController;
@@ -111,6 +112,13 @@ Route::middleware([ 'auth' , 'PreventBannedUsers' , 'throttle:100,1' ])->group(f
             Route::get('/edit_password'   , [ UserController::class , 'editPassword'   ] )->name('users.edit.password'  );
             Route::put('/update_password' , [ UserController::class , 'updatePassword' ] )->name('users.update.password');
         });
+    });
+
+    // The connection to the AI service, only for the owner of the clinic. No other page needs this service
+    Route::prefix('/ai')->middleware([ 'CheckPageAccessibilityBasedOnLevelOfUser:SuperAdmin' , 'CheckUserIsClinicOwner' , 'ProvideHeaderData' ])->group(function()
+    {
+        Route::get('/status'           , [ AiServiceController::class , 'showStatus'     ] )->name('ai.status'          ) ;
+        Route::post('/connection-test' , [ AiServiceController::class , 'testConnection' ] )->name('ai.connection_test' )->middleware('throttle:10,1,ai_test') ;
     });
 
 });

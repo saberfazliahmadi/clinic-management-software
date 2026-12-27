@@ -1,0 +1,211 @@
+{
+  "about": "Test vectors for the signatures between Laravel and the AI sidecar. PHPUnit and pytest both read this file. The secret is public, so never use it on a server.",
+  "secret": "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0",
+  "requests": [
+    {
+      "name": "status, no body",
+      "key_id": "k1",
+      "method": "GET",
+      "path": "/v1/status",
+      "timestamp": 1798700000,
+      "nonce": "00112233445566778899aabbccddeeff",
+      "clinic_id": 11,
+      "body": "",
+      "signed_text": "matabe-ai-request-v1\nk1\nGET\n/v1/status\n1798700000\n00112233445566778899aabbccddeeff\n11\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "462c8252590adc2310c1911691d17928251e777ab0c88b4303604134cc25a024"
+    },
+    {
+      "name": "task with Persian, German and an emoji",
+      "key_id": "k1",
+      "method": "POST",
+      "path": "/v1/connection-test",
+      "timestamp": 1798700000,
+      "nonce": "00112233445566778899aabbccddeeff",
+      "clinic_id": 11,
+      "body": "{\"note\":\"حساسیت به پنی‌سیلین, Müdigkeit, 5 µg 🙂\"}",
+      "signed_text": "matabe-ai-request-v1\nk1\nPOST\n/v1/connection-test\n1798700000\n00112233445566778899aabbccddeeff\n11\nad4cbe3f593c8ddfbd3b048e203a40b7521228b9a49d86d459e123bdc10f214f",
+      "signature": "d09eaf53b896bb4ea29a7d701e65336c6e72e6a8de2bda983b492fb0bc394292"
+    },
+    {
+      "name": "largest clinic id",
+      "key_id": "k1",
+      "method": "POST",
+      "path": "/v1/connection-test",
+      "timestamp": 1798700000,
+      "nonce": "ffffffffffffffffffffffffffffffff",
+      "clinic_id": 9223372036854775807,
+      "body": "{}",
+      "signed_text": "matabe-ai-request-v1\nk1\nPOST\n/v1/connection-test\n1798700000\nffffffffffffffffffffffffffffffff\n9223372036854775807\n44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "signature": "450fae74546a3150bba24874479c2e728f0cb0ee54ab987239230a696df7cdba"
+    },
+    {
+      "name": "second key",
+      "key_id": "key_2027-01",
+      "method": "GET",
+      "path": "/v1/status",
+      "timestamp": 1798700000,
+      "nonce": "00112233445566778899aabbccddeeff",
+      "clinic_id": 1,
+      "body": "",
+      "signed_text": "matabe-ai-request-v1\nkey_2027-01\nGET\n/v1/status\n1798700000\n00112233445566778899aabbccddeeff\n1\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "bd4c9e8baa89412e5cfa117ebcfb4b7b7895613a5c43d8ee3e75f26aabc11269"
+    }
+  ],
+  "responses": [
+    {
+      "name": "answer",
+      "key_id": "k1",
+      "nonce": "00112233445566778899aabbccddeeff",
+      "status": 200,
+      "body": "{\"advisory\":true,\"note\":\"Müdigkeit\"}",
+      "signed_text": "matabe-ai-response-v1\nk1\n00112233445566778899aabbccddeeff\n200\n409aad8913875a28ff4fe2c3ae9b6645580c3e0a4d5e4063a53b57ab98bf0b02",
+      "signature": "3d914e8d6ee7e37cb61589cdfbecf6bd9be0c905c8e14bf4d60ccc437d57ce0b"
+    },
+    {
+      "name": "signed refusal",
+      "key_id": "k1",
+      "nonce": "00112233445566778899aabbccddeeff",
+      "status": 503,
+      "body": "{\"error\":\"busy\"}",
+      "signed_text": "matabe-ai-response-v1\nk1\n00112233445566778899aabbccddeeff\n503\n424c5724ce74acf4e4a9b67c149caeb2127be5f6253a9e4cdd7bde2c23ed1df4",
+      "signature": "b682de43994e540bf3f97112242e67f0421ead7ad5af7d9dbc3d7046df6a7c73"
+    }
+  ],
+  "malformed_requests": [
+    {
+      "name": "line break in the key id",
+      "field": "key_id",
+      "value": "k1\nGET"
+    },
+    {
+      "name": "line break at the end of the key id",
+      "field": "key_id",
+      "value": "k1\n"
+    },
+    {
+      "name": "empty key id",
+      "field": "key_id",
+      "value": ""
+    },
+    {
+      "name": "key id with a space",
+      "field": "key_id",
+      "value": "k 1"
+    },
+    {
+      "name": "key id that is too long",
+      "field": "key_id",
+      "value": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+    },
+    {
+      "name": "carriage return in the timestamp",
+      "field": "timestamp",
+      "value": "1798700000\r"
+    },
+    {
+      "name": "timestamp with a sign",
+      "field": "timestamp",
+      "value": "+179870000"
+    },
+    {
+      "name": "timestamp with a fraction",
+      "field": "timestamp",
+      "value": "1798700000.5"
+    },
+    {
+      "name": "timestamp in Persian digits",
+      "field": "timestamp",
+      "value": "۱۷۹۸۷۰۰۰۰۰"
+    },
+    {
+      "name": "timestamp in milliseconds",
+      "field": "timestamp",
+      "value": "1798700000000"
+    },
+    {
+      "name": "line break at the end of the nonce",
+      "field": "nonce",
+      "value": "00112233445566778899aabbccddeeff\n"
+    },
+    {
+      "name": "nonce in capital letters",
+      "field": "nonce",
+      "value": "00112233445566778899AABBCCDDEEFF"
+    },
+    {
+      "name": "short nonce",
+      "field": "nonce",
+      "value": "00112233445566778899aabbccddeef"
+    },
+    {
+      "name": "line break in the clinic id",
+      "field": "clinic_id",
+      "value": "11\n12"
+    },
+    {
+      "name": "line break at the end of the clinic id",
+      "field": "clinic_id",
+      "value": "11\n"
+    },
+    {
+      "name": "clinic id zero",
+      "field": "clinic_id",
+      "value": "0"
+    },
+    {
+      "name": "clinic id with a leading zero",
+      "field": "clinic_id",
+      "value": "011"
+    },
+    {
+      "name": "negative clinic id",
+      "field": "clinic_id",
+      "value": "-11"
+    },
+    {
+      "name": "clinic id that is a list",
+      "field": "clinic_id",
+      "value": "11,12"
+    },
+    {
+      "name": "path with a line break",
+      "field": "path",
+      "value": "/v1/status\n"
+    },
+    {
+      "name": "path with a query",
+      "field": "path",
+      "value": "/v1/status?clinic=12"
+    },
+    {
+      "name": "path with an escape",
+      "field": "path",
+      "value": "/v1/%73tatus"
+    },
+    {
+      "name": "path that goes up",
+      "field": "path",
+      "value": "/v1/../healthz"
+    },
+    {
+      "name": "path with two slashes",
+      "field": "path",
+      "value": "/v1//status"
+    },
+    {
+      "name": "path outside of v1",
+      "field": "path",
+      "value": "/healthz"
+    },
+    {
+      "name": "method in small letters",
+      "field": "method",
+      "value": "get"
+    },
+    {
+      "name": "method with a line break",
+      "field": "method",
+      "value": "GET\n"
+    }
+  ]
+}

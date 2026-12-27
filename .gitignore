@@ -3,6 +3,12 @@
 /public/storage
 /storage/*.key
 /vendor
+/ai-service/.venv
+/ai-service/.mypy_cache
+/ai-service/.pytest_cache
+/ai-service/.ruff_cache
+/ai-service/dist
+__pycache__
 /bootstrap/cache/*.php
 .env
 .env.backup

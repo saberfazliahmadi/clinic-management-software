@@ -1,0 +1,830 @@
+{
+  "about": "Test vectors for the redaction of personal data. All people and numbers are invented. PHPUnit checks 'patterns' and 'known_values', pytest checks 'patterns': the sidecar never learns who the patient is.",
+  "patterns": [
+    {
+      "name": "email",
+      "text": "Write to wolfgang.z@example.com please",
+      "expected": "Write to [EMAIL] please",
+      "counts": {
+        "EMAIL": 1
+      }
+    },
+    {
+      "name": "email with umlaut",
+      "text": "Mail: jörg@müller.example.",
+      "expected": "Mail: [EMAIL]",
+      "counts": {
+        "EMAIL": 1
+      }
+    },
+    {
+      "name": "email with full-width sign",
+      "text": "ali＠example.com",
+      "expected": "[EMAIL]",
+      "counts": {
+        "EMAIL": 1
+      }
+    },
+    {
+      "name": "web address",
+      "text": "see https://example.com/p?id=7 and www.example.org/x",
+      "expected": "see [URL] and [URL]",
+      "counts": {
+        "URL": 2
+      }
+    },
+    {
+      "name": "Iranian mobile",
+      "text": "Call 09123456789 tomorrow",
+      "expected": "Call [PHONE] tomorrow",
+      "counts": {
+        "PHONE": 1
+      }
+    },
+    {
+      "name": "Iranian mobile in groups",
+      "text": "0912 345 6789 / 0912-345-67-89",
+      "expected": "[PHONE] / [PHONE]",
+      "counts": {
+        "PHONE": 2
+      }
+    },
+    {
+      "name": "Iranian mobile in Persian digits",
+      "text": "شماره ۰۹۱۲۳۴۵۶۷۸۹ برای همراه بیمار",
+      "expected": "شماره [PHONE] برای همراه بیمار",
+      "counts": {
+        "PHONE": 1
+      }
+    },
+    {
+      "name": "Iranian mobile in Arabic digits",
+      "text": "٠٩١٢٣٤٥٦٧٨٩",
+      "expected": "[PHONE]",
+      "counts": {
+        "PHONE": 1
+      }
+    },
+    {
+      "name": "mobile with hidden characters",
+      "text": "0912‎345​67‌89",
+      "expected": "[PHONE]",
+      "counts": {
+        "PHONE": 1
+      }
+    },
+    {
+      "name": "mobile with control characters",
+      "text": "0912\u0001345\u001c6789\u0000",
+      "expected": "[PHONE]",
+      "counts": {
+        "PHONE": 1
+      }
+    },
+    {
+      "name": "mobile with long dashes",
+      "text": "0912–345–6789",
+      "expected": "[PHONE]",
+      "counts": {
+        "PHONE": 1
+      }
+    },
+    {
+      "name": "international numbers",
+      "text": "+98 912 345 6789, 00989123456789, +49 151 23456789, +49 (0)30 1234567, +44 20 7946 0958, +1 555 123 4567",
+      "expected": "[PHONE], [PHONE], [PHONE], [PHONE], [PHONE], [PHONE]",
+      "counts": {
+        "PHONE": 6
+      }
+    },
+    {
+      "name": "German numbers",
+      "text": "Praxis 030 1234567, Handy 0151/23456789, (089) 123456",
+      "expected": "Praxis [PHONE], Handy [PHONE], [PHONE]",
+      "counts": {
+        "PHONE": 3
+      }
+    },
+    {
+      "name": "American numbers",
+      "text": "(555) 123-4567 or 555-123-4567",
+      "expected": "[PHONE] or [PHONE]",
+      "counts": {
+        "PHONE": 2
+      }
+    },
+    {
+      "name": "short number after its label",
+      "text": "Tel: 88776655, تلفن ۸۸۷۷۶۶۵۵",
+      "expected": "Tel: [PHONE], تلفن [PHONE]",
+      "counts": {
+        "PHONE": 2
+      }
+    },
+    {
+      "name": "longer labels",
+      "text": "phone number is 88776655, Telefonnummer: 88 77 66 55, تلفن همراه: ۸۸۷۷۶۶۵۵",
+      "expected": "phone number is [PHONE], Telefonnummer: [PHONE], تلفن همراه: [PHONE]",
+      "counts": {
+        "PHONE": 3
+      }
+    },
+    {
+      "name": "dose after a phone number stays",
+      "text": "Tel 030 1234567 500 mg, 09123456789 250 mg",
+      "expected": "Tel [PHONE] 500 mg, [PHONE] 250 mg",
+      "counts": {
+        "PHONE": 2
+      }
+    },
+    {
+      "name": "national code",
+      "text": "کد ملی 0012345678",
+      "expected": "کد ملی [ID]",
+      "counts": {
+        "ID": 1
+      }
+    },
+    {
+      "name": "national code with dashes",
+      "text": "001-234567-8",
+      "expected": "[ID]",
+      "counts": {
+        "ID": 1
+      }
+    },
+    {
+      "name": "German insurance number",
+      "text": "KVNR A123456789",
+      "expected": "KVNR [ID]",
+      "counts": {
+        "ID": 1
+      }
+    },
+    {
+      "name": "American social security number",
+      "text": "SSN 123-45-6789",
+      "expected": "SSN [ID]",
+      "counts": {
+        "ID": 1
+      }
+    },
+    {
+      "name": "bank card",
+      "text": "6037 9912 3456 7890 and 6037991234567890",
+      "expected": "[ID] and [ID]",
+      "counts": {
+        "ID": 2
+      }
+    },
+    {
+      "name": "bank accounts",
+      "text": "IR82 0540 1026 8002 0817 9090 02, DE89370400440532013000",
+      "expected": "[IBAN], [IBAN]",
+      "counts": {
+        "IBAN": 2
+      }
+    },
+    {
+      "name": "dates keep the year",
+      "text": "Surgery 2019-03-02, 02.03.2019, 2/3/2019, 12/25/2019",
+      "expected": "Surgery [DATE:2019], [DATE:2019], [DATE:2019], [DATE:2019]",
+      "counts": {
+        "DATE": 4
+      }
+    },
+    {
+      "name": "Persian date",
+      "text": "عمل در ۱۴۰۲/۰۵/۱۲ انجام شد",
+      "expected": "عمل در [DATE:1402] انجام شد",
+      "counts": {
+        "DATE": 1
+      }
+    },
+    {
+      "name": "date with a short year",
+      "text": "seit 12.05.19",
+      "expected": "seit [DATE]",
+      "counts": {
+        "DATE": 1
+      }
+    },
+    {
+      "name": "dates with the name of the month",
+      "text": "2 March 2019, March 2nd, 2019, 2. März 2019, ۱۲ مرداد ۱۴۰۲",
+      "expected": "[DATE:2019], [DATE:2019], [DATE:2019], [DATE:1402]",
+      "counts": {
+        "DATE": 4
+      }
+    },
+    {
+      "name": "Persian month with its suffix",
+      "text": "۵ دی‌ماه ۱۴۰۱ و ۱۲ اسفند ماه ۱۳۹۹",
+      "expected": "[DATE:1401] و [DATE:1399]",
+      "counts": {
+        "DATE": 2
+      }
+    },
+    {
+      "name": "several kinds",
+      "text": "Ref 0012345678, 09123456789, a@example.com, 2019-03-02",
+      "expected": "Ref [ID], [PHONE], [EMAIL], [DATE:2019]",
+      "counts": {
+        "ID": 1,
+        "PHONE": 1,
+        "EMAIL": 1,
+        "DATE": 1
+      }
+    },
+    {
+      "name": "German dose scheme",
+      "text": "Amoxicillin 500 mg 1-0-1 für 7 Tage, dann 1-1-1-0",
+      "expected": "Amoxicillin 500 mg 1-0-1 für 7 Tage, dann 1-1-1-0",
+      "counts": {}
+    },
+    {
+      "name": "vital signs",
+      "text": "BP 120/80, HR 72, SpO2 98%, temp 37.5, BMI 24,3",
+      "expected": "BP 120/80, HR 72, SpO2 98%, temp 37.5, BMI 24,3",
+      "counts": {}
+    },
+    {
+      "name": "diagnosis codes",
+      "text": "E11.9, I10, J45.0, M54.16",
+      "expected": "E11.9, I10, J45.0, M54.16",
+      "counts": {}
+    },
+    {
+      "name": "laboratory values",
+      "text": "HbA1c 7,2 % (55 mmol/mol), platelets 250000, leukocytes 12000, HBV DNA 17000000 IU/ml",
+      "expected": "HbA1c 7,2 % (55 mmol/mol), platelets 250000, leukocytes 12000, HBV DNA 17000000 IU/ml",
+      "counts": {}
+    },
+    {
+      "name": "doses by weight",
+      "text": "0.5 mg/kg every 8 h, max 4000 mg, 5 µg, ½ tablet, 10² CFU",
+      "expected": "0.5 mg/kg every 8 h, max 4000 mg, 5 µg, ½ tablet, 10² CFU",
+      "counts": {}
+    },
+    {
+      "name": "times",
+      "text": "08:00 12:00 20:00 or at 08 12 18 22",
+      "expected": "08:00 12:00 20:00 or at 08 12 18 22",
+      "counts": {}
+    },
+    {
+      "name": "label without a number",
+      "text": "mobile phase 2, telephone consultation 12 weeks ago, fax 3 times",
+      "expected": "mobile phase 2, telephone consultation 12 weeks ago, fax 3 times",
+      "counts": {}
+    },
+    {
+      "name": "month that is also a verb",
+      "text": "Take 2, may be repeated after 6 hours",
+      "expected": "Take 2, may be repeated after 6 hours",
+      "counts": {}
+    },
+    {
+      "name": "year alone",
+      "text": "Smokes since 1999, stent 2015",
+      "expected": "Smokes since 1999, stent 2015",
+      "counts": {}
+    },
+    {
+      "name": "empty text",
+      "text": "",
+      "expected": "",
+      "counts": {}
+    },
+    {
+      "name": "Persian usage keeps its meaning",
+      "text": "هر ۸ ساعت ۲ قرص ۵۰۰ میلی‌گرم",
+      "expected": "هر 8 ساعت 2 قرص 500 میلی‌گرم",
+      "counts": {}
+    },
+    {
+      "name": "Arabic letters become Persian ones",
+      "text": "حساسية به پني‌سيلين و كدئين",
+      "expected": "حساسیة به پنی‌سیلین و کدئین",
+      "counts": {}
+    }
+  ],
+  "known_values": [
+    {
+      "name": "names",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Wolfgang Zimmermann, Zimmermann Wolfgang and Mr. ZIMMERMANN",
+      "expected": "[NAME], [NAME] and Mr. [NAME]",
+      "counts": {
+        "NAME": 3
+      }
+    },
+    {
+      "name": "one part of the name",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "wolfgang has a rash",
+      "expected": "[NAME] has a rash",
+      "counts": {
+        "NAME": 1
+      }
+    },
+    {
+      "name": "English and German genitive",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Zimmermann's allergy, Zimmermanns Allergie",
+      "expected": "[NAME]'s allergy, [NAME] Allergie",
+      "counts": {
+        "NAME": 2
+      }
+    },
+    {
+      "name": "a longer word is not the name",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Zimmermannstraße, Wolfgangsee",
+      "expected": "Zimmermannstraße, Wolfgangsee",
+      "counts": {}
+    },
+    {
+      "name": "name inside an email address",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "wolfgang.zimmermann@mail.example",
+      "expected": "[EMAIL]",
+      "counts": {
+        "EMAIL": 1
+      }
+    },
+    {
+      "name": "umlaut and its other spelling",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Müller",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Müller, Mueller, MÜLLER",
+      "expected": "[NAME], [NAME], [NAME]",
+      "counts": {
+        "NAME": 3
+      }
+    },
+    {
+      "name": "saved with ue, typed with umlaut",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Mueller",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Frau Müller",
+      "expected": "Frau [NAME]",
+      "counts": {
+        "NAME": 1
+      }
+    },
+    {
+      "name": "umlaut from two characters",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Müller",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Müller",
+      "expected": "[NAME]",
+      "counts": {
+        "NAME": 1
+      }
+    },
+    {
+      "name": "accent that was left out",
+      "patient": {
+        "first_name": "José",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Jose and José",
+      "expected": "[NAME] and [NAME]",
+      "counts": {
+        "NAME": 2
+      }
+    },
+    {
+      "name": "very short name that is also a word",
+      "patient": {
+        "first_name": "An",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "An hat an sieben Tagen Fieber",
+      "expected": "[NAME] hat an sieben Tagen Fieber",
+      "counts": {
+        "NAME": 1
+      }
+    },
+    {
+      "name": "double name",
+      "patient": {
+        "first_name": "Anna-Lena",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Anna-Lena, Anna Lena, Lena",
+      "expected": "[NAME], [NAME], [NAME]",
+      "counts": {
+        "NAME": 3
+      }
+    },
+    {
+      "name": "small parts of a name are ordinary words",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "de Vries",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "de Vries came, la dose de 5 mg",
+      "expected": "[NAME] came, la dose de 5 mg",
+      "counts": {
+        "NAME": 1
+      }
+    },
+    {
+      "name": "Persian name",
+      "patient": {
+        "first_name": "زهرا",
+        "last_name": "محمدی",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "خانم زهرا محمدی و آقای محمدي",
+      "expected": "خانم [NAME] و آقای [NAME]",
+      "counts": {
+        "NAME": 2
+      }
+    },
+    {
+      "name": "Persian name in one or two words",
+      "patient": {
+        "first_name": "علیرضا",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "علیرضا، علی رضا، علی‌رضا، علـــیرضا",
+      "expected": "[NAME]، [NAME]، [NAME]، [NAME]",
+      "counts": {
+        "NAME": 4
+      }
+    },
+    {
+      "name": "Persian name saved in two words",
+      "patient": {
+        "first_name": "علی رضا",
+        "last_name": "رضایی",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "علیرضا رضایی",
+      "expected": "[NAME]",
+      "counts": {
+        "NAME": 1
+      }
+    },
+    {
+      "name": "own mobile in another form",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "+98 935 999 8877 or 935 999 8877",
+      "expected": "[PHONE] or [PHONE]",
+      "counts": {
+        "PHONE": 2
+      }
+    },
+    {
+      "name": "own landline without the area code zero",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "21 8877 6655",
+      "expected": "[PHONE]",
+      "counts": {
+        "PHONE": 1
+      }
+    },
+    {
+      "name": "own landline without the area code",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "call 8877 6655",
+      "expected": "call [PHONE]",
+      "counts": {
+        "PHONE": 1
+      }
+    },
+    {
+      "name": "own number in Persian digits",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "۰۹۳۵۹۹۹۸۸۷۷",
+      "expected": "[PHONE]",
+      "counts": {
+        "PHONE": 1
+      }
+    },
+    {
+      "name": "own email",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "WOLFGANG@example.com",
+      "expected": "[EMAIL]",
+      "counts": {
+        "EMAIL": 1
+      }
+    },
+    {
+      "name": "address",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "lives at Lindenstrasse 12, 10115 Berlin",
+      "expected": "lives at [ADDRESS]",
+      "counts": {
+        "ADDRESS": 1
+      }
+    },
+    {
+      "name": "address with other punctuation",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Lindenstrasse  12 (10115 Berlin)",
+      "expected": "[ADDRESS])",
+      "counts": {
+        "ADDRESS": 1
+      }
+    },
+    {
+      "name": "parts of the address",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Lindenstrasse 12, later 10115 Berlin",
+      "expected": "[ADDRESS], later [ADDRESS]",
+      "counts": {
+        "ADDRESS": 2
+      }
+    },
+    {
+      "name": "address with another spelling",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Lindenstraße 12",
+      "expected": "[ADDRESS]",
+      "counts": {
+        "ADDRESS": 1
+      }
+    },
+    {
+      "name": "own national number with spaces",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "551 234 5678",
+      "expected": "[ID]",
+      "counts": {
+        "ID": 1
+      }
+    },
+    {
+      "name": "own chat id",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "chat 77001122",
+      "expected": "chat [ID]",
+      "counts": {
+        "ID": 1
+      }
+    },
+    {
+      "name": "empty values replace nothing",
+      "patient": {
+        "first_name": "",
+        "last_name": "",
+        "mobile_number": "",
+        "phone_number": "",
+        "email": "",
+        "address": "",
+        "national_number": "",
+        "external_id": ""
+      },
+      "text": "Penicillin 500 mg",
+      "expected": "Penicillin 500 mg",
+      "counts": {}
+    },
+    {
+      "name": "name with regex characters",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "O'Neil",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "O'Neil (x) and O’Neil",
+      "expected": "[NAME] (x) and [NAME]",
+      "counts": {
+        "NAME": 2
+      }
+    },
+    {
+      "name": "clinical text stays",
+      "patient": {
+        "first_name": "Wolfgang",
+        "last_name": "Zimmermann",
+        "mobile_number": "09359998877",
+        "phone_number": "02188776655",
+        "email": "wolfgang@example.com",
+        "address": "Lindenstrasse 12, 10115 Berlin",
+        "national_number": "5512345678",
+        "external_id": "77001122"
+      },
+      "text": "Penicillin allergy, Rebif 44 µg 3x/week, E11.9",
+      "expected": "Penicillin allergy, Rebif 44 µg 3x/week, E11.9",
+      "counts": {}
+    }
+  ]
+}
