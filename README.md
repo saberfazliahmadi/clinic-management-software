@@ -74,12 +74,6 @@ The five examples were chosen to show the rules, so the last row is no measureme
 - [Known limitations](#known-limitations)
 - [Planned roadmap](#planned-roadmap)
 
-<p align="center">
-  <img src="images/Architecting_the_Intelligent_Clinic_Slide_1.png" width="100%" alt="MatabeOnline title slide: Architecting the Intelligent Clinic" />
-</p>
-
-> The title slide shows where the project is going. AI-powered clinical decision support is mostly **planned**. So far there are four first parts, a [medication and allergy check](#medication-and-allergy-check-prototype) with a small list of fixed rules, a [schedule check](#schedule-check-prototype) for the times around an appointment, a [collection of clinic guidelines](#clinic-guidelines-prototype) that doctors review and search, and a [check of the quality of photos](#photo-check-prototype). This README keeps the two apart: [what is implemented](#what-is-currently-implemented) and [what is planned](#planned-roadmap).
-
 ## Why this project
 
 <p align="center">
@@ -138,7 +132,8 @@ After a visit is saved, the page of the health record shows a message for the pa
 
 ### Activity log
 
-- Each clinic has its own log of who did what and when: added, changed and deleted records, canceled, restored and sent appointments, messages to patients, guidelines, their reviews and that somebody asked them a question (never the question), new staff, settings, passwords and sign-ins.
+- Each clinic has its own log of who did what and when: added, changed and deleted records, canceled, restored and sent appointments, messages to patients, guidelines and their reviews, new staff, settings, passwords and sign-ins.
+- The use of the AI service is recorded too, after a valid answer: medication checks, schedule checks, photo checks, questions to the guidelines, the connection test and the examples of the AI Inspector. Only the action and ids are saved, never a text of a patient, a question or a result.
 - Opening the health records of a patient is recorded too. Opening a single photo is not.
 - The clinic owner reads it in the menu under **Activity Log**, newest first, 50 entries on a page. Records are shown only with their number, for example "Patient #12".
 - Entries are kept forever. There is no automatic cleanup.
@@ -249,7 +244,7 @@ The owner of a clinic finds **AI Inspector** in the menu. It shows with five inv
 |---|---|---|
 | 0 | Guest | No clinic pages. Not used for new accounts |
 | 1 | User | Patients, appointments, the schedule check, financials, own password |
-| 2 | Admin | Level 1, plus health records, the medication check, clinic guidelines, messages to patients and own settings |
+| 2 | Admin | Level 1, plus health records, the medication check, the photo check, clinic guidelines, messages to patients and own settings |
 | 3 | SuperAdmin | Level 2, plus adding staff, changing their settings, reading the activity log, testing the AI connection and the AI Inspector. Given at registration |
 
 SuperAdmin is the **owner of one clinic**, not an administrator of the whole installation.
@@ -293,9 +288,8 @@ flowchart TB
     ehr --> views
     ehr --> photos
     ehr --> providers
-    app -. "signed, connection test" .-> ai
-    ehr -. "signed, scrubbed texts, only after a click" .-> ai
-    app -. "signed, guideline files, only after a click" .-> ai
+    app -. "signed, only after a click:<br/>connection test (invented),<br/>AI Inspector (invented),<br/>schedule (times, numbers),<br/>unchanged guideline files,<br/>scrubbed questions" ..-> ai
+    ehr -. "signed, only after a click:<br/>scrubbed texts, and<br/>unchanged photos only in<br/>the private network" ..-> ai
 ```
 
 | Part | Technology |
