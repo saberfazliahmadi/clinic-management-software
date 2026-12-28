@@ -5,6 +5,7 @@
 CHANGELOG.md export-ignore
 *.pdf binary
 *.docx binary
+*.gif binary
 # The checksums and the answers of the tests belong to exactly these bytes
 /ai-service/evaluation/fixtures/*.txt -text
 /ai-service/evaluation/fixtures/photos/* binary

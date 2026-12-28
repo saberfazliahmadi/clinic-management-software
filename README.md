@@ -140,6 +140,10 @@ After a visit is saved, the page of the health record shows a message for the pa
 
 ### AI service
 
+<p align="center">
+  <img src="docs/images/flows/ai-boundary-flow.gif" width="100%" alt="Animated flow: a click in the browser goes to Laravel 13, which checks two switches, takes the clinic id from the session, scrubs personal data and signs the request. The Python service verifies the signature, scrubs again and applies fixed rules. Laravel checks the signed answer again and shows nothing if one detail is wrong. The clinic keeps running when the AI service is stopped." />
+</p>
+
 The folder [`ai-service/`](ai-service/README.md) holds a small Python service. It has two switches, and both are off by default:
 
 | Setting | What it allows |
@@ -156,6 +160,10 @@ The folder [`ai-service/`](ai-service/README.md) holds a small Python service. I
 
 ### Medication and allergy check (prototype)
 
+<p align="center">
+  <img src="docs/images/flows/medication-check-flow.gif" width="100%" alt="Animated flow: fampridine for an invented patient with epilepsy. The name is removed, 17 offline rules about 45 substances find the conflict in two ways, and the result is contraindicated with a proof of five steps and the EU and US label. The small language model gemma4:e2b without these rules met the criterion in 0 of 5 answers and said yes twice." />
+</p>
+
 With both switches on, level 2 and higher can compare the drugs of a visit with the allergies, the conditions and the medication history of the patient. There is a button on the form of a new health record, for the draft, and one on a saved record.
 
 - It is advice only and starts only with a click. It never saves or changes a record and never blocks saving. The result opens in a new tab, so the form stays as it is.
@@ -168,6 +176,10 @@ With both switches on, level 2 and higher can compare the drugs of a visit with 
 
 ### Schedule check (prototype)
 
+<p align="center">
+  <img src="docs/images/flows/schedule-check-flow.gif" width="100%" alt="Animated timeline from 08:00 to 14:00: an appointment until 10:30, an infusion of at least two hours and an observation of at least one hour end at 13:30, 30 minutes after the shift of the nurse. The check finds an irreducible conflict: without any one of its entries the others fit. Only times and numbers are sent." />
+</p>
+
 With both switches on, every user of the clinic can check if the steps around a waiting appointment fit together in time, for example fasting, a blood test and an infusion. The lists of appointments have a link to it.
 
 - The form has up to seven steps, the appointment is the first one. Between two steps the user chooses words such as "ends before or exactly at the start of" or "is completely within". Clock times and shortest lengths are optional.
@@ -178,6 +190,10 @@ With both switches on, every user of the clinic can check if the steps around a 
 - Only times, lengths and the numbers of the steps are sent, not their names and nothing about the patient. Nothing is stored, booked or changed. The activity log has only the number of the appointment.
 
 ### Clinic guidelines (prototype)
+
+<p align="center">
+  <img src="docs/images/flows/guideline-rag-flow.gif" width="100%" alt="Animated flow in two tracks: a PDF or Word file is read in an isolated process, and a doctor confirms, edits or rejects each passage. A German or English question passes the injection gate, which stopped 40 of 40 fixed attacks but recognized only 2 of 12 new ones, and the search, which found 22 of 26 passages among the first five. The result is one of five fixed outcomes: emergency, nothing to show, ask a clinician, contradiction or supported." />
+</p>
 
 With both switches on, level 2 and higher can upload the guidelines of the clinic and collect their important passages. The menu has the link **Clinic Guidelines**.
 
@@ -211,6 +227,10 @@ The repository has only invented example guidelines with invented drug names. Th
 
 ### Photo check (prototype)
 
+<p align="center">
+  <img src="docs/images/flows/photo-check-flow.gif" width="100%" alt="Animated flow in five stages with a picture drawn by a computer: a private photo, a quality gate for blur, exposure and contrast, a crop with 66 % fewer estimated image tokens on average, a tiny image model calculated with NumPy and its heatmap, and then no name for an unknown picture or similar photos of the same clinic. Limits: four synthetic shapes only, and 15 of 24 stars got the name of a shape." />
+</p>
+
 With both switches on, level 2 and higher get a button next to each saved photo of a patient. It tells if the photo can be judged at all, for example before the patient leaves.
 
 - The answer is one of four, and the first one that fits wins: the file cannot be used, the photo should be taken again or looked at closely (blurry, too dark, too bright, too little contrast, too small, nearly empty), no quality problem was found but the shape model does not know such pictures, or no quality problem was found.
@@ -223,6 +243,10 @@ With both switches on, level 2 and higher get a button next to each saved photo 
 - A photo can show a face or a name and cannot be cleaned like a text. So it is sent only to a service on the same computer or in the private network, also with `https`.
 
 ### AI Inspector (prototype)
+
+<p align="center">
+  <img src="docs/images/flows/ai-inspector-flow.gif" width="100%" alt="Animated comparison of five invented examples: on the left the live results of the fixed rules, on the right the recorded answers of gemma4:e2b, which met the criterion in 19 of 25 answers: 0 of 5 for the medication, 4 of 5 for the schedule and 5 of 5 for the other three. The five answers about the photo only said that there is no picture." />
+</p>
 
 The owner of a clinic finds **AI Inspector** in the menu. It shows with five invented examples how the fixed rules work, and it needs only the first switch, `AI_ENABLED=true`:
 
