@@ -7,7 +7,7 @@ MatabeOnline is a web application for the daily work of a medical clinic: patien
 > **The AI checks are an engineering and research prototype and off by default.** The rules were not reviewed by a medical professional, and the application is **not a certified medical device** (no CE or MDR certification). All numbers about them were measured with invented cases.
 
 <p align="center">
-  <img src="docs/images/inspector-medication.png" width="100%" alt="The AI Inspector: on the left the fixed rules find that fampridine does not fit to epilepsy, on the right the recorded answer of a small language model without these rules" />
+  <img src="docs/images/flows/matabeonline-overview-flow.gif" width="100%" alt="Animated overview of MatabeOnline. On the left the Laravel 13 application with separate clinics, patients, health records, payments and an activity log that holds only ids; it runs completely without the AI service. In the middle the private boundary: two switches that are off by default, removal of personal data from texts, a signature with HMAC-SHA256, and a second check of every answer. On the right the FastAPI service that works offline: medication rules (example: contraindicated, while a small language model alone met the criterion in 0 of 5 answers), a schedule solver, a search in German and English guidelines that a doctor confirmed (40 of 40 fixed attacks stopped, but only 2 of 12 in new words), and a photo check with a small image model in NumPy. Below: docker compose up --build, 3,517 tests in 4 CI jobs, 7 design decisions and benchmarks in CI. The AI checks are a research prototype and not a certified medical device." />
 </p>
 
 ## Try It with One Command
@@ -19,6 +19,10 @@ git clone https://github.com/saberfazliahmadi/clinic-management-software.git
 cd clinic-management-software
 docker compose up --build
 ```
+
+<p align="center">
+  <img src="docs/images/inspector-medication.png" width="100%" alt="The AI Inspector: on the left the fixed rules find that fampridine does not fit to epilepsy, on the right the recorded answer of a small language model without these rules" />
+</p>
 
 Open <http://localhost:8080> and sign in with one of these accounts. The password is always `demo-only-password`.
 
