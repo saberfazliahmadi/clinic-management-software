@@ -189,6 +189,10 @@ class PhotoCheckTest extends TestCase
         $dom    = $this->parsePage($page);
 
         $this->assertSame(1 , $dom->query($button)->length);
+        // The check saves numbers of a photo that the shape model knows, so the text next to the button has to say it
+        $caption = $dom->query($button)->item(0)->parentNode->textContent;
+        $this->assertStringContainsString('if the shape model knows it, 128 numbers are saved to find similar photos of this clinic' , $caption);
+        $this->assertStringNotContainsString('saves nothing' , $caption);
         $form = $dom->query('//form[@id="'.$dom->query($button)->item(0)->getAttribute('form').'"]')->item(0);
         $this->assertSame('_blank' , $form->getAttribute('target'));
         $this->assertSame([ '_token' ] , array_map(static function ($field) { return $field->getAttribute('name'); } , iterator_to_array($dom->query('.//input|.//textarea|.//select' , $form))));

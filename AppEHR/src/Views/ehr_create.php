@@ -672,7 +672,7 @@ echo '
                                                     Check the quality of photo #'.e($key_patient_photo->patients_photos_id).' (research prototype)
                                                 </button>
                                                 <br>
-                                                Opens a new tab and saves nothing. The photo goes unchanged to the AI service in the private network of this server.
+                                                Opens a new tab. The photo stays unchanged; if the shape model knows it, 128 numbers are saved to find similar photos of this clinic. The photo goes unchanged to the AI service in the private network of this server.
                                             </div>';
                                                 // Two photos with their buttons fill a row
                                                 echo ++$count_of_shown_photos % 2 === 0 ? '<div class="clearfix" ></div>' : '' ;
