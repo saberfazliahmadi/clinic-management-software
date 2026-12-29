@@ -6,39 +6,46 @@ use Tests\TestCase;
 
 class DocumentationTest extends TestCase
 {
+    /** The guides in plain English belong to the README, so they are checked together with it **/
     public static function documents(): array
     {
         $root = dirname(__DIR__ , 2);
-        $files = [ $root.'/README.md' , $root.'/ai-service/README.md' , ...glob($root.'/docs/*/*.md') ];
+        $guides = glob($root.'/docs/plain-english/*.md');
+        $documents = [ 'README.md' => [ [ $root.'/README.md' , ...$guides ] ] ];
+        foreach ( [ $root.'/ai-service/README.md' , ...array_diff(glob($root.'/docs/*/*.md') , $guides) ] as $file )
+        {
+            $documents[substr($file , strlen($root) + 1)] = [ [ $file ] ];
+        }
 
-        return array_combine(array_map(fn (string $file) => substr($file , strlen($root) + 1) , $files) , array_map(fn (string $file) => [ $file ] , $files));
+        return $documents;
     }
 
     #[DataProvider('documents')]
-    public function test_every_link_leads_to_a_file_or_heading(string $file): void
+    public function test_every_link_leads_to_a_file_or_heading(array $files): void
     {
-        $text = file_get_contents($file);
-        preg_match_all('/\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/' , $text , $links , PREG_SET_ORDER);
-
         $broken = [];
-        foreach ( $links as $link )
+        foreach ( $files as $file )
         {
-            [ $path , $heading ] = explode('#' , $link[1] ?: $link[2] , 2) + [ 1 => null ];
-            if( str_contains($path , '://') || str_starts_with($path , 'mailto:') )
+            preg_match_all('/\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/' , file_get_contents($file) , $links , PREG_SET_ORDER);
+            foreach ( $links as $link )
             {
-                continue;
-            }
-            $target = $path === '' ? $file : dirname($file).'/'.$path;
-            if( !file_exists($target) || ($heading !== null && !in_array($heading , $this->headingsOf($target) , true)) )
-            {
-                $broken[] = $link[1] ?: $link[2];
+                [ $path , $heading ] = explode('#' , $link[1] ?: $link[2] , 2) + [ 1 => null ];
+                if( str_contains($path , '://') || str_starts_with($path , 'mailto:') )
+                {
+                    continue;
+                }
+                $target = $path === '' ? $file : dirname($file).'/'.$path;
+                if( !file_exists($target) || ($heading !== null && !in_array($heading , $this->headingsOf($target) , true)) )
+                {
+                    $broken[] = basename($file).': '.($link[1] ?: $link[2]);
+                }
             }
         }
 
         $this->assertSame([] , $broken);
     }
 
-    public function test_every_design_decision_is_in_the_list(): void
+    public function test_every_design_decision_and_every_guide_is_in_its_list(): void
     {
         $list = file_get_contents(base_path('docs/adr/README.md'));
 
@@ -47,9 +54,18 @@ class DocumentationTest extends TestCase
             $this->assertStringContainsString('('.basename($file).')' , $list);
         }
         $this->assertCount(7 , glob(base_path('docs/adr/0*.md')));
+
+        $readme = file_get_contents(base_path('README.md'));
+        $list = file_get_contents(base_path('docs/plain-english/README.md'));
+        foreach ( $this->guides() as $file )
+        {
+            $this->assertStringContainsString('('.basename($file).')' , $list);
+            $this->assertStringContainsString('(docs/plain-english/'.basename($file).')' , $readme);
+        }
+        $this->assertCount(6 , $this->guides());
     }
 
-    public function test_the_limits_of_the_prototype_stay_in_the_readme(): void
+    public function test_the_limits_of_the_prototype_stay_in_the_readme_and_the_guides(): void
     {
         $readme = file_get_contents(base_path('README.md'));
 
@@ -57,6 +73,18 @@ class DocumentationTest extends TestCase
         {
             $this->assertTrue(str_contains($readme , $words) , 'README.md does not say: '.$words);
         }
+        foreach ( [ base_path('docs/plain-english/README.md') , ...$this->guides() ] as $file )
+        {
+            foreach ( [ 'not reviewed by a medical professional' , 'not a certified medical device' , 'off by default' ] as $words )
+            {
+                $this->assertTrue(str_contains(file_get_contents($file) , $words) , basename($file).' does not say: '.$words);
+            }
+        }
+    }
+
+    private function guides(): array
+    {
+        return array_filter(glob(base_path('docs/plain-english/*.md')) , fn (string $file) => basename($file) !== 'README.md');
     }
 
     /** The names that GitHub gives to headings **/
