@@ -11,7 +11,7 @@
 There are two paths. The first one runs once for each file:
 
 ```mermaid
-flowchart LR
+flowchart TB
     file["PDF, Word<br/>or text file"] --> reader["Own process<br/>at most 8 s"] --> pending[("Passages<br/>pending")] --> doctor["A doctor<br/>decides"] --> confirmed[("Passages<br/>confirmed")]
 ```
 
