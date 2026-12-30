@@ -65,6 +65,8 @@ This was one chosen example, and larger AIs can do better.
 | Irreducible conflict | A group of entries that cannot all be true, but fit as soon as you leave out any one of them |
 | Search | Trying possible times one after the other, and going back a step when one does not work |
 
+> **Want to see how this is built under the hood?** [Read the technical deep-dive (explained simply) →](../how-it-works/schedule-check.md)
+
 ---
 
 [← Back to main README](../../README.md#schedule-check-prototype) · [All plain-English guides](README.md) · [Next guide: a librarian who only hands out confirmed pages →](clinic-guidelines.md)

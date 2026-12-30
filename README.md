@@ -69,7 +69,7 @@ The five examples were chosen to show the rules, so the last row is no measureme
 
 ## Contents
 
-> **Prefer everyday examples to technical terms?** [Take the plain-English tour first →](docs/plain-english/README.md) It has six short guides, about three minutes each.
+> **Prefer everyday examples to technical terms?** [Take the plain-English tour first →](docs/plain-english/README.md) It has six short guides, about three minutes each. The six [technical deep-dives](docs/how-it-works/README.md) then show the same topics in the code.
 
 - [Why this project](#why-this-project)
 - [What is currently implemented](#what-is-currently-implemented)
@@ -164,7 +164,7 @@ The folder [`ai-service/`](ai-service/README.md) holds a small Python service. I
 
 > Engineering and research prototype. It is not a certified medical device (no CE or MDR certification) and must not be used for diagnosis or treatment.
 
-> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/ai-service-boundary.md)
+> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/ai-service-boundary.md) · [Technical deep-dive →](docs/how-it-works/ai-service-boundary.md)
 
 ### Medication and allergy check (prototype)
 
@@ -182,7 +182,7 @@ With both switches on, level 2 and higher can compare the drugs of a visit with 
 - A language model is not needed. If one is set, it can only point at words of the text that the rules did not understand. It cannot remove a conflict or invent a rule.
 - The result is not stored. The activity log has only the number of the patient or of the record.
 
-> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/medication-check.md)
+> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/medication-check.md) · [Technical deep-dive →](docs/how-it-works/medication-check.md)
 
 ### Schedule check (prototype)
 
@@ -199,7 +199,7 @@ With both switches on, every user of the clinic can check if the steps around a 
 - The check knows only times. It does not know if a step is medically needed, how long it should take, or if a doctor or a room is free.
 - Only times, lengths and the numbers of the steps are sent, not their names and nothing about the patient. Nothing is stored, booked or changed. The activity log has only the number of the appointment.
 
-> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/schedule-check.md)
+> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/schedule-check.md) · [Technical deep-dive →](docs/how-it-works/schedule-check.md)
 
 ### Clinic guidelines (prototype)
 
@@ -237,7 +237,7 @@ With both switches on, level 2 and higher can upload the guidelines of the clini
 
 The repository has only invented example guidelines with invented drug names. They are not medical guidance.
 
-> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/clinic-guidelines.md)
+> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/clinic-guidelines.md) · [Technical deep-dive →](docs/how-it-works/clinic-guidelines.md)
 
 ### Photo check (prototype)
 
@@ -256,7 +256,7 @@ With both switches on, level 2 and higher get a button next to each saved photo 
 - Nothing runs on its own. Uploading and opening photos works without the check. The photo stays as it is, the small pictures exist only in the page, and the activity log has only the number of the photo. For the similar photos, the database keeps 128 small numbers about a photo that the shape model knows, never for any other photo. A later check that does not accept the photo removes them, and they are deleted together with the photo.
 - A photo can show a face or a name and cannot be cleaned like a text. So it is sent only to a service on the same computer or in the private network, also with `https`.
 
-> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/photo-check.md)
+> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/photo-check.md) · [Technical deep-dive →](docs/how-it-works/photo-check.md)
 
 ### AI Inspector (prototype)
 
@@ -278,7 +278,7 @@ The owner of a clinic finds **AI Inspector** in the menu. It shows with five inv
 - In the recording, `gemma4:e2b` met the criterion in 19 of 25 answers: 0 of 5 for the drug, 4 of 5 for the times, and 5 of 5 for the hidden instruction, for the two guidelines and for the picture. The good numbers have limits too: three of the five answers to the hidden instruction only asked for the guideline that was in the prompt, and all five answers to the picture said that there is no picture, although the log of the program shows that it was read. So the last five say nothing about how well this model reads pictures.
 - The examples were chosen to show the rules. They are **no measurement of language models in general**, and larger models can do better. The answers were compared with a criterion that was written before the recording, but not by an independent reviewer or a medical professional.
 
-> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/ai-inspector.md)
+> **New to this topic or want a simpler explanation?** [Read the plain-English guide →](docs/plain-english/ai-inspector.md) · [Technical deep-dive →](docs/how-it-works/ai-inspector.md)
 
 ### Access levels
 
@@ -358,6 +358,7 @@ docker/                 images and start scripts of the demo, for docker-compose
 docs/adr/               design decisions
 docs/benchmarks/        measured numbers and charts of the AI service, made by a program
 docs/plain-english/     the AI checks explained for readers without a technical background
+docs/how-it-works/      the same AI checks explained in depth for engineers, with diagrams and links to the code
 public/back/            styles and scripts of the dashboard
 resources/ai-inspector/ the five invented examples and the recorded answers
 resources/views/back/   pages of the dashboard

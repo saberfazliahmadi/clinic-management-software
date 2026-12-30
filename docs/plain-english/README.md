@@ -33,6 +33,7 @@ Every guide has a part called "What it does not do". It names what the project c
 
 - [Try the demo on your own computer](../../README.md#try-it-with-one-command), with an invented clinic. It needs a program called Docker.
 - [Read the measured results](../benchmarks/README.md), with all numbers.
+- [Look under the hood](../how-it-works/README.md), in six technical pages with one real example each.
 - [Read why it was built like this](../adr/README.md), in seven short notes for technical readers.
 
 ---

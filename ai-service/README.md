@@ -94,7 +94,7 @@ The answer has ids of passages, scores, the steps of the search and a [decision]
 The index of each clinic is only in the memory, under the clinic id of the signed request, with a version that is the hash of all its passages. After a restart or a new review the answer is `index_missing`. The application then sends the confirmed passages and asks once more.
 
 1. **Words** (`bm25`): German and English stems, and the parts of German compounds.
-2. **Vectors** (`vectors`): pieces of words with 3 to 5 letters and the concepts of `concepts_de_en.json`, a small list made by hand that connects the two languages. This is **not a neural model** and does not understand a sentence.
+2. **Vectors** (`vectors`): pieces of words with 3 and 4 letters and the concepts of `concepts_de_en.json`, a small list made by hand that connects the two languages. This is **not a neural model** and does not understand a sentence.
 3. **Embeddings** (`embeddings`): only with `MATABE_AI_PROVIDER_EMBEDDING_MODEL`. The offline mode has no such step, and the numbers below were measured without it.
 4. **Combined** (`fusion`): Reciprocal Rank Fusion of these lists.
 5. **Second look** (`rerank`): fixed weights for seven features, such as the drug of the question, the kind of passage and the group of patients. It is not a cross-encoder, but one can take its place behind the same interface (`Reranker`). A passage below 0.4 is not shown.

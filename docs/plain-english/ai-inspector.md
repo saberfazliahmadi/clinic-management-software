@@ -59,6 +59,8 @@ What a good answer needs was written down before the first recording. The small 
 | Baseline | The result without any help, kept so that you can compare |
 | Criterion | What a good answer has to contain, written down before the test |
 
+> **Want to see how this is built under the hood?** [Read the technical deep-dive (explained simply) →](../how-it-works/ai-inspector.md)
+
 ---
 
 [← Back to main README](../../README.md#ai-inspector-prototype) · [All plain-English guides](README.md) · [Next: try the demo yourself →](../../README.md#try-it-with-one-command)

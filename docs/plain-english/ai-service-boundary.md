@@ -53,6 +53,8 @@ The expert opens only envelopes with the right seal, and each one only once. The
 | Fail-closed | If something is not right, show nothing instead of a guess |
 | Offline | It works without the internet |
 
+> **Want to see how this is built under the hood?** [Read the technical deep-dive (explained simply) →](../how-it-works/ai-service-boundary.md)
+
 ---
 
 [← Back to main README](../../README.md#ai-service) · [All plain-English guides](README.md) · [Next guide: a second pair of eyes for a prescription →](medication-check.md)

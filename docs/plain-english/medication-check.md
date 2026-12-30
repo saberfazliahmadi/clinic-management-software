@@ -59,6 +59,8 @@ This was one small AI and one chosen example. Larger ones can do better.
 | Substance and brand | Fampridine is the substance, Fampyra is a name on a box. For the medicines in its book, the check knows both |
 | Incomplete | Something could not be checked, and the page says what |
 
+> **Want to see how this is built under the hood?** [Read the technical deep-dive (explained simply) →](../how-it-works/medication-check.md)
+
 ---
 
 [← Back to main README](../../README.md#medication-and-allergy-check-prototype) · [All plain-English guides](README.md) · [Next guide: will all of this fit into the day? →](schedule-check.md)

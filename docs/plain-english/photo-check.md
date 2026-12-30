@@ -55,6 +55,8 @@ For most real photos, "I do not know this picture" is the expected answer. No re
 | Embedding | A short fingerprint of a photo, here 128 small numbers, to find photos with a similar shape |
 | Image tokens | The small pieces in which many AIs read a picture. The part that stands out needs 66 % fewer of them on average, estimated with invented pictures |
 
+> **Want to see how this is built under the hood?** [Read the technical deep-dive (explained simply) →](../how-it-works/photo-check.md)
+
 ---
 
 [← Back to main README](../../README.md#photo-check-prototype) · [All plain-English guides](README.md) · [Next guide: the same five tests, with and without a seatbelt →](ai-inspector.md)

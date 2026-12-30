@@ -6,11 +6,14 @@ use Tests\TestCase;
 
 class DocumentationTest extends TestCase
 {
-    /** The guides in plain English belong to the README, so they are checked together with it **/
+    // Both have a page for each AI section, with the same names
+    private const FOLDERS_OF_GUIDES = [ 'docs/plain-english' , 'docs/how-it-works' ];
+
+    /** The guides belong to the README, so they are checked together with it **/
     public static function documents(): array
     {
         $root = dirname(__DIR__ , 2);
-        $guides = glob($root.'/docs/plain-english/*.md');
+        $guides = array_merge(...array_map(fn (string $folder) => glob($root.'/'.$folder.'/*.md') , self::FOLDERS_OF_GUIDES));
         $documents = [ 'README.md' => [ [ $root.'/README.md' , ...$guides ] ] ];
         foreach ( [ $root.'/ai-service/README.md' , ...array_diff(glob($root.'/docs/*/*.md') , $guides) ] as $file )
         {
@@ -37,7 +40,7 @@ class DocumentationTest extends TestCase
                 $target = $path === '' ? $file : dirname($file).'/'.$path;
                 if( !file_exists($target) || ($heading !== null && !in_array($heading , $this->headingsOf($target) , true)) )
                 {
-                    $broken[] = basename($file).': '.($link[1] ?: $link[2]);
+                    $broken[] = basename(dirname($file)).'/'.basename($file).': '.($link[1] ?: $link[2]);
                 }
             }
         }
@@ -56,13 +59,20 @@ class DocumentationTest extends TestCase
         $this->assertCount(7 , glob(base_path('docs/adr/0*.md')));
 
         $readme = file_get_contents(base_path('README.md'));
-        $list = file_get_contents(base_path('docs/plain-english/README.md'));
-        foreach ( $this->guides() as $file )
+        foreach ( self::FOLDERS_OF_GUIDES as $folder )
         {
-            $this->assertStringContainsString('('.basename($file).')' , $list);
-            $this->assertStringContainsString('(docs/plain-english/'.basename($file).')' , $readme);
+            $other = $folder === 'docs/plain-english' ? 'how-it-works' : 'plain-english';
+            $list = file_get_contents(base_path($folder.'/README.md'));
+            $this->assertStringContainsString('(../'.$other.'/README.md)' , $list);
+            foreach ( $this->guidesIn($folder) as $file )
+            {
+                $name = basename($file);
+                $this->assertStringContainsString('('.$name.')' , $list);
+                $this->assertStringContainsString('('.$folder.'/'.$name.')' , $readme);
+                $this->assertStringContainsString('(../'.$other.'/'.$name.')' , file_get_contents($file));
+            }
+            $this->assertCount(6 , $this->guidesIn($folder));
         }
-        $this->assertCount(6 , $this->guides());
     }
 
     public function test_the_limits_of_the_prototype_stay_in_the_readme_and_the_guides(): void
@@ -73,18 +83,21 @@ class DocumentationTest extends TestCase
         {
             $this->assertTrue(str_contains($readme , $words) , 'README.md does not say: '.$words);
         }
-        foreach ( [ base_path('docs/plain-english/README.md') , ...$this->guides() ] as $file )
+        foreach ( self::FOLDERS_OF_GUIDES as $folder )
         {
-            foreach ( [ 'not reviewed by a medical professional' , 'not a certified medical device' , 'off by default' ] as $words )
+            foreach ( [ base_path($folder.'/README.md') , ...$this->guidesIn($folder) ] as $file )
             {
-                $this->assertTrue(str_contains(file_get_contents($file) , $words) , basename($file).' does not say: '.$words);
+                foreach ( [ 'not reviewed by a medical professional' , 'not a certified medical device' , 'off by default' ] as $words )
+                {
+                    $this->assertTrue(str_contains(file_get_contents($file) , $words) , $folder.'/'.basename($file).' does not say: '.$words);
+                }
             }
         }
     }
 
-    private function guides(): array
+    private function guidesIn(string $folder): array
     {
-        return array_filter(glob(base_path('docs/plain-english/*.md')) , fn (string $file) => basename($file) !== 'README.md');
+        return array_filter(glob(base_path($folder.'/*.md')) , fn (string $file) => basename($file) !== 'README.md');
     }
 
     /** The names that GitHub gives to headings **/

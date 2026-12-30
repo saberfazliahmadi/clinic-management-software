@@ -59,6 +59,8 @@ By default, no AI writes any text here. A clinic can add its own AI for a short 
 | Prompt injection | A hidden order in a text that tries to make a computer break its rules |
 | Held-out questions | Test questions that were kept aside while the search was built, like a new exam |
 
+> **Want to see how this is built under the hood?** [Read the technical deep-dive (explained simply) →](../how-it-works/clinic-guidelines.md)
+
 ---
 
 [← Back to main README](../../README.md#clinic-guidelines-prototype) · [All plain-English guides](README.md) · [Next guide: is this picture good enough to look at? →](photo-check.md)
